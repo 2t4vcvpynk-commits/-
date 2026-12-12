@@ -19,6 +19,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
+  '.glb': 'model/gltf-binary',
 };
 
 function serveFile(res, baseDir, rel) {
@@ -34,7 +35,8 @@ function serveFile(res, baseDir, rel) {
     }
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
-      'Cache-Control': 'no-cache',
+      // the prop models are large and only change with a deploy: let the browser keep them for a day
+      'Cache-Control': path.extname(file) === '.glb' ? 'public, max-age=86400' : 'no-cache',
     });
     res.end(data);
   });
