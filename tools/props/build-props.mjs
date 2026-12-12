@@ -28,6 +28,46 @@ const SPEC = {
   stool: ['restaurant-counter-stools', { ST: '^ST' }, { ratio: .6, tex: 256 }],
   stretcher: ['hospital-stretcher-kit', { AST: '^AST_' }, { ratio: .4, tex: 256, drop: true }],
   hplant: ['room-houseplant-kit', { HPF: '^HPF' }, { ratio: .6, tex: 256 }],
+  // the flat
+  hbed: ['room-bed-kit', { BST: '^BDST_' }, { ratio: .7, tex: 512 }],
+  hlt: ['room-table-kit', { LT: '^LT_' }, { ratio: .8, tex: 512 }],
+  hcush: ['room-floor-cushion-kit', { ZB: '^ZB_' }, { ratio: .6, tex: 256 }],
+  hrug: ['room-rug-kit', { RGR: '^RGR_' }, { ratio: 1, tex: 512 }],
+  htv: ['room-flat-tv-kit', { TV43: { re: '^TV43_', ex: 'Screen$' }, SCR: { re: '^TV43_Screen$', pivot: 'c' } }, { ratio: .8, tex: 256, rig: true }], // the game draws the picture
+  hboard: ['room-tv-board-kit', { TO: '^TO_' }, { ratio: .8, tex: 512 }],
+  hmicro: ['room-microwave-kit', { MWO: '^MWO_' }, { ratio: .6, tex: 256 }],
+  htrash: ['room-trash-bin-kit', { BPS: '^BPS_' }, { ratio: .7, tex: 256 }],
+  hdish: ['room-dish-rack-kit', { DR: '^DR_' }, { ratio: .6, tex: 256 }],
+  htoilet: ['room-toilet-kit', { TKC: '^TKC_' }, { ratio: .6, tex: 256 }],
+  hmat: ['room-doormat-kit', { GM: '^GM_' }, { ratio: 1, tex: 256 }],
+  // the izakaya
+  zlt: ['restaurant-zashiki-low-table-zabuton', { LT4: '^LT4_' }, { ratio: .8, tex: 512 }],
+  chair: ['restaurant-dining-chairs', { DN: '^DN_' }, { ratio: .5, tex: 256 }],
+  dtable: ['restaurant-booth-seat-dining-table', { DT: '^DT_' }, { ratio: .8, tex: 512 }],
+  pendant: ['restaurant-enamel-pendant-lamp', { EP: '^EP320_' }, { ratio: .7, tex: 256 }],
+  pos: ['restaurant-register-ticket-machine', { POS: '^POS_' }, { ratio: .6, tex: 256 }],
+  umb: ['restaurant-entrance-accessories', { UR: '^UR_' }, { ratio: .7, tex: 256 }],
+  rcook: ['restaurant-rice-cooker-set', { ER: '^ER_' }, { ratio: .5, tex: 256 }],
+  bowl: ['restaurant-tableware', { BOWL: '^BOWL', RDB: '^RDB' }, { ratio: .5, tex: 256 }],
+  // the rideable ママチャリ: one shared frame; wheels and cranks pivot on their own centre, the front (bars, basket) on the front axle
+  mbike: ['town-parked-bicycle-kit', {
+    FR: { re: '^MCB_', ex: 'Front|Fork|Handlebar|Grips|BrakeLevers|Bell|Lamp|Rear(Tyre|Rim|Spokes|Hub)$|Cranks|Pedals|Cable|Ferrule|Clip' },
+    FT: { re: '^MCB_(Front(Basket|BasketStays|Brake|Fender|FenderStays)|Fork|Handlebar|Grips|BrakeLevers|Bell|LampBody)$', pivot: { at: 'FW', y: 0 } },
+    LAMP: { re: '^MCB_LampLens$', pivot: { at: 'FW', y: 0 } },
+    FW: { re: '^MCB_Front(Tyre|Rim|Spokes|Hub)$', pivot: 'c' },
+    RW: { re: '^MCB_Rear(Tyre|Rim|Spokes|Hub)$', pivot: 'c' },
+    CR: { re: '^MCB_(Cranks|Pedals)$', pivot: 'c' },
+  }, { ratio: .5, err: .003, tex: 512, rig: true }],
+  // the player's car: a kei van; body / driver door / lamps / wheels split so the game can animate and light them
+  kcar: ['town-parked-kei-car', {
+    BODY: { re: '^KCA_', ex: 'Door[LR]$|Tyre|WheelCover|Lens(Headlamps|Tail|Reverse|FrontTurn)$|Interior(Dash|Seats|SeatRails|GearLever|Pedals)$|Body_Paint$' },
+    PAINT: { re: '^KCA_Body_Paint$' },
+    DOOR: { re: '^KCA_DoorL$', pivot: 'hinge' },
+    DOORP: { re: '^KCA_DoorR$' },
+    HL: { re: '^KCA_LensHeadlamps$' }, DRL: { re: '^KCA_LensFrontTurn$' }, TL: { re: '^KCA_LensTail$' }, RV: { re: '^KCA_LensReverse$' },
+    WFL: { re: '^KCA_(Tyre|WheelCover|WheelCoverSlots)FL$', pivot: 'c' }, WFR: { re: '^KCA_(Tyre|WheelCover|WheelCoverSlots)FR$', pivot: 'c' },
+    WRL: { re: '^KCA_(Tyre|WheelCover|WheelCoverSlots)RL$', pivot: 'c' }, WRR: { re: '^KCA_(Tyre|WheelCover|WheelCoverSlots)RR$', pivot: 'c' },
+  }, { ratio: .55, err: .002, tex: 1024, rig: true }],
 };
 
 function topNodes(doc) {
@@ -43,28 +83,39 @@ for (const [key, [kit, vars, opt]] of Object.entries(SPEC)) {
   const { sc, k } = topNodes(doc);
   const keep = new Set();
   const groups = [];
-  for (const [vn, re] of Object.entries(vars)) {
-    const R = new RegExp(re);
-    const ns = k.filter(n => R.test(n.getName()) && !(opt.drop && SMALL.test(n.getName())));
+  for (const [vn, spec] of Object.entries(vars)) {
+    const vs = typeof spec === 'string' ? { re: spec } : spec, R = new RegExp(vs.re), X = vs.ex ? new RegExp(vs.ex) : null;
+    const ns = k.filter(n => R.test(n.getName()) && !(X && X.test(n.getName())) && !(opt.drop && SMALL.test(n.getName())));
     if (!ns.length) { console.warn(`!! ${key}/${vn}: no nodes`); continue; }
     ns.forEach(n => n.traverse(c => keep.add(c)));
-    groups.push([vn, ns]);
+    groups.push([vn, ns, vs]);
   }
   // bake each kept node's world transform, re-parent under its variant root, centre the variant
   const roots = [];
-  for (const [vn, ns] of groups) {
+  const bnds = ns => { let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (const n of ns) { const b = getBounds(n); for (let i = 0; i < 3; i++) { mn[i] = Math.min(mn[i], b.min[i]); mx[i] = Math.max(mx[i], b.max[i]); } } return [mn, mx]; };
+  // rig: every variant shares one frame (the whole set centred on x/z, bottom at 0); the variant's root sits on its pivot
+  const [RMN, RMX] = bnds(groups.flatMap(g => g[1])), RO = [-(RMN[0] + RMX[0]) / 2, -RMN[1], -(RMN[2] + RMX[2]) / 2];
+  const gb = Object.fromEntries(groups.map(([vn, ns]) => [vn, bnds(ns)]));
+  for (const [vn, ns, vs] of groups) {
     const mats = ns.map(n => n.getWorldMatrix());
-    let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
-    for (const n of ns) { const b = getBounds(n); for (let i = 0; i < 3; i++) { mn[i] = Math.min(mn[i], b.min[i]); mx[i] = Math.max(mx[i], b.max[i]); } }
-    const V = doc.createNode(vn).setTranslation([-(mn[0] + mx[0]) / 2, -mn[1], -(mn[2] + mx[2]) / 2]);
+    const [mn, mx] = gb[vn];
+    let tr = [-(mn[0] + mx[0]) / 2, -mn[1], -(mn[2] + mx[2]) / 2], piv = [0, 0, 0];
+    if (opt.rig) {
+      const c = ([a, b]) => a.map((v, i) => (v + b[i]) / 2 + RO[i]);
+      if (vs.pivot === 'c') piv = c(gb[vn]);
+      else if (vs.pivot === 'hinge') { const q = c(gb[vn]); piv = [q[0], 0, mx[2] + RO[2]]; } // door: front edge (+z in the kit), at the ground
+      else if (vs.pivot && vs.pivot.at) { const q = c(gb[vs.pivot.at]); piv = [q[0], vs.pivot.y ?? q[1], q[2]]; }
+      tr = RO.map((v, i) => v - piv[i]);
+    }
+    const V = doc.createNode(vn).setTranslation(tr);
     ns.forEach((n, i) => { n.setMatrix(mats[i]); V.addChild(n); });
-    roots.push([V, mx.map((v, i) => v - mn[i])]);
+    roots.push([V, mx.map((v, i) => v - mn[i]), piv]);
   }
   for (const c of sc.listChildren()) sc.removeChild(c);
   // drop everything that was not kept (wrappers, other variants)
   for (const n of doc.getRoot().listNodes()) if (!keep.has(n) && !roots.some(([V]) => V === n)) n.dispose();
   // a container node per variant at the scene root, with the centring offset pushed one level down
-  for (const [V] of roots) { const W = doc.createNode(V.getName()); const t = V.getTranslation(); V.setName(V.getName() + '_o'); W.addChild(V); sc.addChild(W); V.setTranslation(t); }
+  for (const [V, , piv] of roots) { const W = doc.createNode(V.getName()).setTranslation(piv); const t = V.getTranslation(); V.setName(V.getName() + '_o'); W.addChild(V); sc.addChild(W); V.setTranslation(t); }
   // Lambert in the game: no normal / occlusion / metal-roughness maps
   for (const m of doc.getRoot().listMaterials()) { m.setNormalTexture(null); m.setOcclusionTexture(null); m.setMetallicRoughnessTexture(null); m.setMetallicFactor(0); m.setRoughnessFactor(1); }
   await doc.transform(

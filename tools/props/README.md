@@ -2,13 +2,16 @@
 
 The 3D props in the izakaya game (vending machines, street trees, utility poles, parked bicycles and scooters,
 recycling bins, the bus stop, potted plants, liquor bottles, the beer server, counter stools, the ambulance
-stretcher, the houseplant at home) come from the free asset library https://3d.freegameui.net .
+stretcher; the flat's bed, low table, cushion, rug, TV and TV board, microwave, dish rack, bin, toilet and doormat;
+the izakaya's zashiki tables and cushions, dining tables and chairs, pendant lamps, register, umbrella stand, rice
+cooker and kitchen bowls; the rideable bicycle and the player's car) come from the free asset library https://3d.freegameui.net .
 Its models are CC0 (public domain): free for commercial use, no credit required.
 
 `build-props.mjs` turns the downloaded kits into the small files the game loads: it picks the variants the game
 uses, centres each one (x/z centre at 0, bottom at y = 0), simplifies the meshes, drops the normal /
 occlusion / metal-roughness maps (the game draws them with its own materials), shrinks the textures to WebP and
-quantises the vertex data.
+quantises the vertex data. Kits marked `rig` (the bicycle, the car, the TV) keep their parts in one shared frame with
+each part's root on its pivot (wheel and crank centres, the steering axis, the door hinge), so the game can move them.
 
 ## Rebuilding
 
@@ -29,6 +32,26 @@ quantises the vertex data.
 | `restaurant-counter-stools` | https://3d.freegameui.net/models/restaurant-counter-stools |
 | `room-houseplant-kit` | https://3d.freegameui.net/models/room-houseplant-kit |
 | `hospital-stretcher-kit` | https://3d.freegameui.net/models/hospital-stretcher-kit |
+| `room-bed-kit` | https://3d.freegameui.net/models/room-bed-kit |
+| `room-table-kit` | https://3d.freegameui.net/models/room-table-kit |
+| `room-floor-cushion-kit` | https://3d.freegameui.net/models/room-floor-cushion-kit |
+| `room-rug-kit` | https://3d.freegameui.net/models/room-rug-kit |
+| `room-flat-tv-kit` | https://3d.freegameui.net/models/room-flat-tv-kit |
+| `room-tv-board-kit` | https://3d.freegameui.net/models/room-tv-board-kit |
+| `room-microwave-kit` | https://3d.freegameui.net/models/room-microwave-kit |
+| `room-trash-bin-kit` | https://3d.freegameui.net/models/room-trash-bin-kit |
+| `room-dish-rack-kit` | https://3d.freegameui.net/models/room-dish-rack-kit |
+| `room-toilet-kit` | https://3d.freegameui.net/models/room-toilet-kit |
+| `room-doormat-kit` | https://3d.freegameui.net/models/room-doormat-kit |
+| `restaurant-zashiki-low-table-zabuton` | https://3d.freegameui.net/models/restaurant-zashiki-low-table-zabuton |
+| `restaurant-dining-chairs` | https://3d.freegameui.net/models/restaurant-dining-chairs |
+| `restaurant-booth-seat-dining-table` | https://3d.freegameui.net/models/restaurant-booth-seat-dining-table |
+| `restaurant-enamel-pendant-lamp` | https://3d.freegameui.net/models/restaurant-enamel-pendant-lamp |
+| `restaurant-register-ticket-machine` | https://3d.freegameui.net/models/restaurant-register-ticket-machine |
+| `restaurant-entrance-accessories` | https://3d.freegameui.net/models/restaurant-entrance-accessories |
+| `restaurant-rice-cooker-set` | https://3d.freegameui.net/models/restaurant-rice-cooker-set |
+| `restaurant-tableware` | https://3d.freegameui.net/models/restaurant-tableware |
+| `town-parked-kei-car` | https://3d.freegameui.net/models/town-parked-kei-car |
 
 2. Install the tools outside the game's dependencies and run the script:
 
