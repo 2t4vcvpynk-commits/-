@@ -395,6 +395,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#121110;color:var(--pa
 
 <script src="room-shim.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
@@ -4551,7 +4552,11 @@ function shopInterior(g,kind,L,dx,dw,name){if(!OUTB.i)return;g.updateMatrix();co
     for(let i=0;i<3;i++){b(.7,1.6,.5,0xd8dce0,X0+.5+i*.8,.8,-D+.3);b(.5,.35,.02,0x6ab0e8,X0+.5+i*.8,1.25,-D+.56,Lt);}for(let i=0;i<3;i++)person(X0+1+rr()*(W-2),-.25-rr()*.6,cust(),false);}
   else{for(let i=0;i<7;i++)b(.95,(i+1)*.2,.24,0x7a7a78,dx,(i+1)*.1,-.12-i*.24);b(.04,.04,1.6,0x9a9a9a,dx-.48,1.4,-.6,Bt);b(.5,.7,.01,[0x0d47a1,0xb8261c,0x2e7d32][Math.floor(rr()*3)],dx+.7,1.6,-D+.03,Lt);for(let i=0;i<4;i++)b(.25,.2,.25,0x8a8a8a,X0+.4+i*.27,1.2,-D+.15);}}
 // vending machine: body, recessed lit display with dummy drinks, buttons, coin slot, pick-up flap
-function vending(x,z,ry,col){if(!OUTB.f)return;const M=new THREE.Matrix4().compose(new THREE.Vector3(x,0,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ry,0)),new THREE.Vector3(1,1,1));
+// CC0 prop models (see models/): loaded once in the background; a placement uses the model when it is ready, otherwise the built-in box version is drawn
+const GLBP={};
+try{new THREE.GLTFLoader().load('models/vending.glb',g=>{GLBP.vending=g.scene;},undefined,()=>{});}catch(e){}
+function propClone(key,x,z,ry){const s=GLBP[key];if(!s||!OUT.scene)return false;const o=s.clone(true);o.position.set(x,0,z);o.rotation.y=ry;OUT.scene.add(o);return true;}
+function vending(x,z,ry,col){if(!OUTB.f)return;if(propClone('vending',x,z,ry))return;const M=new THREE.Matrix4().compose(new THREE.Vector3(x,0,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ry,0)),new THREE.Vector3(1,1,1));
   const b=(w,h,d,c,px,py,pz,bt=OUTB.f)=>bAdd(bt,'box',w,h,d,c,px,py,pz,0,0,0,M),cy=(r,h,c,px,py,pz,bt)=>bAdd(bt,'cyl8',r*2,h,r*2,c,px,py,pz,0,0,0,M);
   b(.95,1.83,.75,col,0,.915,0);b(.95,.06,.8,0x2a2a2a,0,1.86,.02);b(.82,.86,.04,0xf4f8fc,0,1.32,.36,OUTB.l);
   for(let r=0;r<3;r++)for(let c=0;c<6;c++){const px=-.33+c*.132,py=.98+r*.28;cy(.035,.16,[0x3a6ab0,0xd8a020,0xc03030,0x30a050,0xf0f0f0,0x6a3a1a][(r*2+c)%6],px,py+.08,.39,OUTB.l);b(.05,.03,.02,0x40e070,px,py-.03,.41,OUTB.l);}
@@ -5502,7 +5507,7 @@ function buildOut(){MAT_LITE=true;try{vis(()=>{
   for(let z2=-50;z2<62;z2+=20){if(z2+7>-26&&z2+7<-9)continue;cyl(.14,.17,9,lam(0x8a8880),-9.35,4.5,z2+7,8);B(.08,.08,1.6,lam(0x8a8880),-9.35,8.2,z2+7);ob(-9.55,-9.15,z2+6.8,z2+7.2,'pole');}
   for(let z2=-50;z2<42;z2+=20)[[7.6,-.5],[8.2,.7],[8.2,-.7]].forEach(([y,dx])=>{const wv=B(.02,.02,20,lam(0x0a0a0a),-9.35+dx,y-.35,z2+17);});
   const vmT=ctex(128,256,(g,w,h)=>{g.fillStyle='#e8ecf2';g.fillRect(0,0,w,h);g.fillStyle='#c8261c';g.fillRect(0,0,w,26);for(let r=0;r<3;r++)for(let c=0;c<5;c++){g.fillStyle=['#3a6ab0','#d8a020','#c03030','#30a050','#f0f0f0'][(r+c)%5];g.fillRect(8+c*23,40+r*48,14,30);}g.fillStyle='#333';g.fillRect(16,200,96,30);});
-  [-.2,.75].forEach((zz,i)=>vending(-7.42,zz,-Math.PI/2,i?0xc8261c:0x1a5aa0));ob(-7.85,-7.0,-.7,1.25,'vm');
+  if(GLBP.vending)propClone('vending',-7.42,.27,-Math.PI/2);else [-.2,.75].forEach((zz,i)=>vending(-7.42,zz,-Math.PI/2,i?0xc8261c:0x1a5aa0));ob(-7.85,-7.0,-.7,1.25,'vm');
   for(let z2=-40;z2<60;z2+=3)if(Math.abs(z2+8)>4)cyl(.03,.03,.8,lam(0xe8e8e8),-17.1,.5,z2,6);
   // parked taxi on the west lane (with hazards) + scooter
   OUT.taxi=simpleCar(S2,-16.4,24,0,0x1c3a7a,true);ob(-17.25,-15.55,21.8,26.2,'car');OUT.hazM=new THREE.MeshBasicMaterial({color:0x5a3a00});[-1,1].forEach(s=>[-1.99,1.99].forEach(zz=>box(.1,.08,.04,OUT.hazM,s*.62,.82,zz,OUT.taxi)));
