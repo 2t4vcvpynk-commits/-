@@ -68,6 +68,11 @@ const SPEC = {
     WFL: { re: '^KCA_(Tyre|WheelCover|WheelCoverSlots)FL$', pivot: 'c' }, WFR: { re: '^KCA_(Tyre|WheelCover|WheelCoverSlots)FR$', pivot: 'c' },
     WRL: { re: '^KCA_(Tyre|WheelCover|WheelCoverSlots)RL$', pivot: 'c' }, WRR: { re: '^KCA_(Tyre|WheelCover|WheelCoverSlots)RR$', pivot: 'c' },
   }, { ratio: .55, err: .002, tex: 1024, rig: true }],
+  // the town: residential streetlight (the lens lights up at night), two houses, the station's automatic gates
+  slamp: ['tokyo-streetlight-kit', { POLE: { re: '^RL_', ex: 'Lens$' }, LENS: { re: '^RL_Lens$', pivot: 'c' }, BASE: { re: '^RL_BasePlate$', pivot: 'c' } }, { ratio: .6, tex: 256, rig: true }],
+  house: ['house-suburban-a-kit', { SUB: '^House' }, { ratio: .8, tex: 512 }],
+  house2: ['house-tokyo-box-b-kit', { BOX: '^BoxB_' }, { ratio: .8, tex: 512 }],
+  gate: ['town-station-ticket-gate-kit', { AGC: '^AGC_', AGE: '^AGE_' }, { ratio: .6, tex: 256 }],
 };
 
 function topNodes(doc) {

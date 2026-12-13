@@ -4,13 +4,14 @@ The 3D props in the izakaya game (vending machines, street trees, utility poles,
 recycling bins, the bus stop, potted plants, liquor bottles, the beer server, counter stools, the ambulance
 stretcher; the flat's bed, low table, cushion, rug, TV and TV board, microwave, dish rack, bin, toilet and doormat;
 the izakaya's zashiki tables and cushions, dining tables and chairs, pendant lamps, register, umbrella stand, rice
-cooker and kitchen bowls; the rideable bicycle and the player's car) come from the free asset library https://3d.freegameui.net .
+cooker and kitchen bowls; the rideable bicycle and the player's car; the town's residential streetlights, four houses and the stations'
+automatic ticket gates) come from the free asset library https://3d.freegameui.net .
 Its models are CC0 (public domain): free for commercial use, no credit required.
 
 `build-props.mjs` turns the downloaded kits into the small files the game loads: it picks the variants the game
 uses, centres each one (x/z centre at 0, bottom at y = 0), simplifies the meshes, drops the normal /
 occlusion / metal-roughness maps (the game draws them with its own materials), shrinks the textures to WebP and
-quantises the vertex data. Kits marked `rig` (the bicycle, the car, the TV) keep their parts in one shared frame with
+quantises the vertex data. Kits marked `rig` (the bicycle, the car, the TV, the streetlight) keep their parts in one shared frame with
 each part's root on its pivot (wheel and crank centres, the steering axis, the door hinge), so the game can move them.
 
 ## Rebuilding
@@ -52,6 +53,10 @@ each part's root on its pivot (wheel and crank centres, the steering axis, the d
 | `restaurant-rice-cooker-set` | https://3d.freegameui.net/models/restaurant-rice-cooker-set |
 | `restaurant-tableware` | https://3d.freegameui.net/models/restaurant-tableware |
 | `town-parked-kei-car` | https://3d.freegameui.net/models/town-parked-kei-car |
+| `tokyo-streetlight-kit` | https://3d.freegameui.net/models/tokyo-streetlight-kit |
+| `house-suburban-a-kit` | https://3d.freegameui.net/models/house-suburban-a-kit |
+| `house-tokyo-box-b-kit` | https://3d.freegameui.net/models/house-tokyo-box-b-kit |
+| `town-station-ticket-gate-kit` | https://3d.freegameui.net/models/town-station-ticket-gate-kit |
 
 2. Install the tools outside the game's dependencies and run the script:
 
@@ -67,3 +72,13 @@ node /path/to/repo/tools/props/build-props.mjs <kit folder> /path/to/repo/public
 screen; the town build waits for them (up to 9 s) and every placement falls back to the original hand-built
 look when a model is missing, so the game never depends on them. They are looks only: collision boxes and
 everything in the shared two-player state stay the same whether or not a model loaded.
+
+## Road decals (`decals.webp`)
+
+The road stickers (an asphalt crack, a sealed patch, the kerb drain grate and four manhole covers) are CC0 decals
+from https://3d.freegameui.net/en/decals , each cropped to its visible part and packed into one 1024×512 atlas:
+top row crack (256), patch (256, darkened to sit on the game's asphalt), grate (512); bottom row the four covers
+(256 each). Sources: `asphalt-wear-crack-oil`, `asphalt-crack-sealant-patch`,
+`curb-drain-slot-grate-galvanized-fresh-printed`, `manhole-cover-sewage-kanji-muddy`,
+`manhole-cover-storm-drain-kanji-weathered`, `manhole-cover-tortoise-shell-cast-iron-worn`,
+`manhole-cover-water-supply-kanji-fresh` (the manhole ones carry a `-night-20261012-235134` suffix on the site).
