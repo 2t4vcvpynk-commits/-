@@ -7040,7 +7040,7 @@ function facade(S2,o){const W=o.W,H=o.H||8,D=o.D||8,g=new THREE.Group();g.positi
   const P=(w,h,m,x,y,z,ry=0)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.position.set(x,y,z);p.rotation.y=ry;g.add(p);return p;};
   const wt=wallTex(o.wall||'plaster'),wm=new THREE.MeshLambertMaterial({map:wt,color:o.tint||0xffffff});
   // the body (front face is drawn piecewise around the openings)
-  {const geo=bldGeo(W,H,D,4,4),side=new THREE.MeshLambertMaterial({map:wt,color:o.tint||0xffffff}),body=new THREE.Mesh(geo,[side,side,lam(0x5a5c60),lam(0x5a5c60),new THREE.MeshBasicMaterial({visible:false}),side]);body.position.set(0,H/2,-D/2-.02);g.add(body);}
+  {const geo=bldGeo(W,H,D,4,4),side=new THREE.MeshLambertMaterial({map:wt,color:o.tint||0xffffff,side:THREE.DoubleSide}),roofM=new THREE.MeshLambertMaterial({color:0x5a5c60,side:THREE.DoubleSide}),body=new THREE.Mesh(geo,[side,side,roofM,roofM,new THREE.MeshBasicMaterial({visible:false}),side]);body.position.set(0,H/2,-D/2-.02);g.add(body);}
   const gH=o.gH||3.4,dw=o.door.w||1.8,dx=o.door.x||0,shop=o.win!==false,frame=o.frameC!=null?o.frameC:0x2a2a2c,doorC=o.door.c!=null?o.door.c:0x14141a;
   // ground floor: wall piers + show windows with a view inside
   const openings=[[dx-dw/2-.25,dx+dw/2+.25]];if(shop)(o.wins||[[-W/2+.6,dx-dw/2-.7],[dx+dw/2+.7,W/2-.6]]).forEach(r=>{if(r[1]-r[0]>.6)openings.push(r);});(o.gaps||[]).forEach(r=>{const q=r.slice();q.gap=1;openings.push(q);});openings.sort((a,b)=>a[0]-b[0]);
@@ -7050,8 +7050,13 @@ function facade(S2,o){const W=o.W,H=o.H||8,D=o.D||8,g=new THREE.Group();g.positi
   openings.forEach(r=>{const[a,b]=r;if(r.gap||Math.abs((a+b)/2-dx)<.01)return;const w=b-a,c=(a+b)/2,y0=.45,y1=gH-.35;bb(w,y0,.3,o.baseC||0x4a4a4e,c,y0/2,.08);
     P(w,y1-y0,inner,c,(y0+y1)/2,-.25);P(w,y1-y0,glass,c,(y0+y1)/2,.1);bb(w+.08,.08,.12,frame,c,y1+.04,.12);bb(w+.08,.06,.14,frame,c,y0,.12);[a,b].forEach(x=>bb(.08,y1-y0,.12,frame,x,(y0+y1)/2,.12));
     for(let x=a+1.6;x<b-.4;x+=1.6)bb(.05,y1-y0,.1,frame,x,(y0+y1)/2,.12);
+    // reveals: the window is a box into the wall, so an oblique look never slips past the view plane into the hollow body
+    [a,b].forEach(x=>bb(.04,y1-y0+.1,.4,frame,x,(y0+y1)/2,-.1));bb(w,.04,.4,frame,c,y1+.02,-.1);bb(w,.04,.4,frame,c,y0-.02,-.1);
     if(o.awning){const n=Math.max(2,Math.round(w/.6)),aw=new THREE.Group();aw.position.set(c,y1+.35,.75);aw.rotation.x=.38;g.add(aw);for(let i=0;i<n;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(w/n,.04,1.4),lam(i%2?o.awning[0]:o.awning[1]));s.position.x=-w/2+(i+.5)*w/n;aw.add(s);}}
     for(let k=0;k<Math.floor(w/2.5);k++){const lx=a+1.25+k*2.5;bb(.18,.05,.18,0x2a2a2a,lx,y1+.02,-.1);}});
+  // the wall above each opening up to the first floor (window tops and the door header stop short of it)
+  openings.forEach(r=>{if(r.gap)return;const[a,b]=r,door=Math.abs((a+b)/2-dx)<.01,top=door?Math.min(gH-.15,2.75)+.3:gH-.35+.08;
+    if(gH-top>.01){const p=new THREE.Mesh(bldGeo(b-a,gH-top+.02,.12,1.5,1.5),wm);p.position.set((a+b)/2,top+(gH-top)/2,.06);g.add(p);}});
   // the entrance: recessed, its own frame colour, double glass doors, push bars, OPEN plate, mat, step, canopy + two lamps
   {const y1=Math.min(gH-.15,2.75),rec=.9;[-1,1].forEach(s=>bb(.26,y1+.2,.22,doorC,dx+s*(dw/2+.13),(y1+.2)/2,.12));bb(dw+.7,.3,.3,doorC,dx,y1+.15,.14);
     P(dw,y1,new THREE.MeshBasicMaterial({color:0x14161a}),dx,y1/2,-rec);[-1,1].forEach(s=>{const sw=new THREE.Mesh(new THREE.BoxGeometry(.06,y1,rec),wm);sw.position.set(dx+s*dw/2,y1/2,-rec/2);g.add(sw);});
