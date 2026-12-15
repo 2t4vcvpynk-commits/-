@@ -73,6 +73,32 @@ const SPEC = {
   house: ['house-suburban-a-kit', { SUB: '^House' }, { ratio: .8, tex: 512 }],
   house2: ['house-tokyo-box-b-kit', { BOX: '^BoxB_' }, { ratio: .8, tex: 512 }],
   gate: ['town-station-ticket-gate-kit', { AGC: '^AGC_', AGE: '^AGE_' }, { ratio: .6, tex: 256 }],
+  // signals: the pole and the head housing (the game draws the lamps); a pedestrian signal (pole + head in one frame)
+  vsig: ['tokyo-vehicle-signal-kit', { POLE: '^VP_', HEAD: { re: '^VH_', ex: 'Lens(Green|Amber|Red)$' } }, { ratio: .6, tex: 256 }],
+  psig: ['japan-pedestrian-signal-kit', { POLE: '^PP_', HEAD: '^PPH_' }, { ratio: .6, tex: 256, rig: true }],
+  // parked vehicles: the taxi (with its roof sign, kept in place) and a kei truck
+  taxi: ['tokyo-taxi-sedan-kit', { SD: { re: '^SD_', ex: 'Seat|Pedal|Gear|Steering|Tunnel|Headrest|Dashboard|InstrumentHood|CabinFloor|LuggageFloor' }, AN: '^AN_' }, { ratio: .3, err: .002, tex: 512, rig: true }],
+  ktruck: ['town-parked-kei-truck', { KTA: '^KTA_' }, { ratio: .3, err: .002, tex: 512 }],
+  // benches: park benches (with back / backless), a three-seat platform bench
+  pbench: ['town-park-furniture-kit', { BNP: '^BNP_', BND: '^BND_' }, { ratio: .6, tex: 256 }],
+  rbench: ['railway-platform-bench-kit', { B3: '^B3_' }, { ratio: .35, tex: 256 }],
+  tvm: ['town-station-ticket-machine-kit', { TVM: '^TVM_' }, { ratio: .6, tex: 512 }],
+  // the izakaya kitchen: wall hood over the fryer, under-counter cold table
+  khood: ['restaurant-exhaust-hood', { EH: '^EH1500W' }, { ratio: .8, tex: 256 }],
+  kcold: ['restaurant-refrigerated-prep-counter', { CT: '^CT_' }, { ratio: .8, tex: 256 }],
+  // garden walls and the court fence
+  bwall: ['town-concrete-block-wall-kit', { L: '^BW5L_', S: '^BW5S_' }, { ratio: 1, tex: 256 }],
+  cfence: ['town-chain-link-fence-kit', { S: '^CL18S_' }, { ratio: 1, tex: 256 }],
+  // street furniture added to the town
+  postbox: ['town-street-post-box-kit', { PBR: '^PBR_' }, { ratio: .4, tex: 256 }],
+  cmirror: ['town-convex-traffic-mirror', { M: '^Mirror' }, { ratio: .5, tex: 256 }],
+  phone: ['town-public-phone-booth-kit', { PGB: '^PGB_' }, { ratio: .35, tex: 256 }],
+  jizo: ['town-roadside-jizo-hokora', { JZH: '^JZH_' }, { ratio: .3, tex: 512 }],
+  gcage: ['town-garbage-collection-cage', { C: '^Cage' }, { ratio: .6, tex: 256 }],
+  atm: ['town-standalone-atm-kiosk', { ATM: '^ATM_' }, { ratio: .5, tex: 512 }],
+  gacha: ['town-capsule-toy-machine-bank', { RPT: '^RPT_' }, { ratio: .35, tex: 512 }],
+  plot: ['town-parking-lot-equipment-kit', { PAY: '^PAY_', SIGN: '^SIGN_', GATE: '^GATE_', LOCK: '^LOCKDN_' }, { ratio: .8, tex: 256 }],
+  bollard: ['town-bollard-car-stop-kit', { BFW: '^BFW_' }, { ratio: .5, tex: 256 }],
 };
 
 function topNodes(doc) {

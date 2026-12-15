@@ -5,13 +5,16 @@ recycling bins, the bus stop, potted plants, liquor bottles, the beer server, co
 stretcher; the flat's bed, low table, cushion, rug, TV and TV board, microwave, dish rack, bin, toilet and doormat;
 the izakaya's zashiki tables and cushions, dining tables and chairs, pendant lamps, register, umbrella stand, rice
 cooker and kitchen bowls; the rideable bicycle and the player's car; the town's residential streetlights, four houses and the stations'
-automatic ticket gates) come from the free asset library https://3d.freegameui.net .
+automatic ticket gates; the traffic and pedestrian signals, taxis and a kei truck, benches, kerb posts, garden
+walls, the court fence, the coin parking's pay machine and lock plates, the stations' fare machines and
+platform benches, the izakaya's kitchen hood and cold table; and the street furniture added to the town: a post
+box, a phone booth, a traffic mirror, an ATM, capsule-toy machines, a garbage cage and a roadside jizo) come from the free asset library https://3d.freegameui.net .
 Its models are CC0 (public domain): free for commercial use, no credit required.
 
 `build-props.mjs` turns the downloaded kits into the small files the game loads: it picks the variants the game
 uses, centres each one (x/z centre at 0, bottom at y = 0), simplifies the meshes, drops the normal /
 occlusion / metal-roughness maps (the game draws them with its own materials), shrinks the textures to WebP and
-quantises the vertex data. Kits marked `rig` (the bicycle, the car, the TV, the streetlight) keep their parts in one shared frame with
+quantises the vertex data. Kits marked `rig` (the bicycle, the car, the TV, the streetlight, the pedestrian signal, the taxi) keep their parts in one shared frame with
 each part's root on its pivot (wheel and crank centres, the steering axis, the door hinge), so the game can move them.
 
 ## Rebuilding
@@ -57,6 +60,26 @@ each part's root on its pivot (wheel and crank centres, the steering axis, the d
 | `house-suburban-a-kit` | https://3d.freegameui.net/models/house-suburban-a-kit |
 | `house-tokyo-box-b-kit` | https://3d.freegameui.net/models/house-tokyo-box-b-kit |
 | `town-station-ticket-gate-kit` | https://3d.freegameui.net/models/town-station-ticket-gate-kit |
+| `tokyo-vehicle-signal-kit` | https://3d.freegameui.net/models/tokyo-vehicle-signal-kit |
+| `japan-pedestrian-signal-kit` | https://3d.freegameui.net/models/japan-pedestrian-signal-kit |
+| `tokyo-taxi-sedan-kit` | https://3d.freegameui.net/models/tokyo-taxi-sedan-kit |
+| `town-parked-kei-truck` | https://3d.freegameui.net/models/town-parked-kei-truck |
+| `town-park-furniture-kit` | https://3d.freegameui.net/models/town-park-furniture-kit |
+| `railway-platform-bench-kit` | https://3d.freegameui.net/models/railway-platform-bench-kit |
+| `town-station-ticket-machine-kit` | https://3d.freegameui.net/models/town-station-ticket-machine-kit |
+| `restaurant-exhaust-hood` | https://3d.freegameui.net/models/restaurant-exhaust-hood |
+| `restaurant-refrigerated-prep-counter` | https://3d.freegameui.net/models/restaurant-refrigerated-prep-counter |
+| `town-concrete-block-wall-kit` | https://3d.freegameui.net/models/town-concrete-block-wall-kit |
+| `town-chain-link-fence-kit` | https://3d.freegameui.net/models/town-chain-link-fence-kit |
+| `town-street-post-box-kit` | https://3d.freegameui.net/models/town-street-post-box-kit |
+| `town-convex-traffic-mirror` | https://3d.freegameui.net/models/town-convex-traffic-mirror |
+| `town-public-phone-booth-kit` | https://3d.freegameui.net/models/town-public-phone-booth-kit |
+| `town-roadside-jizo-hokora` | https://3d.freegameui.net/models/town-roadside-jizo-hokora |
+| `town-garbage-collection-cage` | https://3d.freegameui.net/models/town-garbage-collection-cage |
+| `town-standalone-atm-kiosk` | https://3d.freegameui.net/models/town-standalone-atm-kiosk |
+| `town-capsule-toy-machine-bank` | https://3d.freegameui.net/models/town-capsule-toy-machine-bank |
+| `town-parking-lot-equipment-kit` | https://3d.freegameui.net/models/town-parking-lot-equipment-kit |
+| `town-bollard-car-stop-kit` | https://3d.freegameui.net/models/town-bollard-car-stop-kit |
 
 2. Install the tools outside the game's dependencies and run the script:
 
