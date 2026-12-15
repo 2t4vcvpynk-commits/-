@@ -44,6 +44,8 @@ const SPEC = {
   hlaundry: ['room-laundry-basket-kit', { LO: '^LO_' }, { ratio: .6, tex: 256 }],
   hpur: ['room-air-purifier-kit', { AP: '^AP_' }, { ratio: .6, tex: 256 }],
   hcoat: ['room-coat-rack-kit', { CRP: '^CRP_' }, { ratio: .5, tex: 256 }],
+  ochair: ['office-oa-chair-kit', { LB: '^LB_' }, { ratio: .35, err: .004, tex: 256 }],
+  plant2: ['period-paper-lantern-kit', { OD: '^OD_' }, { ratio: .15, err: .004, tex: 256 }],
   // the izakaya
   zlt: ['restaurant-zashiki-low-table-zabuton', { LT4: '^LT4_' }, { ratio: .8, tex: 512 }],
   chair: ['restaurant-dining-chairs', { DN: '^DN_' }, { ratio: .5, tex: 256 }],
