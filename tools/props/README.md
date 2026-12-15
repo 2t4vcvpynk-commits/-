@@ -7,7 +7,7 @@ the izakaya's zashiki tables and cushions, dining tables and chairs, pendant lam
 cooker and kitchen bowls; the rideable bicycle and the player's car; the town's residential streetlights, four houses and the stations'
 automatic ticket gates; the traffic and pedestrian signals, taxis and a kei truck, benches, kerb posts, garden
 walls, the coin parking's pay machine and lock plates, the stations' fare machines and
-platform benches, the izakaya's kitchen hood and cold table; and the street furniture added to the town: a post
+platform benches, the izakaya's kitchen hood and cold table; the ramen shop's noodle boiler, range, work table, sink, reach-in fridge, condiments and glasses, the salon's sofa, the police station's desk and lockers; and the street furniture added to the town: a post
 box, a phone booth, a traffic mirror, an ATM, capsule-toy machines, a garbage cage and a roadside jizo) come from the free asset library https://3d.freegameui.net .
 Its models are CC0 (public domain): free for commercial use, no credit required.
 
@@ -58,6 +58,19 @@ each part's root on its pivot (wheel and crank centres, the steering axis, the d
 | `restaurant-booth-seat-dining-table` | https://3d.freegameui.net/models/restaurant-booth-seat-dining-table |
 | `restaurant-enamel-pendant-lamp` | https://3d.freegameui.net/models/restaurant-enamel-pendant-lamp |
 | `restaurant-register-ticket-machine` | https://3d.freegameui.net/models/restaurant-register-ticket-machine |
+| `restaurant-fryer-noodle-boiler` | https://3d.freegameui.net/models/restaurant-fryer-noodle-boiler |
+| `restaurant-gas-range-griddle` | https://3d.freegameui.net/models/restaurant-gas-range-griddle |
+| `restaurant-stainless-worktable` | https://3d.freegameui.net/models/restaurant-stainless-worktable |
+| `restaurant-commercial-sink-dishwasher` | https://3d.freegameui.net/models/restaurant-commercial-sink-dishwasher |
+| `restaurant-reach-in-refrigerator-cooler` | https://3d.freegameui.net/models/restaurant-reach-in-refrigerator-cooler |
+| `restaurant-condiment-containers` | https://3d.freegameui.net/models/restaurant-condiment-containers |
+| `restaurant-drinkware` | https://3d.freegameui.net/models/restaurant-drinkware |
+| `office-locker-kit` | https://3d.freegameui.net/models/office-locker-kit |
+| `office-steel-desk-kit` | https://3d.freegameui.net/models/office-steel-desk-kit |
+| `room-sofa-kit` | https://3d.freegameui.net/models/room-sofa-kit |
+| `room-mirror-stand-kit` | https://3d.freegameui.net/models/room-mirror-stand-kit |
+| `room-washstand-kit` | https://3d.freegameui.net/models/room-washstand-kit |
+| `restaurant-bar-back-shelf` | https://3d.freegameui.net/models/restaurant-bar-back-shelf |
 | `restaurant-entrance-accessories` | https://3d.freegameui.net/models/restaurant-entrance-accessories |
 | `restaurant-rice-cooker-set` | https://3d.freegameui.net/models/restaurant-rice-cooker-set |
 | `restaurant-tableware` | https://3d.freegameui.net/models/restaurant-tableware |

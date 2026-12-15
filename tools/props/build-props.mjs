@@ -55,6 +55,20 @@ const SPEC = {
   umb: ['restaurant-entrance-accessories', { UR: '^UR_' }, { ratio: .7, tex: 256 }],
   rcook: ['restaurant-rice-cooker-set', { ER: '^ER_' }, { ratio: .5, tex: 256 }],
   bowl: ['restaurant-tableware', { BOWL: '^BOWL', RDB: '^RDB' }, { ratio: .5, tex: 256 }],
+  // shop interiors: the ramen kitchen, the salon, the police station
+  nboil: ['restaurant-fryer-noodle-boiler', { NB: '^NB_', FR: '^FR_' }, { ratio: .5, tex: 256 }],
+  grange: ['restaurant-gas-range-griddle', { RG: '^RG_', GD: '^GD_' }, { ratio: .5, tex: 256 }],
+  wtable: ['restaurant-stainless-worktable', { WT15: '^WT1500G_', WT12: '^WT1200G_' }, { ratio: .6, tex: 256 }],
+  ksink: ['restaurant-commercial-sink-dishwasher', { SNK: '^SNK_', S2: '^S2_' }, { ratio: .6, tex: 256 }],
+  rfrig: ['restaurant-reach-in-refrigerator-cooler', { RF: '^RF_', BC: '^BC_' }, { ratio: .6, tex: 256 }],
+  cond: ['restaurant-condiment-containers', { SS: '^SS_', PEPPER: '^PEPPER_', JCP: '^JCP_', SAU: '^SAU_', CT: '^CT_' }, { ratio: .5, tex: 256 }],
+  dware: ['restaurant-drinkware', { GLASS: '^GLASS', CARAFE: '^CARAFE', YN: '^YN_' }, { ratio: .5, tex: 256 }],
+  locker: ['office-locker-kit', { L6: '^L6_', L1: '^L1_' }, { ratio: .6, tex: 256 }],
+  sdesk: ['office-steel-desk-kit', { ODD: '^ODD_' }, { ratio: .15, err: .004, tex: 256 }],
+  sofa: ['room-sofa-kit', { SF2: '^SF2_', SF3: '^SF3_' }, { ratio: .6, tex: 512 }],
+  mstand: ['room-mirror-stand-kit', { SL: '^SL_', SG: '^SG_' }, { ratio: .6, tex: 256 }],
+  wstand: ['room-washstand-kit', { W75: '^W75_', W90: '^W90_' }, { ratio: .6, tex: 256 }],
+  bshelf: ['restaurant-bar-back-shelf', { BB: '^BB_' }, { ratio: .6, tex: 256 }],
   // the rideable ママチャリ: one shared frame; wheels and cranks pivot on their own centre, the front (bars, basket) on the front axle
   mbike: ['town-parked-bicycle-kit', {
     FR: { re: '^MCB_', ex: 'Front|Fork|Handlebar|Grips|BrakeLevers|Bell|Lamp|Rear(Tyre|Rim|Spokes|Hub)$|Cranks|Pedals|Cable|Ferrule|Clip' },
