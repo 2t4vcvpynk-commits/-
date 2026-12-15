@@ -2,7 +2,7 @@
 
 The 3D props in the izakaya game (vending machines, street trees, utility poles, parked bicycles and scooters,
 recycling bins, the bus stop, potted plants, liquor bottles, the beer server, counter stools, the ambulance
-stretcher; the flat's bed, low table, cushion, rug, TV and TV board, microwave, dish rack, bin, toilet and doormat;
+stretcher; the flat's bed, low table, cushion, rug, TV and TV board, microwave, dish rack, bin, toilet and doormat, bookshelf, laundry basket, air purifier and coat stand;
 the izakaya's zashiki tables and cushions, dining tables and chairs, pendant lamps, register, umbrella stand, rice
 cooker and kitchen bowls; the rideable bicycle and the player's car; the town's residential streetlights, four houses and the stations'
 automatic ticket gates; the traffic and pedestrian signals, taxis and a kei truck, benches, kerb posts, garden
@@ -47,6 +47,10 @@ each part's root on its pivot (wheel and crank centres, the steering axis, the d
 | `room-dish-rack-kit` | https://3d.freegameui.net/models/room-dish-rack-kit |
 | `room-toilet-kit` | https://3d.freegameui.net/models/room-toilet-kit |
 | `room-doormat-kit` | https://3d.freegameui.net/models/room-doormat-kit |
+| `room-open-shelf-kit` | https://3d.freegameui.net/models/room-open-shelf-kit |
+| `room-laundry-basket-kit` | https://3d.freegameui.net/models/room-laundry-basket-kit |
+| `room-air-purifier-kit` | https://3d.freegameui.net/models/room-air-purifier-kit |
+| `room-coat-rack-kit` | https://3d.freegameui.net/models/room-coat-rack-kit |
 | `restaurant-zashiki-low-table-zabuton` | https://3d.freegameui.net/models/restaurant-zashiki-low-table-zabuton |
 | `restaurant-dining-chairs` | https://3d.freegameui.net/models/restaurant-dining-chairs |
 | `restaurant-booth-seat-dining-table` | https://3d.freegameui.net/models/restaurant-booth-seat-dining-table |

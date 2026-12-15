@@ -40,6 +40,10 @@ const SPEC = {
   hdish: ['room-dish-rack-kit', { DR: '^DR_' }, { ratio: .6, tex: 256 }],
   htoilet: ['room-toilet-kit', { TKC: '^TKC_' }, { ratio: .6, tex: 256 }],
   hmat: ['room-doormat-kit', { GM: '^GM_' }, { ratio: 1, tex: 256 }],
+  hshelf: ['room-open-shelf-kit', { OSW: '^OSW_' }, { ratio: .6, tex: 512 }],
+  hlaundry: ['room-laundry-basket-kit', { LO: '^LO_' }, { ratio: .6, tex: 256 }],
+  hpur: ['room-air-purifier-kit', { AP: '^AP_' }, { ratio: .6, tex: 256 }],
+  hcoat: ['room-coat-rack-kit', { CRP: '^CRP_' }, { ratio: .5, tex: 256 }],
   // the izakaya
   zlt: ['restaurant-zashiki-low-table-zabuton', { LT4: '^LT4_' }, { ratio: .8, tex: 512 }],
   chair: ['restaurant-dining-chairs', { DN: '^DN_' }, { ratio: .5, tex: 256 }],
