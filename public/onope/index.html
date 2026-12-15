@@ -705,7 +705,7 @@ function blob(parent,x,z,sx,sz,y=.006){const m=new THREE.Mesh(BLOBG,BLOBM);m.sca
    the hand-built version when a model is missing, so the game never depends on them. Looks only: nothing here touches the shared state. */
 const PROP_KEYS=['vending','tree','upole','bike','scooter','bin','busstop','plant','bottle','beer','stool','stretcher','hplant',
   'hbed','hlt','hcush','hrug','htv','hboard','hmicro','htrash','hdish','htoilet','hmat','zlt','chair','dtable','pendant','pos','umb','rcook','bowl','mbike','kcar','slamp','house','house2','gate',
-  'vsig','psig','taxi','ktruck','pbench','rbench','tvm','khood','kcold','bwall','cfence','postbox','cmirror','phone','jizo','gcage','atm','gacha','plot','bollard'];
+  'vsig','psig','taxi','ktruck','pbench','rbench','tvm','khood','kcold','bwall','postbox','cmirror','phone','jizo','gcage','atm','gacha','plot','bollard'];
 const PROPS={ok:false,n:0,fail:0,waiters:[],decal:null};
 // a model part: float geometry in variant space (glTF quantisation undone: three r128's getX does not de-normalise) + its glTF material,
 // turned into the game's own material when placed: plain Lambert in the town (built with MAT_LITE), the room look (PBR) indoors
@@ -4594,9 +4594,10 @@ function buildTown(S2,B,PL,ob,box,cyl){
   // The collision boxes are always there; a plain block stands in when a model did not load.
   [['postbox','PBR',-7.75,78.5,-Math.PI/2,1,.66,1.4,.66,0xc8261c,'vm'],['phone','PGB',-19.0,69.5,Math.PI/2,1,.92,2.2,.92,0x3aa86a,'vm'],
    ['cmirror','M',8.4,96.3,0,1,.2,3.1,.2,0xe06a1a,'pole'],['atm','ATM',-6.3,110.45,Math.PI,1,.76,1.8,.84,0x1a5aa0,'vm'],
-   ['gacha','RPT',2.0,110.72,Math.PI,1,2.45,1.28,.45,0xe8c020,'case'],['gcage','C',44.7,105.4,0,1,1.26,1.07,.95,0x5a6a5a,'bin'],
+   ['gacha','CTS',2.0,110.72,Math.PI,1,2.0,1.15,.52,0xe8c020,'case'],['gcage','C',44.7,105.4,0,1,1.26,1.07,.95,0x5a6a5a,'bin'],
    ['jizo','JZH',-18.05,103.05,Math.PI,1,1.02,1.4,.9,0x8a7a6a,'board']].forEach(([key,v,x,z,ry,sc,w,h,d,col,k])=>{
     const q=Math.abs(Math.sin(ry))>.5,hw=(q?d:w)/2,hd=(q?w:d)/2;ob(x-hw,x+hw,z-hd,z+hd,k);
+    if(key==='gacha'&&propHas('gacha','CTS')){[-2,-1,0,1,2].forEach(i=>propPut(S2,'gacha','CTS',x+i*.4,0,z,ry,1,true));return;}
     if(!propPut(S2,key,v,x,0,z,ry,sc,true)){const o=box(w,h,d,lam(col),x,h/2,z);o.rotation.y=ry;}});
 }
 
@@ -4680,6 +4681,7 @@ function houseB(x,z,ry,k,rr,Wd=6.6,Dp=7.4){if(!OUTB.f)return;const M=new THREE.M
   // stretched to this lot; the garden wall, gate and pots below follow its door. rr is still drawn as for the built windows.
   const HK=k%2?['house2','BOX',6,8,.1575,.1325,1.75]:['house','SUB',7.2,8.4,0,.4175,-2.1],kit=propHas(HK[0],HK[1]);
   if(kit){const sx=Wd/HK[2],sz=Dp/HK[3],pp=new THREE.Vector3(HK[4]*sx,0,HK[5]*sz).applyMatrix4(M);propPut(OUT.scene,HK[0],HK[1],pp.x,0,pp.z,ry,[sx,k%2?1:.95,sz],true);
+    b((HK[2]-.5)*sx,5.3,(HK[3]-.5)*sz,0x2a2c30,0,2.75,0); // the kits' walls are one-sided: a closed core behind the glass
     // its windows (kit coordinates: face, u along the face, y, w, h): the lit ones get the town's night window panel over the glass
     const KW=k%2?{f:3.96,s:2.96,w:[['f',-2.2,2.1,.51,.41],['f',-.8,1.85,1.04,.94],['f',-.9,4.75,2.51,1.01],['f',1.95,4.6,.31,1.51],['b',.9,1.45,1.53,1.84],['b',.9,4.75,1.53,.94],['l',-1.5,1.85,1.04,.94],['l',0,4.75,1.53,.94],['r',1.2,4.8,.62,.74]]}
       :{f:4.235,s:3.635,w:[['f',1.35,1.71,2.0,1.22],['f',-1.8,4.64,1.56,1.07],['f',1.65,4.64,1.56,1.07],['b',1.8,1.71,1.56,1.22],['b',-1.8,1.98,1.1,.72],['b',1.8,4.64,1.56,1.07],['b',-1.8,4.64,1.56,1.07],['l',1.3,4.64,1.1,1.07],['r',-1.65,4.64,1.1,1.07]]},sy=k%2?1:.95;
@@ -4800,10 +4802,7 @@ function buildCourt(S2,B,PL,ob,cyl,box){const C=COURT,W2=C.x1-C.x0,L=C.z1-C.z0,c
   const fl=new THREE.PointLight(0xf0f4ff,.75,34,1.4);fl.position.set(C.gx,9,cz);S2.add(fl);OUT.nightL.push([fl,.75]);
   {const F=FENCE,H=F.h,lk=ctex(64,64,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='rgba(205,210,214,.95)';g.lineWidth=1.6;for(let i=-w;i<w*2;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+h,h);g.stroke();g.beginPath();g.moveTo(i,h);g.lineTo(i+h,0);g.stroke();}});
     const mesh=(len)=>{const t=lk.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(len/.5,H/.5);return new THREE.MeshLambertMaterial({map:t,transparent:true,alphaTest:.35,side:THREE.DoubleSide});};
-    const pm=lam(0x7a8288),FK=propHas('cfence','S'),side=(a,b,fixed,alongX)=>{const len=b-a,c=(a+b)/2;
-      if(FK){const n=Math.max(1,Math.round(len/2.1)),sx=len/(n*2.1);for(let i=0;i<n;i++){const t=a+(i+.5)*len/n;propPut(S2,'cfence','S',alongX?t:fixed,0,alongX?fixed:t,alongX?0:Math.PI/2,[sx,H/1.8,1],true);}
-        cyl(.04,.04,H,pm,alongX?a:fixed,H/2,alongX?fixed:a,6);return;} // CC0 chain-link panels (each carries one end post; this is the first)
-      const pl=PL(len,H,mesh(len),alongX?c:fixed,H/2,alongX?fixed:c,0,alongX?0:Math.PI/2);
+    const pm=lam(0x7a8288),side=(a,b,fixed,alongX)=>{const len=b-a,c=(a+b)/2;const pl=PL(len,H,mesh(len),alongX?c:fixed,H/2,alongX?fixed:c,0,alongX?0:Math.PI/2);
       const n=Math.max(1,Math.round(len/2.5));for(let i=0;i<=n;i++){const t=a+len*i/n;cyl(.04,.04,H,pm,alongX?t:fixed,H/2,alongX?fixed:t,6);}
       const rl=cyl(.03,.03,len,pm,alongX?c:fixed,H,alongX?fixed:c,6);rl.rotation.set(alongX?0:Math.PI/2,0,alongX?Math.PI/2:0);const rb=cyl(.025,.025,len,pm,alongX?c:fixed,.08,alongX?fixed:c,6);rb.rotation.copy(rl.rotation);};
     side(F.x0,F.d0,F.z0,true);side(F.d1,F.x1,F.z0,true);side(F.x0,F.x1,F.z1,true);side(F.z0,F.z1,F.x0,false);side(F.z0,F.z1,F.x1,false);

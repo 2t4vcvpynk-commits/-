@@ -6,7 +6,7 @@ stretcher; the flat's bed, low table, cushion, rug, TV and TV board, microwave, 
 the izakaya's zashiki tables and cushions, dining tables and chairs, pendant lamps, register, umbrella stand, rice
 cooker and kitchen bowls; the rideable bicycle and the player's car; the town's residential streetlights, four houses and the stations'
 automatic ticket gates; the traffic and pedestrian signals, taxis and a kei truck, benches, kerb posts, garden
-walls, the court fence, the coin parking's pay machine and lock plates, the stations' fare machines and
+walls, the coin parking's pay machine and lock plates, the stations' fare machines and
 platform benches, the izakaya's kitchen hood and cold table; and the street furniture added to the town: a post
 box, a phone booth, a traffic mirror, an ATM, capsule-toy machines, a garbage cage and a roadside jizo) come from the free asset library https://3d.freegameui.net .
 Its models are CC0 (public domain): free for commercial use, no credit required.
@@ -70,7 +70,6 @@ each part's root on its pivot (wheel and crank centres, the steering axis, the d
 | `restaurant-exhaust-hood` | https://3d.freegameui.net/models/restaurant-exhaust-hood |
 | `restaurant-refrigerated-prep-counter` | https://3d.freegameui.net/models/restaurant-refrigerated-prep-counter |
 | `town-concrete-block-wall-kit` | https://3d.freegameui.net/models/town-concrete-block-wall-kit |
-| `town-chain-link-fence-kit` | https://3d.freegameui.net/models/town-chain-link-fence-kit |
 | `town-street-post-box-kit` | https://3d.freegameui.net/models/town-street-post-box-kit |
 | `town-convex-traffic-mirror` | https://3d.freegameui.net/models/town-convex-traffic-mirror |
 | `town-public-phone-booth-kit` | https://3d.freegameui.net/models/town-public-phone-booth-kit |

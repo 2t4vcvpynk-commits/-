@@ -88,7 +88,6 @@ const SPEC = {
   kcold: ['restaurant-refrigerated-prep-counter', { CT: '^CT_' }, { ratio: .8, tex: 256 }],
   // garden walls and the court fence
   bwall: ['town-concrete-block-wall-kit', { L: '^BW5L_', S: '^BW5S_' }, { ratio: 1, tex: 256 }],
-  cfence: ['town-chain-link-fence-kit', { S: '^CL18S_' }, { ratio: 1, tex: 256 }],
   // street furniture added to the town
   postbox: ['town-street-post-box-kit', { PBR: '^PBR_' }, { ratio: .4, tex: 256 }],
   cmirror: ['town-convex-traffic-mirror', { M: '^Mirror' }, { ratio: .5, tex: 256 }],
@@ -96,7 +95,7 @@ const SPEC = {
   jizo: ['town-roadside-jizo-hokora', { JZH: '^JZH_' }, { ratio: .3, tex: 512 }],
   gcage: ['town-garbage-collection-cage', { C: '^Cage' }, { ratio: .6, tex: 256 }],
   atm: ['town-standalone-atm-kiosk', { ATM: '^ATM_' }, { ratio: .5, tex: 512 }],
-  gacha: ['town-capsule-toy-machine-bank', { RPT: '^RPT_' }, { ratio: .35, tex: 512 }],
+  gacha: ['town-capsule-toy-machine-bank', { CTS: '^CTS_' }, { ratio: .5, tex: 512 }],
   plot: ['town-parking-lot-equipment-kit', { PAY: '^PAY_', SIGN: '^SIGN_', GATE: '^GATE_', LOCK: '^LOCKDN_' }, { ratio: .8, tex: 256 }],
   bollard: ['town-bollard-car-stop-kit', { BFW: '^BFW_' }, { ratio: .5, tex: 256 }],
 };
