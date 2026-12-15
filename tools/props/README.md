@@ -98,6 +98,10 @@ each part's root on its pivot (wheel and crank centres, the steering axis, the d
 | `town-capsule-toy-machine-bank` | https://3d.freegameui.net/models/town-capsule-toy-machine-bank |
 | `town-parking-lot-equipment-kit` | https://3d.freegameui.net/models/town-parking-lot-equipment-kit |
 | `town-bollard-car-stop-kit` | https://3d.freegameui.net/models/town-bollard-car-stop-kit |
+| `town-shotengai-decorative-streetlight` | https://3d.freegameui.net/models/town-shotengai-decorative-streetlight |
+| `japan-road-sign-kit` | https://3d.freegameui.net/models/japan-road-sign-kit |
+| `town-outdoor-smoking-area-kit` | https://3d.freegameui.net/models/town-outdoor-smoking-area-kit |
+| `town-sidewalk-standalone-bench` | https://3d.freegameui.net/models/town-sidewalk-standalone-bench |
 
 2. Install the tools outside the game's dependencies and run the script:
 

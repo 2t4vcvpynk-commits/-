@@ -118,6 +118,16 @@ const SPEC = {
   gacha: ['town-capsule-toy-machine-bank', { CTS: '^CTS_' }, { ratio: .5, tex: 512 }],
   plot: ['town-parking-lot-equipment-kit', { PAY: '^PAY_', SIGN: '^SIGN_', GATE: '^GATE_', LOCK: '^LOCKDN_' }, { ratio: .8, tex: 256 }],
   bollard: ['town-bollard-car-stop-kit', { BFW: '^BFW_' }, { ratio: .5, tex: 256 }],
+  // shopping-street lamps (lantern + banner the game paints; a twin-globe one), the road-sign kit (pole + nine plates hung on it),
+  // a station smoking area (partitions, entrance, sign, ashtray), sidewalk benches
+  slight2: ['town-shotengai-decorative-streetlight', {
+    BN: { re: '^BN_', ex: 'LanternGlass|BannerCloth', pivot: { at: 'BN', y: 0 } }, BNG: { re: '^BN_LanternGlass$', pivot: { at: 'BN', y: 0 } }, BNB: { re: '^BN_BannerCloth$', pivot: { at: 'BN', y: 0 } },
+    TW: { re: '^TW_', ex: 'Globe', pivot: { at: 'TW', y: 0 } }, TWG: { re: '^TW_Globe', pivot: { at: 'TW', y: 0 } },
+  }, { ratio: .3, err: .003, tex: 256, rig: true, keepUV: true }],
+  rsign: ['japan-road-sign-kit', Object.fromEntries([['POLE', { re: '^Sign(Pole|Foot|Band|Bolt)', pivot: { at: 'POLE', y: 0 } }],
+    ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => ['F' + k, { re: `^Sign(Board|Face|Rail)${k}(_|$)`, pivot: { at: 'POLE', y: 0 } }])]), { ratio: .5, err: .003, tex: 256, rig: true }],
+  smoke: ['town-outdoor-smoking-area-kit', { ATR: '^ATR_', ATS: '^ATS_', SPS: '^SPS_', SPE: '^SPE_', SPC: '^SPC_', SSF: '^SSF_' }, { ratio: .6, tex: 256 }],
+  sbench: ['town-sidewalk-standalone-bench', { BWA: '^BWA_', BWD: '^BWD_', BRA: '^BRA_' }, { ratio: .6, tex: 256 }],
 };
 
 function topNodes(doc) {
@@ -168,11 +178,12 @@ for (const [key, [kit, vars, opt]] of Object.entries(SPEC)) {
   for (const [V, , piv] of roots) { const W = doc.createNode(V.getName()).setTranslation(piv); const t = V.getTranslation(); V.setName(V.getName() + '_o'); W.addChild(V); sc.addChild(W); V.setTranslation(t); }
   // Lambert in the game: no normal / occlusion / metal-roughness maps
   for (const m of doc.getRoot().listMaterials()) { m.setNormalTexture(null); m.setOcclusionTexture(null); m.setMetallicRoughnessTexture(null); m.setMetallicFactor(0); m.setRoughnessFactor(1); }
+  const pr = () => prune(opt.keepUV ? { keepAttributes: true } : {}); // keepUV: a plain material the game re-textures (the banner) keeps its UVs
   await doc.transform(
-    prune(), dedup(), resample(), weld(),
+    pr(), dedup(), resample(), weld(),
     join({ keepNamed: false }),
     simplify({ simplifier: MeshoptSimplifier, ratio: opt.ratio, error: opt.err || 0.0015, lockBorder: false }),
-    prune(),
+    pr(),
     textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [opt.tex, opt.tex], quality: 80 }),
     quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12, quantizeColor: 8 }),
   );
