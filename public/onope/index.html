@@ -485,6 +485,13 @@ const skinFor=t=>{const s=pick(SKINS);return t.skin||s;}; // always draws from t
 const canvas=$('#c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+/* render-time guards against black surfaces:
+   - a metal surface with nothing to reflect (no env map on the material or the scene) renders black on phones, so while a frame is
+     drawn its metalness is held to .05 (the stored value is untouched, so copies and later env maps still see the real one)
+   - RSTATE.on tells the sign canvases below that three is uploading them, not the game reading them */
+const RSTATE={on:0,env:false};
+{const rr=renderer.render.bind(renderer);renderer.render=(sc,cam)=>{const o=RSTATE.on,e=RSTATE.env;RSTATE.on=o+1;RSTATE.env=!!(sc&&sc.environment);try{rr(sc,cam);}finally{RSTATE.on=o;RSTATE.env=e;}};
+  if(THREE.MeshStandardMaterial)Object.defineProperty(THREE.MeshStandardMaterial.prototype,'metalness',{configurable:true,get(){const v=this._mtl||0;return RSTATE.on&&!RSTATE.env&&!this.envMap&&v>.05?.05:v;},set(v){this._mtl=v;}});}
 /* ================= graphics: materials and micro-normals (one quality level, tuned for phones) ================= */
 const MAXANI=(renderer.capabilities&&renderer.capabilities.getMaxAnisotropy)?Math.min(8,renderer.capabilities.getMaxAnisotropy()):1;
 const DETAILN=(()=>{const N=128,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');if(!g||!g.createImageData)return null;
@@ -645,7 +652,10 @@ addEventListener('resize',resize);addEventListener('orientationchange',()=>{resi
 
 scene.add(new THREE.HemisphereLight(0xf6f2e8,0x3a2e24,0.6));
 const dl=new THREE.DirectionalLight(0xfff4e6,0.32);dl.position.set(2.5,9,-1.5);dl.target.position.set(1,0,-4);scene.add(dl);scene.add(dl.target);
-{const env=makeEnv((g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#fff2dc');gr.addColorStop(.25,'#6a5440');gr.addColorStop(.6,'#3a2a1e');gr.addColorStop(1,'#1a120c');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='rgba(255,250,235,.9)';for(let i=0;i<6;i++)g.fillRect(i*44+8,6,22,6);g.fillStyle='rgba(255,90,40,.5)';for(let i=0;i<5;i++){g.beginPath();g.arc(20+i*52,44,6,0,7);g.fill();}});if(env)scene.environment=env;}
+{const IZK_ENV=(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#fff2dc');gr.addColorStop(.25,'#6a5440');gr.addColorStop(.6,'#3a2a1e');gr.addColorStop(1,'#1a120c');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='rgba(255,250,235,.9)';for(let i=0;i<6;i++)g.fillRect(i*44+8,6,22,6);g.fillStyle='rgba(255,90,40,.5)';for(let i=0;i<5;i++){g.beginPath();g.arc(20+i*52,44,6,0,7);g.fill();}};const env=makeEnv(IZK_ENV);if(env)scene.environment=env;
+  // phones drop the GPU context when the app goes to the background for a while: three re-uploads meshes and images by itself,
+  // but a render-target texture comes back empty (black reflections), so the env map is made again
+  canvas.addEventListener('webglcontextrestored',()=>{setTimeout(()=>{const e=makeEnv(IZK_ENV);if(e){if(scene.environment&&scene.environment.dispose)scene.environment.dispose();scene.environment=e;}},0);},false);}
 [[0,-1.0],[0,1.4]].forEach(([x,z])=>{const l=new THREE.PointLight(0xeef6ff,0.55,8,1.5);l.position.set(x,2.75,z);scene.add(l);});
 const fryGlow=new THREE.PointLight(0xffb060,0.0,2.5);fryGlow.position.set(3.1,1.4,-0.65);scene.add(fryGlow);
 
@@ -692,7 +702,7 @@ function fontWatch(c,g,draw,t){const used=new Map(),ft=g.fillText,st=g.strokeTex
   g.fillText=function(s,...a){used.set(this.font+'|'+s,[this.font,String(s)]);return ft.call(this,s,...a);};g.strokeText=function(s,...a){used.set(this.font+'|'+s,[this.font,String(s)]);return st.call(this,s,...a);};
   return()=>{g.fillText=ft;g.strokeText=st;if(!used.size||!document.fonts)return;let miss=false;const L=[];
     used.forEach(([f,s])=>{if(!/Noto|Dela/.test(f))return;try{if(!document.fonts.check(f,s)){miss=true;L.push(document.fonts.load(f,s));}}catch(_){}});
-    if(miss)Promise.all(L).then(()=>{const v=VIS;VIS=1;try{c.width=c.width;draw(c.getContext('2d'),c.width,c.height);}catch(_){}finally{VIS=v;}t.needsUpdate=true;},()=>{});};}
+    if(miss){t._fontWait=true;Promise.all(L).then(()=>{const v=VIS;VIS=1;try{c.width=c.width;draw(c.getContext('2d'),c.width,c.height);}catch(_){}finally{VIS=v;}t._fontWait=false;t.needsUpdate=true;},()=>{t._fontWait=false;});}};}
 // photo surfaces (CC0 scans from Poly Haven, see tex/CREDITS.md): colour + normal + roughness, laid with world-space UVs so the
 // texel density is the same on every road and pavement. Light mode keeps the colour map only (per-vertex Lambert).
 const SURF={},SURFDEF={asphalt:{tile:4.2,ns:.9,fb:0x2a2b2d,tint:0xa4a4a6},sidewalk:{tile:2.4,ns:1.1,fb:0x5a5852},concrete:{tile:4.5,ns:.7,fb:0x3a3a38}};
@@ -743,7 +753,15 @@ function storeLook(S,sc){const D=IDRESS[S.kind];if(D){try{dressInterior(sc,D,S.X
 // metal only looks like metal when it has surroundings to reflect: in a scene without an environment map (light quality, or the
 // environment could not be made on this GPU) a metallic surface renders almost black, so there it becomes a plain satin surface
 function noMetal(root){root.traverse(o=>{if(!o.material)return;[].concat(o.material).forEach(m=>{if(m&&m.isMeshStandardMaterial&&m.metalness>.05&&!m.envMap){m.metalness=0;m.roughness=Math.max(m.roughness,.45);m.needsUpdate=true;}});});}
-function ctex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');const t=new THREE.CanvasTexture(c),fw=fontWatch(c,g,draw,t);draw(g,w,h);fw();t.anisotropy=MAXANI;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}t.anisotropy=4;return t;}
+function ctex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');const t=new THREE.CanvasTexture(c),fw=fontWatch(c,g,draw,t);draw(g,w,h);fw();t.anisotropy=MAXANI;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}t.anisotropy=4;canvasFree(t,c,w,h,draw);return t;}
+// a sign canvas holds its pixels twice (the canvas + the GPU copy). Phones cap the total canvas memory (iOS refuses new canvases past it), so
+// once a static canvas is on the GPU its pixels are dropped; if anything needs them again (a lost GPU context, a clone, game code drawing
+// on it) the canvas is redrawn from its recipe, and a canvas the game itself reads is kept for good.
+function canvasFree(t,c,w,h,draw){let cv=c;
+  Object.defineProperty(t,'image',{configurable:true,get(){if(!RSTATE.on)t._keep=true;
+    if(!cv){cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d'),v=VIS;VIS=1;try{if(g)draw(g,w,h);}catch(_){}finally{VIS=v;}}return cv;},
+    set(v){cv=v;t._keep=true;}});
+  t.onUpdate=()=>{if(t._keep||t._fontWait||!cv)return;cv.width=cv.height=0;cv=null;};}
 // soft blob shadow under people and furniture
 const BLOBM=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.5)');gr.addColorStop(.55,'rgba(0,0,0,.28)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
   return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});})();
@@ -2010,7 +2028,7 @@ for(let i=0;i<4;i++){const z=-7.75-i*0.47;box(0.5,1.8,0.45,phong(0x8e979c,40),10
   const tag=box(0.005,0.05,0.14,lam(0xffffff),-0.012,1.68,-0.215,pv);
   const inner=new THREE.Group();inner.position.set(10.33,0,z);scene.add(inner);box(0.3,0.7,0.04,lam(pick([0x1d1d1d,0x3a4a5a,0x7a2a2a])),0.05,1.25,0,inner);box(0.25,0.25,0.25,lam(0x4a3a2a),0,0.15,0,inner);
   const L={pv,open:false,ang:0};lockerDoors.push(L);
-  d.userData.st={prompt(){return L.open?'ロッカーを<b>閉める</b>':'ロッカーを<b>開ける</b>';},press(){if(!W.offDay&&!W.dressed){W.dressed=true;sfx.locker();toast('作務衣に着替えた');return;}L.open=!L.open;sfx.locker();}};hits.push(d);}
+  d.userData.st={prompt(){if(!W.offDay&&!W.dressed&&!W.clockedOut)return'作務衣に<b>着替える</b>';if(W.dressed&&W.clockedOut)return'私服に<b>着替える</b>';return L.open?'ロッカーを<b>閉める</b>':'ロッカーを<b>開ける</b>';},press(){if(!W.offDay&&!W.dressed&&!W.clockedOut){W.dressed=true;sfx.locker();if(cur===me)toast('作務衣に着替えた');return;}if(W.dressed&&W.clockedOut){W.dressed=false;sfx.locker();if(cur===me)toast('私服に着替えた');return;}L.open=!L.open;sfx.locker();}};hits.push(d);}
 // table, chairs, kettle, ashtray
 box(1.3,0.03,0.8,lam(0xd8d4c8),8.9,0.72,-8.9);[[-.6,-.35],[.6,-.35],[-.6,.35],[.6,.35]].forEach(([a,b])=>cyl(.015,.015,.71,steel,8.9+a,.355,-8.9+b,6));
 const STCH=[];[[8.4,-8.25,Math.PI],[9.4,-8.25,Math.PI],[8.9,-9.55,0]].forEach(([x,z,r])=>{const g=new THREE.Group();STCH.push(g);g.position.set(x,0,z);g.rotation.y=r;scene.add(g);box(.4,.03,.38,lam(0x3a3a3a),0,.45,0,g);box(.4,.35,.02,lam(0x3a3a3a),0,.68,-.19,g);[[-.18,-.17],[.18,-.17],[-.18,.17],[.18,.17]].forEach(([a,b])=>cyl(.01,.01,.45,steel,a,.225,b,6,g));});
@@ -2026,9 +2044,8 @@ const tvTex=ctex(256,160,(g,w,h)=>{g.fillStyle='#2f7a3a';g.fillRect(0,0,w,h);g.f
 const tvScreen=plane(0.5,0.31,new THREE.MeshBasicMaterial({color:0x080808}),7.5,0.98,-7.675);
 let tvOn=false;
 tvBody.userData.st={prompt(){return tvOn?'テレビを<b>消す</b>':'テレビを<b>つける</b>';},press(){tvOn=!tvOn;tvScreen.material.map=tvOn?tvTex:null;tvScreen.material.color.set(tvOn?0xffffff:0x080808);tvScreen.material.needsUpdate=true;sfx.clink(.2);}};hits.push(tvBody);
-// beer crates + cardboard boxes
+// beer crates (the back-door entrance is kept clear)
 for(let i=0;i<3;i++){box(0.45,0.3,0.35,lam(0xd8b02a),7.35,0.15+i*0.3,-10.1);box(0.45,0.3,0.35,lam(0xd8b02a),7.8,0.15+(i<2?i*0.3:0),-10.1);}
-box(0.6,0.45,0.45,lam(0xb08a5a),9.6,0.225,-10.05);box(0.5,0.35,0.4,lam(0xa88252),9.6,0.62,-10.05);box(0.45,0.4,0.4,lam(0xb08a5a),10.1,0.2,-10.05);
 // shift board + coat hooks + mini fridge
 plane(1.3,0.8,new THREE.MeshLambertMaterial({map:ctex(260,160,(g,w,h)=>{g.fillStyle='#fbfbf8';g.fillRect(0,0,w,h);g.strokeStyle='#999';g.lineWidth=6;g.strokeRect(0,0,w,h);g.fillStyle='#222';g.font='bold 15px "Noto Sans JP",sans-serif';g.fillText('10月 シフト表',10,22);g.font='11px "Noto Sans JP",sans-serif';g.strokeStyle='#bbb';g.lineWidth=1;const days=['月','火','水','木','金','土','日'];days.forEach((d,i)=>{g.fillText(d,60+i*27,44);});['店長','あなた','(募集中)'].forEach((n,j)=>{g.fillText(n,8,66+j*26);days.forEach((d,i)=>{g.strokeRect(54+i*27,52+j*26,25,22);if(j<2&&(i+j)%3!==0){g.fillStyle=j?'#c33':'#36c';g.fillText(j?'通し':'○',58+i*27,67+j*26);g.fillStyle='#222';}});});g.fillStyle='#c33';g.font='bold 12px "Noto Sans JP",sans-serif';g.fillText('※ワンオペ期間中',10,h-10);})}),9.4,1.6,-7.41,0,Math.PI);
 for(let i=0;i<3;i++){cyl(.01,.01,.08,steel,7.03,1.7,-9.6-i*.25,6).rotation.z=Math.PI/2;}
@@ -3416,7 +3433,7 @@ function groupTickets(){const L=groupCards(),seatsOn=tkEls.filter(d=>!d.hidden).
 Object.keys(sfx).forEach(k=>{const f=sfx[k];if(typeof f==='function')sfx[k]=function(...a){if(SHOPMUTE)return;return vis(()=>f.apply(sfx,a));};});
 
 /* ================= input ================= */
-const input={jx:0,jy:0,act:false,tap:false,atkQ:0,shQ:0,acQ:0};
+const input={jx:0,jy:0,act:false,tap:false,atkQ:0,shQ:0,acQ:0,lookQ:0}; // lookQ: a pending outfit/hair code, sent on the first tick with no other action
 let yaw=0,pitch=-0.08;const view={yaw:0,pitch:-.08};
 let player={x:0,z:0.2};
 const PL0={i:0,pos:player,P,hand:null,handV:0,yaw:0,pitch:-.08,shoutCD:0,act:0,actT:0,pid:0,moved:false};
@@ -3546,7 +3563,7 @@ function startGame(){
   initAudio();if(AC&&AC.state==='suspended')AC.resume();
   Object.assign(DAY,{n:1,choosing:false,pending:null,shift:players.map(()=>null),base:3,notes:[],wreck:[0,0],gf:[[],[]]});SOCCER.n=SOCCER.s=0;$('#dayEnd').hidden=true;$('#shiftUI').hidden=true;
   reset();W.running=true;if(W.commute){W.t=-230;players.forEach((q,i)=>withPlayer(i,startAtHome));}
-  players.forEach(q=>{delete q.look;});setTimeout(()=>{if(W.running)input.acQ=lookCode(OWN.look||defLook(me));},400);
+  players.forEach(q=>{delete q.look;});input.lookQ=0;setTimeout(()=>{if(W.running)input.lookQ=lookCode(OWN.look||defLook(me));},400);
   $('#start').hidden=true;$('#result').hidden=true;$('#hud').hidden=false;$('#cross').hidden=false;$('#hand').hidden=false;actBtn.hidden=false;$('#punch').hidden=false;$('#actionBtn').hidden=false;$('#voice').hidden=false;
   canvas.focus();prebuildOut();
 }
@@ -6543,9 +6560,10 @@ const lookOf=i=>(players[i]&&players[i].look)||defLook(i);
 let PREVIEW=null; // what I'm trying on at the salon (only on my own screen, until I pay)
 const lookCode=L=>200000+L.h+L.c*10+L.t*100+L.b*10000;
 const lookDec=n=>{n-=200000;return{h:n%10,c:Math.floor(n/10)%10,t:Math.floor(n/100)%100,b:Math.floor(n/10000)%10};};
-function applyLook(i,L){if(!players[i])return;players[i].look={h:clamp(L.h,0,HAIRS.length-1),c:clamp(L.c,0,HCOLS.length-1),t:clamp(L.t,0,TOPS_W.length-1),b:clamp(L.b,0,BOTS_W.length-1)};
+function applyLook(i,L){if(!players[i])return;{const Lw=LW(i);if(Lw&&Lw.dressed&&(Lw.clockedOut||!Lw.clockedIn))Lw.dressed=false;} // changing after the shift takes the work clothes off (they hid every outfit)
+  players[i].look={h:clamp(L.h,0,HAIRS.length-1),c:clamp(L.c,0,HCOLS.length-1),t:clamp(L.t,0,TOPS_W.length-1),b:clamp(L.b,0,BOTS_W.length-1)};
   if(i===me){OWN.look=players[i].look;saveOwn();}}
-function sendLook(L){input.acQ=lookCode(L);}
+function sendLook(L){input.lookQ=lookCode(L);}
 if(!OWN.clothes)OWN.clothes={t:[0],b:[0]};
 const owns=(k,i)=>OWN.clothes[k].includes(i)||!!((k==='t'?TOPS_W:BOTS_W)[i]||{}).def; // the robe and the grey suit are in everyone's closet from the start
 // a shop counter / garment rack press: buy if new (paid here, on this device) and put it on
@@ -8555,14 +8573,15 @@ function sampleInput(){
   let mx=input.jx,mz=input.jy;
   if(W.outside&&CAR.inCar){mx=DRV.steer;mz=DRV.brk>.05?DRV.brk:-DRV.gas;}
   else{const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l;}}
-  const o={mx,mz,yaw:view.yaw,pitch:view.pitch,a:(input.act||input.tap)?1:0,aid:input.tapAim||(window.__forceAim|0)||aimId,atk:input.atkQ,sh:input.shQ,ac:input.acQ};
+  const o={mx,mz,yaw:view.yaw,pitch:view.pitch,a:(input.act||input.tap)?1:0,aid:input.tapAim||(window.__forceAim|0)||aimId,atk:input.atkQ,sh:input.shQ,ac:input.acQ||input.lookQ};
   if(o.a&&W.store&&!input.tapAim){const m=STORES[W.store].hits.find(x=>x.userData.hid===o.aid);if(m&&m.userData.register&&dueAt(hand)>BANK.bal){o.a=0;input.act=false;toast(`残高が足りない(残高 ${yen(BANK.bal)})`);}
     if(m&&m.userData.fare&&player.z>114&&BANK.bal<FARE){o.a=0;input.act=false;toast(`残高が足りない(残高 ${yen(BANK.bal)})`);}
     if(m&&m.userData.ticket&&m.userData.price>BANK.bal&&health(P).hunger>=RAMEN_HUNGRY&&!(P.ramen&&P.ramen.st!=='done')){o.a=0;input.act=false;toast(`残高が足りない(残高 ${yen(BANK.bal)})`);}
     if(m&&m.userData.cloth&&!owns(m.userData.cloth[0],+m.userData.cloth.slice(1))&&m.userData.price>BANK.bal){o.a=0;input.act=false;toast(`残高が足りない(残高 ${yen(BANK.bal)})`);}}
-  input.tap=false;input.tapAim=0;input.atkQ=0;input.shQ=0;input.acQ=0;return o;
+  if(!input.acQ)input.lookQ=0;input.tap=false;input.tapAim=0;input.atkQ=0;input.shQ=0;input.acQ=0;return o;
 }
 function applyInput(q,inp,dt){
+  if(inp.ac>=200000){applyLook(cur,lookDec(inp.ac));inp={...inp,ac:0};} // looks apply in any state (asleep, napping, riding…) so both screens always agree
   yaw=inp.yaw;pitch=inp.pitch;if(W.napUntil!=null&&W.t>=W.napUntil){W.napUntil=null;toast(`${HOME.mode==='start'?'二度寝':'昼寝'}した… ${clockFmt(W.t)}`);if(HOME.nap>=3)sub('あなた','やばい、さすがに起きないと…','quiet');}
   if(inp.ac===20||inp.ac===21)dayChoice(inp.ac===20?'next':'quit');
   if(inp.ac===22)sleepNow();

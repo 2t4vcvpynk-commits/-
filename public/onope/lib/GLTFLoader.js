@@ -1740,7 +1740,10 @@
 			this.nodeNamesUsed = {}; // Use an THREE.ImageBitmapLoader if imageBitmaps are supported. Moves much of the
 			// expensive work of uploading a texture to the GPU off the main thread.
 
-			if ( typeof createImageBitmap !== 'undefined' && /Firefox/.test( navigator.userAgent ) === false ) {
+			// (local patch, as in later three.js) Safari / every iOS browser: ImageBitmap textures can upload black, so use plain images there
+			const isSafari = /^((?!chrome|android).)*safari/i.test( navigator.userAgent ) === true || /iPad|iPhone|iPod/.test( navigator.userAgent ) || ( navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1 );
+
+			if ( typeof createImageBitmap !== 'undefined' && /Firefox/.test( navigator.userAgent ) === false && isSafari === false ) {
 
 				this.textureLoader = new THREE.ImageBitmapLoader( this.options.manager );
 
