@@ -152,7 +152,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#121110;color:var(--pa
 .mprow input{flex:1;min-width:0;font:inherit;font-size:18px;font-weight:800;letter-spacing:.2em;padding:6px 10px;border:2px solid #8a7a5a;border-radius:3px;background:#fffdf6;color:var(--ink)}
 .mpm{font-size:13px;font-weight:800;margin:0;min-height:1.2em;color:var(--noren)}
 #mpBadge{display:none!important;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 50px);background:rgba(23,34,74,.85);color:#fff;font-size:11px;font-weight:800;padding:3px 10px;border-radius:10px;pointer-events:none}
-#netWait,#netBad{position:fixed;left:50%;transform:translateX(-50%);top:40%;background:rgba(0,0,0,.75);color:#fff;font-weight:800;font-size:14px;padding:8px 14px;border-radius:4px;pointer-events:none;max-width:86vw;text-align:center}
+#netWait,#netBad,#syncMsg{position:fixed;left:50%;transform:translateX(-50%);top:40%;background:rgba(0,0,0,.75);color:#fff;font-weight:800;font-size:14px;padding:8px 14px;border-radius:4px;pointer-events:none;max-width:86vw;text-align:center}
 #netBad button{margin-top:6px;border:0;border-radius:3px;background:#fff;color:#7a1e14;font:inherit;font-weight:800;padding:5px 12px;cursor:pointer}
 #netBad{pointer-events:auto;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 60px);font-size:12px;background:rgba(160,40,30,.85)}
 #punch small{display:block;font-size:8px;font-weight:500;opacity:.7;margin-top:1px;white-space:nowrap;letter-spacing:0}
@@ -340,6 +340,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#121110;color:var(--pa
 <div id="rotate"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10.5 18.5h3"/></svg><b>このゲームは横向き専用です</b><span>スマホを横にしてください</span></div>
 <div id="mpBadge" hidden></div>
 <div id="netWait" hidden>相方の通信を待っています…</div>
+<div id="syncMsg" hidden>2人の画面を合わせています…</div>
 <div id="netBad" hidden>2人の画面にズレが出ました。お客さんの動きなどが2人で違って見えるかもしれません<br><button id="netFix">最初からやり直す</button></div>
 <button id="act" hidden>使う</button>
 <button id="punch" class="atk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V6.5a1.5 1.5 0 0 1 3 0V9m0-1.5V5.5a1.5 1.5 0 0 1 3 0V9m0-2a1.5 1.5 0 0 1 3 0v3m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6V11a2 2 0 0 1 2-2h3"/></svg>暴力<small>長押し:蹴り</small></button>
@@ -640,7 +641,14 @@ function walkersOut(dt){if(!OUT.walkers)return;const h=gameClock().h%24,n=Math.r
     const blocked=players.some(q=>q.pos&&Math.hypot(q.pos.x-x,q.pos.z-z)<1.0);w.g.rotation.y=Math.atan2(dx,dz);
     if(!blocked){w.s+=w.dir*w.sp*dt;if(w.loop)w.s=(w.s+T)%T;else if(w.s>T||w.s<0){w.s=Math.max(0,Math.min(T,w.s));w.dir*=-1;}legsWalk(w,dt,true);}
     armTo(w,0,'hang',dt,6);armTo(w,1,'hang',dt,6);vis(()=>rigUpdate(w,dt));});}
-function drawScene(sc,dt){grimeFor(sc);{const pm=sc.userData.pools;if(pm&&sc.userData.poolOn)pm.visible=!!sc.userData.poolOn();}if(sc===OUT.scene&&OUT.wetM)OUT.wetM.opacity=isRain()?.85:.42;renderer.render(sc,camera);}
+// phones run out of memory if every shop ever visited keeps its textures and meshes on the GPU: a few seconds after leaving a shop,
+// free what only that shop uses (the town, the flat and the izakaya stay). It all uploads again on the next visit (looks only)
+const GPUREL={cur:null};
+function gpuRelease(sc,now){if(!sc||sc===now||sc===OUT.scene||sc===HOME.scene||sc===scene)return;try{
+  const col=(s,T,G)=>{if(s)s.traverse(o=>{if(o.geometry)G.add(o.geometry);if(o.material)[].concat(o.material).forEach(m=>{if(m)for(const k in m){const v=m[k];if(v&&v.isTexture)T.add(v);}});});};
+  const kt=new Set(),kg=new Set();[OUT.scene,HOME.scene,scene,now].forEach(s=>col(s,kt,kg));const T=new Set(),G=new Set();col(sc,T,G);
+  T.forEach(t=>{if(!kt.has(t)&&!t.isRenderTargetTexture&&!t.isVideoTexture&&t.image)t.dispose();});G.forEach(g=>{if(!kg.has(g))g.dispose();});}catch(e){console.warn('gpurel',e);}}
+function drawScene(sc,dt){if(sc!==GPUREL.cur){const prev=GPUREL.cur;GPUREL.cur=sc;if(prev)setTimeout(()=>{if(GPUREL.cur!==prev)gpuRelease(prev,GPUREL.cur);},4000);}grimeFor(sc);{const pm=sc.userData.pools;if(pm&&sc.userData.poolOn)pm.visible=!!sc.userData.poolOn();}if(sc===OUT.scene&&OUT.wetM)OUT.wetM.opacity=isRain()?.85:.42;renderer.render(sc,camera);}
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x15130f);
@@ -705,9 +713,9 @@ function fontWatch(c,g,draw,t){const used=new Map(),ft=g.fillText,st=g.strokeTex
     if(miss){t._fontWait=true;Promise.all(L).then(()=>{const v=VIS;VIS=1;try{c.width=c.width;draw(c.getContext('2d'),c.width,c.height);}catch(_){}finally{VIS=v;}t._fontWait=false;t.needsUpdate=true;},()=>{t._fontWait=false;});}};}
 // photo surfaces (CC0 scans from Poly Haven, see tex/CREDITS.md): colour + normal + roughness, laid with world-space UVs so the
 // texel density is the same on every road and pavement. Light mode keeps the colour map only (per-vertex Lambert).
-const SURF={},SURFDEF={asphalt:{tile:4.2,ns:.9,fb:0x2a2b2d,tint:0xa4a4a6},sidewalk:{tile:2.4,ns:1.1,fb:0x5a5852},concrete:{tile:4.5,ns:.7,fb:0x3a3a38}};
+const SURF={},SURFT={},SURFDEF={asphalt:{tile:4.2,ns:.9,fb:0x2a2b2d,tint:0xa4a4a6},sidewalk:{tile:2.4,ns:1.1,fb:0x5a5852},concrete:{tile:4.5,ns:.7,fb:0x3a3a38}};
 function surfMat(name,tint,lite=MAT_LITE){const k=name+(tint||'')+(lite?'l':'');if(SURF[k])return SURF[k];const D=SURFDEF[name],L=new THREE.TextureLoader();
-  const ld=(f,keep)=>{const t=L.load('tex/'+name+'_'+f+'.jpg',undefined,undefined,()=>{if(f==='d'){m.map=null;m.color.set(D.fb);m.needsUpdate=true;}});if(!t.image){const c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d');g.fillStyle=f==='n'?'#8080ff':f==='r'?'#d0d0d0':'#6a6a68';g.fillRect(0,0,1,1);t.image=c;t.needsUpdate=true;}t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXANI;return t;};
+  const ld=(f,keep)=>{const tk=name+'_'+f;if(SURFT[tk])return SURFT[tk];const t=SURFT[tk]=L.load('tex/'+name+'_'+f+'.jpg',undefined,undefined,()=>{if(f==='d'){m.map=null;m.color.set(D.fb);m.needsUpdate=true;}});if(!t.image){const c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d');g.fillStyle=f==='n'?'#8080ff':f==='r'?'#d0d0d0':'#6a6a68';g.fillRect(0,0,1,1);t.image=c;t.needsUpdate=true;}t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXANI;return t;};
   tint=tint||D.tint||0xffffff;const m=lite?new LamOrig({map:ld('d'),color:tint}):new THREE.MeshStandardMaterial({map:ld('d'),color:tint,normalMap:ld('n'),roughnessMap:ld('r'),roughness:1,metalness:0,envMapIntensity:.3});
   if(m.normalMap)m.normalScale=new THREE.Vector2(D.ns,D.ns);m.userData.surf=name;return SURF[k]=m;}
 function worldUV(o,tile,ox=0){o.updateMatrixWorld(true);const g=o.geometry,P=g.attributes.position,N=g.attributes.normal,uv=g.attributes.uv;if(!uv)return o;
@@ -726,12 +734,16 @@ const LIBAVG={alc:.82,ccp:.7,exc:.65,plg:.69,stc:.92,sof:.92,cer:.86,xtw:.85,pav
 function libTex(f,rep){const k=f+(rep?rep.join():'');if(LIBT[k])return LIBT[k];const sf=f.slice(-2),av=Math.round((LIBAVG[f.slice(0,-2)]||.75)*255),t=texLoad('tex/'+f+'.jpg',sf==='_n'?'#8080ff':sf==='_r'?'#c8c8c8':`rgb(${av},${av},${av})`);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXANI;if(rep)t.repeat.set(rep[0],rep[1]);return LIBT[k]=t;}
 // su/sv: metres per UV unit of the geometry it goes on (bldGeo's su/sv); the normal/roughness maps follow the colour map's repeat
 function libMat(key,tint=0xffffff,su=1,sv=1,o={}){const L=LIB[key],lite=o.lite!=null?o.lite:MAT_LITE,ck=[key,tint,su,sv,lite?1:0,o.ns||'',o.r||'',o.env||'',o.side||''].join('|');if(LIBM[ck])return LIBM[ck];
-  const map=libTex(key+'_d',[+(su/L[0]).toFixed(4),+(sv/L[0]).toFixed(4)]);let m;
+  const map=libTex(key+'_d'),rx=+(su/L[0]).toFixed(4),ry=+(sv/L[0]).toFixed(4);let m;
   if(lite)m=new LamOrig({map,color:tint});
   else{m=new THREE.MeshStandardMaterial({map,color:tint,roughness:L[2]?1:(o.r||L[3]),metalness:L[4]||0,envMapIntensity:o.env||(MAT_TOWN?(L[4]?.55:.35):.8)});
     const ns=o.ns||1;if(L[1]){m.normalMap=libTex(key+'_n');m.normalScale=new THREE.Vector2(ns,ns);}else if(DETAILN){m.normalMap=DETAILN;m.normalScale=new THREE.Vector2(.14*ns,.14*ns);}
     if(L[2])m.roughnessMap=libTex(key+'_r');}
-  if(o.side)m.side=o.side;m.userData.lib=key;return LIBM[ck]=m;}
+  if(rx!==1||ry!==1)uvRepPatch(m,rx,ry);if(o.side)m.side=o.side;m.userData.lib=key;return LIBM[ck]=m;}
+// one texture (one upload, one copy in GPU memory) per photo, whatever its tiling: the tiling is scaled in the material's shader instead
+function uvRepPatch(m,rx,ry){const u={value:new THREE.Vector2(rx,ry)};m.userData.uvRep=[rx,ry];
+  m.onBeforeCompile=function(sh){sh.uniforms.uRep=u;sh.vertexShader='uniform vec2 uRep;\n'+sh.vertexShader.replace('#include <uv_vertex>','#ifdef USE_UV\n\tvUv = ( uvTransform * vec3( uv * uRep, 1 ) ).xy;\n#endif');};
+  m.customProgramCacheKey=()=>'uvrep';}
 // mean brightness of the colour maps: a tint divided by it keeps a surface's old colour under the new texture
 function libTint(key,c){const o=new THREE.Color(c).multiplyScalar(1/(LIBAVG[key]||.8));o.r=Math.min(o.r,1);o.g=Math.min(o.g,1);o.b=Math.min(o.b,1);return o.getHex();}
 // surfaces of the shop rooms by kind: floor / walls / ceiling get library materials (big flat planes and slabs only; signs,
@@ -1639,7 +1651,7 @@ function faceUpdate(p,dt){const f=p.face3d,e=p.expr,F=FACE;let up=-Math.asin(F.e
   const k=Math.min(1,dt*(shut?40:12));f.eyes.forEach(E=>{E.up.rotation.x+=(up-E.up.rotation.x)*k;E.lo.rotation.x+=(lo-E.lo.rotation.x)*k;});
   f.lips.visible=!['happy','eat','rage','pain','scared','sleep','confused'].includes(e);}
 // face paint for the sculpted head: soft shading, blush, brows, mole, nostrils; the mouth only when the 3D lips are hidden
-function drawFaceGlam(c){const g=c.ctx,e=c.expr,F=FACE,U=faceUV,fl=clamp(((c.bac||0)-5)/28,0,1);
+function drawFaceGlam(c){c.ctx.setTransform(.5,0,0,.5,0,0);const g=c.ctx,e=c.expr,F=FACE,U=faceUV,fl=clamp(((c.bac||0)-5)/28,0,1);
   g.fillStyle=c.skin;g.fillRect(0,0,512,256);
   const rad=(x,y,r,col0,col1)=>{const [px,py]=U(x,y),gr=g.createRadialGradient(px,py,0,px,py,r);gr.addColorStop(0,col0);gr.addColorStop(1,col1);g.fillStyle=gr;g.fillRect(px-r,py-r,r*2,r*2);};
   rad(0,.045,34,'rgba(255,246,240,.14)','rgba(255,246,240,0)');rad(0,-.015,8,'rgba(255,248,242,.16)','rgba(255,248,242,0)');rad(0,-.1,16,'rgba(255,244,236,.22)','rgba(255,244,236,0)'); // forehead, bridge, chin light
@@ -1716,7 +1728,8 @@ function buildModel(type,skin){
   const neck=new THREE.Group();neck.position.y=.27;chest.add(neck);
   mesh(cgeo('neckG',()=>{const c=new THREE.CylinderGeometry(.048,.056,.1,10);c.translate(0,.04,0);return c;}),sk,neck);
   const headJ=new THREE.Group();headJ.position.y=.08;neck.add(headJ);
-  const fc=document.createElement('canvas');fc.width=512;fc.height=256;const tex=new THREE.CanvasTexture(fc);
+  const fc=document.createElement('canvas');fc.width=256;fc.height=128; // painted in 512×256 units at half scale: a face is tiny on a phone, and there are dozens of people
+  const tex=new THREE.CanvasTexture(fc);
   let face3d=null;if(T.glam)face3d=buildGlamHead(T,headJ,tex);else{const hm=mesh(cgeo('headG',()=>new THREE.SphereGeometry(.108,20,14)),new THREE.MeshPhongMaterial({map:tex,shininess:10,specular:0x221a14}),headJ,0,.11,.008);hm.scale.set(.93,1.13,1.0);}
   if(!T.glam){const nose=mesh(cgeo('nose',()=>{const b=new THREE.CylinderGeometry(.006,.016,.04,6);return b;}),sk,headJ,0,.098,.112);nose.rotation.x=-.35;}
   [-1,1].forEach(s=>{const e=mesh(ballGeo(.024,8,6),sk,headJ,s*(T.glam?.08:.1),.11,0);e.scale.set(.45,1,.75);});
@@ -1886,7 +1899,7 @@ function handWorld(p,i,v){p.rig.arms[i].hand.getWorldPosition(v);return v;}
 
 function srand(seed){return()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};}
 function drawFace(c){if(c.face3d)return drawFaceGlam(c);
-  const g=c.ctx,e=c.expr,T=c.type,cx=128,ey=112,my=164;
+  c.ctx.setTransform(.5,0,0,.5,0,0);const g=c.ctx,e=c.expr,T=c.type,cx=128,ey=112,my=164;
   const blink=c.blinking&&!['happy','eat','sleep','pain'].includes(e);
   g.fillStyle=c.skin;g.fillRect(0,0,512,256);
   let gr=g.createRadialGradient(cx,116,18,cx,124,150);gr.addColorStop(0,'rgba(255,238,222,.12)');gr.addColorStop(.5,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(60,28,18,.42)');g.fillStyle=gr;g.fillRect(0,0,512,256);
@@ -3792,7 +3805,7 @@ const DM=(()=>{const sq=Math.sqrt,PI=Math.PI,P1=1.57079632673412561417,P1T=6.077
   return{sin,cos,tan:x=>sin(x)/cos(x),atan,atan2,exp,hypot:(...a)=>{let t=0;for(const v of a)t+=v*v;return sq(t);},acos:x=>atan2(sq(1-x*x),x),asin:x=>atan2(x,sq(1-x*x))};})();
 const NM={};Object.keys(DM).forEach(k=>NM[k]=Math[k]);
 function detMath(on){const src=on?DM:NM;for(const k in NM)Math[k]=src[k];}
-const MP={on:false,role:null,room:null,code:'',partner:null,g:0,curG:-1,tick:0,gen:0,D:5,acc:0,rcv:0,pAck:-1,inp:[{},{}],sendT:0,stall:0,hash:{},desync:false,starting:false,goT:0,seed:0,hxT:0,myD:5,sent:0,rtt:0,jit:0,pgT:0,dT:0};
+const MP={on:false,role:null,room:null,code:'',partner:null,g:0,curG:-1,tick:0,gen:0,D:5,acc:0,rcv:0,pAck:-1,inp:[{},{}],sendT:0,stall:0,hash:{},desync:false,starting:false,goT:0,seed:0,hxT:0,myD:5,sent:0,rtt:0,jit:0,pgT:0,dT:0,log:[[],[]],rsN:0,rsGo:0,replay:false,grace:0,lostT:0,seedU:0,rsmG:null};
 let roomApi=null;
 try{const c=window.claude;if(c&&typeof c.use==='function')c.use('room').then(r=>{roomApi=r||null;}).catch(()=>{});}catch(_){}
 const enc=i=>[Math.round(i.mx*64),Math.round(i.mz*64),Math.round(i.yaw*1e4),Math.round(i.pitch*1e4),i.a?1:0,i.aid|0,i.atk|0,i.sh?1:0,i.ac|0];
@@ -3806,16 +3819,22 @@ async function mpJoin(code,role){
   MP.role=role;MP.code=code;MP.partner=null;MP.room=null;mpMsg('接続中…');$('#mpStart').hidden=true;
   try{MP.room=await roomApi.join('ope-'+code);}catch(e){mpMsg('部屋に入れませんでした('+((e&&e.code)||'error')+')');return;}
   const R0=MP.room;
-  R0.presence({v:'ope1',role}).catch(()=>{});
+  R0.presence(MP.rsmG!=null?{v:'ope1',role,rsm:MP.rsmG}:{v:'ope1',role}).catch(()=>{});
   R0.onPeers(ch=>{if(MP.room===R0)mpPeers(ch);},()=>{});
   R0.on('go',m=>{if(MP.room===R0)onGo(m);},()=>{});R0.on('ok',m=>{if(MP.room===R0)onOk(m);},()=>{});
-  R0.on('in',m=>{if(MP.room===R0)onIn(m);},()=>{});R0.on('hx',m=>{if(MP.room===R0)onHx(m);},()=>{});R0.on('rs',m=>{if(MP.room===R0&&!m.sameTab&&m.peer===MP.partner&&MP.role==='host')mpRestart();},()=>{});
+  R0.on('in',m=>{if(MP.room===R0)onIn(m);},()=>{});R0.on('hx',m=>{if(MP.room===R0)onHx(m);},()=>{});R0.on('rsy',m=>{if(MP.room===R0&&!m.sameTab&&m.peer===MP.partner&&MP.on&&m.data&&m.data.g===MP.curG)mpResync(true);},()=>{});R0.on('rs',m=>{if(MP.room===R0&&!m.sameTab&&m.peer===MP.partner&&MP.role==='host')mpRestart();},()=>{});
   R0.on('pg',m=>{if(MP.room===R0&&!m.sameTab&&m.peer===MP.partner&&m.data)R0.emit('po',{s:m.data.s}).catch(()=>{});},()=>{});R0.on('po',m=>{if(MP.room===R0&&!m.sameTab&&m.peer===MP.partner&&m.data)onPo(m.data);},()=>{});
   mpMsg(role==='host'?`部屋番号「${code}」を相手に伝えてね。相手を待っています…`:`部屋「${code}」に入りました。ホストの開始を待っています…`);
 }
 function mpPeers(ch){
   const others=ch.peers.filter(p=>!p.sameTab&&p.presence&&p.presence.v==='ope1');
-  if(MP.on&&W.running&&MP.partner&&!ch.peers.some(p=>p.peer===MP.partner)){mpAbort('相手が退出しました');return;}
+  // after a resync both sides come back as new peers: pair with the one resuming the same game
+  if(MP.on&&MP.rsmG!=null&&!MP.partner){const pr=others.find(p=>p.presence.role!==MP.role&&p.presence.rsm===MP.rsmG);if(pr){MP.partner=pr.peer;MP.lostT=0;}return;}
+  if(MP.on&&W.running&&MP.partner&&!ch.peers.some(p=>p.peer===MP.partner)){
+    // the partner reloaded to resync (and is back as a new peer): resync here too
+    if(others.some(p=>p.presence.role!==MP.role&&p.presence.rsm===MP.curG)){mpResync(true);return;}
+    if(!MP.lostT){MP.lostT=performance.now();setTimeout(()=>{if(MP.lostT&&MP.on&&performance.now()-MP.lostT>29000)mpAbort('相手が退出しました');},30000);}return;}
+  if(MP.lostT&&MP.partner&&ch.peers.some(p=>p.peer===MP.partner))MP.lostT=0;
   if(MP.role==='host'){
     if(!MP.partner||!others.some(p=>p.peer===MP.partner)){const g=others.find(p=>p.presence.role==='guest');MP.partner=g?g.peer:null;}
     if(!W.running){$('#mpStart').hidden=!MP.partner;mpMsg(MP.partner?'相手が入りました! 「2人で営業開始」を押してね':`部屋番号「${MP.code}」を相手に伝えてね。相手を待っています…`);}
@@ -3833,16 +3852,56 @@ function onOk(m){if(m.sameTab||MP.role!=='host'||m.peer!==MP.partner)return;cons
 function onIn(m){
   if(m.sameTab||m.peer!==MP.partner||!MP.on)return;const d=m.data;if(!d||d.g!==MP.curG||!Array.isArray(d.a)||typeof d.t!=='number')return;
   if(typeof d.k==='number'&&d.k>MP.pAck)MP.pAck=d.k;
-  const o=1-me;d.a.forEach((arr,i)=>{const t=d.t+i;if(t>=MP.tick&&!MP.inp[o][t]&&Array.isArray(arr)&&arr.length===9)MP.inp[o][t]=dec(arr.map(v=>+v||0));});
+  const o=1-me;if(MP.replay){d.a.forEach((arr,i)=>{const t=d.t+i;if(!MP.log[o][t]&&Array.isArray(arr)&&arr.length===9)MP.log[o][t]=arr.map(v=>+v||0).join(',');});return;}d.a.forEach((arr,i)=>{const t=d.t+i;if(t>=MP.tick&&!MP.inp[o][t]&&Array.isArray(arr)&&arr.length===9)MP.inp[o][t]=dec(arr.map(v=>+v||0));});
   while(MP.inp[o][MP.rcv+1]||MP.rcv+1<MP.tick)MP.rcv++;
 }
-function onHx(m){if(m.sameTab||m.peer!==MP.partner||!MP.on)return;const d=m.data;if(!d||d.g!==MP.curG)return;const mine=MP.hash[d.t];if(mine!=null&&mine!==d.h&&!MP.desync){MP.desync=true;$('#netBad').hidden=false;}}
+function onHx(m){if(m.sameTab||m.peer!==MP.partner||!MP.on)return;const d=m.data;if(!d||d.g!==MP.curG)return;const mine=MP.hash[d.t];if(mine!=null&&mine!==d.h&&!MP.desync){MP.desync=true;mpResync(false);}}
+// a mismatch between the two screens: both phones reload and replay every input from the start of the game, which puts
+// them back on exactly the same state (the screen stays on "合わせています…" meanwhile). No warning, no restart
+function mpResync(fromPeer){if(MP.replay||MP.rsGo||!MP.on||!W.running)return;if(MP.rsN>=4)return; // keeps failing: carry on quietly
+  MP.rsGo=1;MP.replay=true;if(!fromPeer&&MP.room)MP.room.emit('rsy',{g:MP.curG}).catch(()=>{});
+  const o=1-me;for(let t=MP.tick;t<MP.tick+60;t++){const x=MP.inp[o][t];if(x&&!MP.log[o][t])MP.log[o][t]=enc(x).join(',');}
+  const rle=a=>{const r=[];let p=null,c=0;for(let i=0;i<a.length;i++){const v=a[i]||'';if(c&&v===p)c++;else{if(c)r.push([c,p]);p=v;c=1;}}if(c)r.push([c,p]);return r;};
+  const js=JSON.stringify({v:1,at:Date.now(),code:MP.code,role:MP.role,g:MP.curG,seed:MP.seedU,tick:MP.tick,gen:MP.gen,myD:MP.myD,n:MP.rsN+1,l0:rle(MP.log[0]),l1:rle(MP.log[1])});
+  const go=()=>setTimeout(()=>location.reload(),fromPeer?60:500),fail=e=>{MP.rsGo=0;MP.replay=false;$('#syncMsg').hidden=true;console.warn('resync',e);};
+  $('#syncMsg').hidden=false;$('#netWait').hidden=true;
+  if(js.length<3.5e6&&!window.__RSGZ){try{sessionStorage.setItem('ope_rsm',js);return go();}catch(_){}}
+  // a long game: gzip the log so it fits the page's storage
+  if(!window.CompressionStream)return fail('too big');
+  new Response(new Blob([js]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(buf=>{const u=new Uint8Array(buf);let b='';for(let i=0;i<u.length;i+=32768)b+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+    sessionStorage.setItem('ope_rsm','gz:'+btoa(b));go();}).catch(fail);}
+async function mpResumeBoot(){let d=null;try{let raw=sessionStorage.getItem('ope_rsm');sessionStorage.removeItem('ope_rsm');
+    if(raw&&raw.startsWith('gz:')){const bin=atob(raw.slice(3)),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);raw=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}
+    d=JSON.parse(raw||'null');}catch(_){}
+  if(!d||d.v!==1||Date.now()-d.at>180000||typeof d.seed!=='number')return;
+  const msg=$('#syncMsg'),unr=a=>{const r=[];(a||[]).forEach(([c,v])=>{for(let i=0;i<c;i++)r.push(v||null);});return r;};msg.hidden=false;$('#start').hidden=true;
+  const fail=()=>{msg.hidden=true;$('#start').hidden=false;};
+  let waited=0;const join=async()=>{if(!roomApi){if((waited+=200)>10000)return fail();return setTimeout(join,200);}
+    MP.rsmG=d.g;MP.curG=d.g;MP.g=d.g;await mpJoin(d.code,d.role);if(!MP.room)return fail();propsWhen(run,12000);};
+  const run=()=>{try{startMulti(d.seed);}catch(e){console.error(e);return fail();}
+    MP.rsN=d.n;MP.log=[unr(d.l0),unr(d.l1)];MP.replay=true;
+    try{if(!OUT.built)withPlayer(me,buildOut);}catch(e){console.error(e);}
+    const T=d.tick,ds=a=>dec(a.split(',').map(v=>+v||0));let t=0;
+    const step=()=>{detMath(true);try{const end=Math.min(T,t+1200);for(;t<end;t++){const a=MP.log[0][t],b=MP.log[1][t];if(!a||!b){console.warn('resync: input gap',t);t=T;break;}
+        MP.tick=t;const A=ds(a),B=ds(b);players.forEach((q,i)=>{q.px=q.pos.x;q.pz=q.pos.z;const c=i===cur?CAR:q.car;if(c){q.cpx=c.x;q.cpz=c.z;q.cph=c.h;}});simStep(TICK,[A,B]);if(!W.running)break;quantize();if(t%60===0)MP.hash[t]=hashState();}}
+      finally{detMath(false);}
+      for(let i=parts.length-1;i>=0;i--){const q=parts[i];if(q.m.parent)q.m.parent.remove(q.m);if(q.m.material!==bubMat&&q.m.material.dispose)q.m.material.dispose();parts.splice(i,1);}
+      if(t<T&&W.running){msg.textContent=`2人の画面を合わせています… ${Math.floor(t/T*100)}%`;setTimeout(step,0);}else finish();};
+    const finish=()=>{const o=1-me;MP.tick=T;MP.inp=[{},{}];const L=Math.max(MP.log[0].length,MP.log[1].length);
+      for(let k=Math.max(0,T-150);k<L;k++)[0,1].forEach(i=>{const v=MP.log[i][k];if(v)MP.inp[i][k]=ds(v);});
+      MP.gen=Math.max(T,d.gen|0);for(let k=T;k<MP.gen;k++)if(!MP.inp[me][k]){MP.inp[me][k]=IDLE();MP.log[me][k]=enc(IDLE()).join(',');}
+      MP.rcv=T-1;while(MP.inp[o][MP.rcv+1])MP.rcv++;MP.pAck=-1;MP.acc=0;MP.stall=0;MP.sent=0;MP.sendT=0;MP.myD=Math.max(MP.D,d.myD|0);MP.desync=false;
+      MP.grace=performance.now()+60000;MP.replay=false;MP.rsGo=0;view.yaw=players[me].yaw||0;view.pitch=players[me].pitch||-.08;subsEl.innerHTML='';
+      msg.hidden=true;msg.textContent='2人の画面を合わせています…';last=performance.now();
+      const ac=()=>{try{if(AC&&AC.state==='suspended')AC.resume();}catch(_){}};document.addEventListener('pointerdown',ac,{once:true});};
+    step();};
+  join();}
 function hashState(){let h=RS|0;const mix=v=>{h=Math.imul(h^(Math.round(v*100)|0),2654435761)>>>0;};
   mix(W.money);mix(customers.length);mix(regulars.length);mix(messes.length);players.forEach((p,i)=>{mix(p.pos.x);mix(p.pos.z);const c=i===cur?CAR:p.car;if(c){mix(c.x);mix(c.z);}const b=ballOf(i);if(b){mix(b.x);mix(b.z);}});persons().forEach(p=>{mix(p.g.position.x);mix(p.g.position.z);});return h>>>0;}
 function quantize(){const q=v=>Math.round(v*1e4)/1e4;players.forEach((p,i)=>{p.pos.x=q(p.pos.x);p.pos.z=q(p.pos.z);const b=ballOf(i);if(b)['x','z','y','vx','vz','vy'].forEach(k=>b[k]=q(b[k]));});
   players.forEach((p,i)=>{const c=i===cur?CAR:p.car,b=i===cur?BIKE:p.bike;if(c)['x','z','h','v','st','rpm'].forEach(k=>c[k]=q(c[k]));if(b)['x','z','h','v'].forEach(k=>b[k]=q(b[k]));});persons().forEach(p=>{const g=p.g.position;g.x=q(g.x);g.y=q(g.y);g.z=q(g.z);p.g.rotation.y=q(p.g.rotation.y);});}
 function startMulti(seed){
-  MP.on=true;const meI=MP.role==='host'?0:1;
+  MP.on=true;MP.seedU=seed;MP.log=[[],[]];const meI=MP.role==='host'?0:1;
   players.forEach(p=>{if(p.av){scene.remove(p.av.g);p.av=null;}});
   players=[PL0,mkPl(1)];if(meI===1){players=[mkPl(0),PL0];}
   players.forEach((p,i)=>p.i=i);me=meI;cur=meI;loadPl(me);
@@ -3856,8 +3915,9 @@ function startMulti(seed){
 function mpAbort(msg){if(!MP.on)return;if(W.running)endGame({abort:msg});else MP.on=false;$('#mpBadge').hidden=true;}
 function sendInputs(){if(!MP.room)return;const from=Math.max(0,MP.pAck+1,MP.gen-40),a=[];for(let t=from;t<MP.gen;t++){const x=MP.inp[me][t];if(!x)break;a.push(enc(x));}
   MP.room.emit('in',{g:MP.curG,t:from,a,k:MP.rcv}).catch(()=>{});}
-function genLocal(){while(MP.gen<MP.tick+MP.myD){MP.inp[me][MP.gen]=dec(enc(sampleInput()));MP.gen++;}}
+function genLocal(){while(MP.gen<MP.tick+MP.myD){const x=dec(enc(sampleInput()));MP.inp[me][MP.gen]=x;MP.log[me][MP.gen]=enc(x).join(',');MP.gen++;}}
 function netStep(dt){
+  if(MP.replay)return;
   MP.acc=Math.min(MP.acc+dt,TICK*8);genLocal();
   // send new inputs right away; resend unacked ones now and then in case the partner fell behind
   MP.sendT-=dt;if(MP.gen>MP.sent||MP.sendT<=0){MP.sendT=1/6;MP.sent=MP.gen;sendInputs();}
@@ -3865,12 +3925,12 @@ function netStep(dt){
   MP.dT-=dt;
   let steps=0;detMath(true);try{
   while(MP.acc>=TICK&&steps<5){const a=MP.inp[0][MP.tick],b=MP.inp[1][MP.tick];if(!a||!b){MP.stall+=dt;break;}
-    MP.stall=0;players.forEach((q,i)=>{q.px=q.pos.x;q.pz=q.pos.z;const c=i===cur?CAR:q.car;if(c){q.cpx=c.x;q.cpz=c.z;q.cph=c.h;}});simStep(TICK,[a,b]);if(!W.running)return;quantize();
+    MP.stall=0;MP.log[0][MP.tick]=enc(a).join(',');MP.log[1][MP.tick]=enc(b).join(',');players.forEach((q,i)=>{q.px=q.pos.x;q.pz=q.pos.z;const c=i===cur?CAR:q.car;if(c){q.cpx=c.x;q.cpz=c.z;q.cph=c.h;}});simStep(TICK,[a,b]);if(!W.running)return;quantize();
     if(MP.tick%60===0){const h=hashState();MP.hash[MP.tick]=h;MP.room&&MP.room.emit('hx',{g:MP.curG,t:MP.tick,h}).catch(()=>{});}
     delete MP.inp[0][MP.tick-150];delete MP.inp[1][MP.tick-150];delete MP.hash[MP.tick-600];
     MP.tick++;MP.acc-=TICK;steps++;genLocal();}}finally{detMath(false);}
   $('#netWait').hidden=!(MP.stall>.6);
-  if(MP.stall>15)mpAbort('相手との通信が15秒以上途切れました');
+  if(MP.stall>15&&performance.now()>MP.grace)mpAbort('相手との通信が15秒以上途切れました');
 }
 // input delay follows the measured round trip: just long enough for our input to reach the partner in time
 function onPo(d){if(typeof d.s!=='number')return;const r=performance.now()-d.s;if(r<0||r>5000)return;
@@ -8717,7 +8777,7 @@ function occluders(sc){let L=OCC.get(sc);if(L)return L;L=[];const bb=new THREE.B
     bb.setFromObject(o);bb.getSize(sz);if(sz.y>=1.0&&Math.max(sz.x,sz.z)>=.5&&Math.min(sz.x,sz.z)<=.2)L.push(o);});OCC.set(sc,L);return L;}
 function blocked(hit){const sc=camera.parent;if(!sc||!hit||sc===OUT.scene)return false;const L=occluders(sc);if(!L.length)return false;ray.far=hit.distance;const o=ray.intersectObjects(L,false).find(x=>x.object!==hit.object);ray.far=2.5;return !!(o&&o.distance<hit.distance-.03);}
 let last=performance.now(),bob=0,promptHTML='',handPrev='';
-function frame(now){requestAnimationFrame(frame);if(canvas.clientWidth!==lastCW||canvas.clientHeight!==lastCH)resize();const dt=Math.min(.05,(now-last)/1000);last=now;
+function frame(now){requestAnimationFrame(frame);if(MP.replay){last=now;return;}if(canvas.clientWidth!==lastCW||canvas.clientHeight!==lastCH)resize();const dt=Math.min(.05,(now-last)/1000);last=now;
   if(W.running){if(MP.on)netStep(dt);else simStep(dt,[sampleInput()]);if(W.running)viewUpdate(dt);}
   else{regulars.forEach(p=>{armTo(p,0,'table',dt,4);armTo(p,1,'table',dt,4);vis(()=>rigUpdate(p,dt));});}
   mpFrame(dt);render(dt);}
@@ -8892,6 +8952,7 @@ function render(dt){
   drawScene(sc,dt);
 }
 propsWhen(()=>interiorFX(scene,{gr:{gk:.34,st:.22,ao:.66},poolOp:.38}));
+setTimeout(mpResumeBoot,0);
 if(window.__TEST__)window.__G={stTrain,trainSeg,nextDeps,gmNow,rushNow,arrest,R_,rTurn,rBuy,rGacha,noOpenShame,GLINE,RAMEN,health,TOPS_W,GYM,gymStart,gymStop,gymRelease,gymPress,gymMember,STORES,enterStore,applyLook,lookOf,lookCode,openLookUI,wearItem,outfitKey,OWN,forceSleep,dayWrap,get gOrd(){return W.gOrd;},leaveHome,enterCar,get trays(){return trays;},CARRYDAY,openGuestShop,enterAsGuest,guestSit,guestOrder,guestKeys,startPassout,sleepNow,exitHome,enterHome,crewReact,PARTIES,SLOTS,spawnParty,trySpawnParty,staffN,tgtKeys,partyServeDrink,partyServeFood,groupCards,PASS,putPass,sgServeBeer,sgServeFood,setJob,SEKKYO,GLINE,meddle,fryers,get rack(){return rack;},lineThreads,LW,JOB_NAME,setSky,NIGHT,buildOut,CREW_NOW,crewToday,MAKA,DAY,CREW,isWorkDay,OWN,SOCCER,get player(){return player;},faceUpdate,buildModel,NORMAL_TYPES,setExpr,renderer,THREE,occluders,walkHome,storeWalk,buildStore,W,P,get customers(){return customers;},regulars,cops,seats,player,messes,S,doors,setHand,getHand:()=>hand,newGlass,serveDrink,drinkLabel,spawn,hitPerson,playerAttack,findPath,persons,setYaw:v=>{yaw=v;view.yaw=v;},BIKE,render,canvas,camera,CARRY,pickUp,carryUse,startPassout,goOutsideFront,drawTownMap,HOME,DRV,goHome,leaveHome,openingTasks,RETA,get startMode(){return startMode;},CAR,OUT,goOutside,doAction,get view(){return view;},openMenu,setPitch:v=>{pitch=v;view.pitch=v;},MP,get players(){return players;},get me(){return me;},walkOut,otherCars,OOBST,walkable,floorAt,BANK,STORES,GOODS,storeOpen,gameClock,actionItems,locOf,VEH,aptOf,seedR,simStep,sampleInput,input,hashState,quantize,startMulti,hits,get later(){return LATER;},withPlayer,toSolo,update,startGame,get toiletUser(){return toiletUser;},trays,shout:playerShout,regQueue,SG,SGT,startStudents,returners,lostItems,dropLost,startClosing,closingTasks,get returns(){return returns;},setShopLights,endGame};
 if(window.__TEST__)Object.assign(window.__G,{walkOut,WALKX,DRIVE,PROPS,propPut,propMerge,renderer,OUT,HOME,mainScene:scene,frozenCheck,FROZEN,LamOrig,PhoOrig,OOBST,MAPB,VEH,goalEvent,CPRED,rookieMP,get BANK(){return BANK},rainDay,missionTick,dayAftermath,nextDay,AMBS,COPS_LIVE,ambulanceFor,nearWoman,gfList,GFM,gfAct,DAY,WRECKABLE,OWN,get handG(){return hand},doAction,get heldMesh(){return heldMesh},bpWalk,get hand(){return hand},C4S,FXL,outfitType,buildModel,applyLook,setExpr,undressGuest,get CARRY(){return CARRY},NORMAL_TYPES,HX,emoteArms,emoteBody,rigUpdate,get input(){return input},sweatSurface,vbWalk,get AC(){return AC},FOOT,initAudio,vCaption,get BIKE(){return BIKE},get CAR(){return CAR}});
 if(window.__TEST__)window.__G.setCarEye=v=>{CAR_EYE=v;};
