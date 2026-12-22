@@ -6736,7 +6736,7 @@ void main(){vL=lm;vS=nq.w;vec4 w=modelMatrix*vec4(position.xyz,1.);vP=w.xyz-vec3
 #ifdef TILE
 vU=uv0;
 #endif
-gl_Position=projectionMatrix*viewMatrix*w;}`;
+gl_Position=projectionMatrix*modelViewMatrix*vec4(position.xyz,1.);}`;
 const HK_FS=HK_COMMON+`uniform sampler2D tA,tR,tL,tX;uniform vec2 uRM;uniform vec3 uTint;uniform float uFix,uNs;varying vec2 vL;varying vec3 vN,vP;varying float vS;
 #ifdef TILE
 varying vec2 vU;uniform sampler2D tN;
@@ -6753,6 +6753,7 @@ void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vec3(${HX}.,0.,0.)-v
 #endif
   float nv=clamp(dot(N,V),0.,1.),lu=dot(L,vec3(.3,.5,.2)),oc=clamp(lu/uRef,0.,1.);vec3 f0=mix(vec3(.04),al,rm.g),F=f0+(max(vec3(1.-rm.r),f0)-f0)*pow(1.-nv,5.);
   vec3 c=al*L*(1.-rm.g)+envAt(vP,reflect(-V,N),rm.r)*F*mix(oc,1.,.25);gl_FragColor=vec4(agx(c),1.);}`;
+// (positions go through modelViewMatrix, not world space: the flat sits at x=1000, where a phone's 32-bit numbers wobble by a tenth of a millimetre and thin layers flicker)
 function hkBuild(){if(HKIT.on||HKIT.state!=='ready'||!HOME.built)return;const T=HKIT.T,S3=HOME.scene,b=HKIT.bin,hl=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl))),o0=4+hl;
   const U=HKIT.U={uW:{value:new THREE.Vector4(1,0,0,0)},uSky:{value:new THREE.Color()},uSun:{value:new THREE.Color()},uTv:{value:new THREE.Color()},uExp:{value:1},uRef:{value:.2},tE:{value:null}};
   // the reflection picture for the light of the moment
@@ -6771,15 +6772,15 @@ function hkBuild(){if(HKIT.on||HKIT.state!=='ready'||!HOME.built)return;const T=
     const o=new THREE.Mesh(g,m);o.scale.setScalar(5);o.frustumCulled=false;o.raycast=()=>{};o.name='hk_'+e.name;
     if(piv[e.name]){const p=new THREE.Group();p.position.set(...piv[e.name]);p.add(o);G.add(p);HKIT[e.name]=p;}else{G.add(o);if(e.name==='FI')HKIT.FI=o;}});
   // things that shine or show a picture
-  const sm=(u,fs,o)=>new THREE.ShaderMaterial(Object.assign({uniforms:Object.assign(u,U),vertexShader:`varying vec2 u;varying vec3 vP,vN;void main(){u=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz-vec3(${HX}.,0.,0.);vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:HK_COMMON+'varying vec2 u;varying vec3 vP,vN;'+fs},o||{}));
+  const sm=(u,fs,o)=>new THREE.ShaderMaterial(Object.assign({uniforms:Object.assign(u,U),vertexShader:`varying vec2 u;varying vec3 vP,vN;void main(){u=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz-vec3(${HX}.,0.,0.);vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position.xyz,1.);}`,fragmentShader:HK_COMMON+'varying vec2 u;varying vec3 vP,vN;'+fs},o||{}));
   const add=(geo,m,x,y,z,ry=0,rx=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,0,'YXZ');o.raycast=()=>{};G.add(o);return o;},PG=(w,h)=>new THREE.PlaneGeometry(w,h);
   const lampF='uniform float k;void main(){float r=length(vP.xz-c0.xy)/c0.z;float a=mix(uW.x,1.,k);vec3 V=normalize(cameraPosition-vec3('+HX+'.,0.,0.)-vP);vec3 n=normalize(vN);vec3 on=vec3(1.,.95,.88)*(5.2-1.6*r*r),of=vec3(.72)*(uSky*.5+uTv*.12+vec3(.015))+envAt(vP,reflect(-V,n),.5)*.05;gl_FragColor=vec4(agx(mix(of,on,a)),1.);}';
   const dome=(r,h)=>{const p=[];for(let i=0;i<=10;i++){const a=i/10*Math.PI/2;p.push(new THREE.Vector2(Math.sin(a)*r,-Math.cos(a)*h));}return new THREE.LatheGeometry(p,48);};
   [[0,2.355,-2.2,.262,.027,0],[-.8,2.3915,1.1,.06,.001,0],[1,2.36,1.25,.115,.058,1]].forEach(([x,y,z,r,h,k])=>add(dome(r,h),sm({k:{value:k},c0:{value:new THREE.Vector3(x,z,r)}},'uniform vec3 c0;'+lampF,{side:THREE.DoubleSide}),x,y,z));
   // laptop screen; TV
-  add(PG(.3,.188),sm({t:{value:T.lap}},'uniform sampler2D t;void main(){vec3 V=normalize(cameraPosition-vec3('+HX+'.,0.,0.)-vP);vec3 c=pow(texture2D(t,u).rgb,vec3(2.2))*1.5+envAt(vP,reflect(-V,normalize(vN)),.15)*.045;gl_FragColor=vec4(agx(c),1.);}'),-.1,.5425,-2.1255,0,-.30);
+  add(PG(.3,.188),sm({t:{value:T.lap}},'uniform sampler2D t;void main(){vec3 V=normalize(cameraPosition-vec3('+HX+'.,0.,0.)-vP);vec3 c=pow(texture2D(t,u).rgb,vec3(2.2))*1.5+envAt(vP,reflect(-V,normalize(vN)),.15)*.045;gl_FragColor=vec4(agx(c),1.);}'),-.1,.5431,-2.1236,0,-.30);
   {const c=document.createElement('canvas');c.width=320;c.height=180;const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;HKIT.tv={c,g:c.getContext('2d'),t,k:-1};
-    HKIT.tvm=sm({t:{value:t},on:{value:0}},'uniform sampler2D t;uniform float on;void main(){vec3 V=normalize(cameraPosition-vec3('+HX+'.,0.,0.)-vP);vec3 R=reflect(-V,normalize(vN));float f=.04+.9*pow(1.-clamp(dot(V,vN),0.,1.),5.);vec3 c=agx(vec3(.0016)+envAt(vP,R,.12)*f*1.1),p=texture2D(t,u).rgb*on;gl_FragColor=vec4(1.-(1.-c*mix(1.,.55,on))*(1.-p*.97),1.);}');add(PG(1,.5625),HKIT.tvm,-1.608,.788,-2.5,Math.PI/2);}
+    HKIT.tvm=sm({t:{value:t},on:{value:0}},'uniform sampler2D t;uniform float on;void main(){vec3 V=normalize(cameraPosition-vec3('+HX+'.,0.,0.)-vP);vec3 R=reflect(-V,normalize(vN));float f=.04+.9*pow(1.-clamp(dot(V,vN),0.,1.),5.);vec3 c=agx(vec3(.0016)+envAt(vP,R,.12)*f*1.1),p=texture2D(t,u).rgb*on;gl_FragColor=vec4(1.-(1.-c*mix(1.,.55,on))*(1.-p*.97),1.);}');add(PG(1,.5625),HKIT.tvm,-1.6055,.788,-2.5,Math.PI/2);}
   // outside: the neighbourhood, rendered at three hours and blended by the clock; the panes reflect the room
   {const D=6,w=2*D*Math.tan(37*Math.PI/180);HKIT.out=sm({a:{value:T.town_day},b:{value:T.town_dusk},c:{value:T.town_night},m:{value:new THREE.Vector3(1,0,0)}},'uniform sampler2D a,b,c;uniform vec3 m;void main(){vec3 k=vec3(0.);if(m.x>0.)k+=texture2D(a,u).rgb*m.x;if(m.y>0.)k+=texture2D(b,u).rgb*m.y;if(m.z>0.)k+=texture2D(c,u).rgb*m.z;gl_FragColor=vec4(k,1.);}');add(PG(w,w*704/1024),HKIT.out,0,1.75,-4.4-D);
     add(PG(1.56,1.14),sm({},'void main(){vec3 V=normalize(cameraPosition-vec3('+HX+'.,0.,0.)-vP);vec3 N=vec3(0.,0.,1.);float f=.05+.95*pow(1.-clamp(dot(V,N),0.,1.),5.);vec3 c=agx(envAt(vP,reflect(-V,N),.0)*f*1.6);gl_FragColor=vec4(c,.05);}',{transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}),0,1.355,-4.462);
@@ -7010,10 +7011,11 @@ function buildHome(){vis(()=>{
       if(HOME.mode==='start'&&(P.bac||0)>=8)laterP(()=>sub('あなた','…これ、運転して大丈夫かな','quiet'),1200);}});
   hHit(.4,.25,.35,-1.5,.95,.35,{prompt(){return'水道で<b>水を飲む</b>';},press(){const b=P.bac||0;P.bac=Math.max(0,b-4);hlAdd('thirst',-32);hlAdd('pee',8);sfx.pour('soda');toast('水を飲んだ');}});
   hHit(.22,2.0,.62,.2,1.0,1.25,{prompt(){return HOME.bathOpen?'ドアを<b>閉める</b>':'ユニットバスの<b>ドアを開ける</b>';},press(){HOME.bathOpen=!HOME.bathOpen;sfx.door2(HOME.bathOpen);}});
-  hHit(1.3,1.3,.7,1.0,1.0,.42,{prompt(){return'<b>シャワーを浴びる</b>';},press(){sfx.pour('soda');transit(()=>{const b=P.bac||0;P.bac=Math.max(0,b-8);P.hp=Math.min(100,P.hp+25);health(P).odor=0;hlAdd('sleepy',-12);toast(b>=3?'酔いが醒めた':'さっぱりした');});}});
+  const inB=()=>player.x>HX+.2&&player.z>.1; // not through the wall from the room
+  hHit(1.3,1.3,.7,1.0,1.0,.42,{prompt(){return inB()?'<b>シャワーを浴びる</b>':'';},press(){if(!inB())return;sfx.pour('soda');transit(()=>{const b=P.bac||0;P.bac=Math.max(0,b-8);P.hp=Math.min(100,P.hp+25);health(P).odor=0;hlAdd('sleepy',-12);toast(b>=3?'酔いが醒めた':'さっぱりした');});}});
   hHit(.55,.8,.6,1.45,.4,1.85,{prompt(){return(P.bac||0)>=20?'トイレで<b>吐く</b>':'<b>トイレに行く</b>';},press(){const b=P.bac||0;transit(()=>{const u=relieve();if(b>=20){P.bac=b-12;toast('少し楽になった');}else toast('スッキリした');});}});
   hHit(.4,.4,.5,1.62,.95,1.2,{prompt(){return'洗面台で<b>顔を洗う</b>';},press(){P.bac=Math.max(0,(P.bac||0)-1.5);hlAdd('odor',-6);hlAdd('sleepy',-6);sfx.pour('soda');toast('シャキッとした');}});
-  hHit(.12,.14,.1,.16,1.2,-.05,{prompt(){return HOME.lightOn?'電気を<b>消す</b>':'電気を<b>つける</b>';},press(){HOME.lightOn=!HOME.lightOn;sfx.clink(.2);}});
+  hHit(.2,.22,.1,.29,1.2,-.05,{prompt(){return HOME.lightOn?'電気を<b>消す</b>':'電気を<b>つける</b>';},press(){HOME.lightOn=!HOME.lightOn;sfx.clink(.2);}});
   {const HG=new THREE.Group();HG.position.x=HX;[...S3.children].forEach(o=>HG.add(o));S3.add(HG);S3.updateMatrixWorld(true);HOME.hg=HG;}
   // sunlight through the window: a soft warm patch on the floor (updateHome fades it with the hour)
   {const Q=FXQ(),y=.008;fxQuad(Q,[[-.95,y,-4.32],[.85,y,-4.32],[1.45,y,-2.55],[-.35,y,-2.55]],[0,0,1,1]);
@@ -9455,15 +9457,18 @@ S('drop',()=>{burst(1.5,5200,.2,'highpass',0,3000);burst(1.1,2600,.26,'bandpass'
 S('register',()=>smp('reg',.46));S('coin',()=>smp('coin',.24,j(1,.08)));
 S('slam',()=>{smp('hith',.85,.82);smp('glass',.2,.8,.03);});S('screech',()=>{smp('slide',.42,.72);burst(.22,900,.04,'bandpass',.02,520);});
 S('knock',()=>smp('knock',.6,j(.95)));S('trash',()=>{smp('plastic',.36,j(.85));smp('soft',.34,.8,.1);});
-S('door',hard=>{if(hard){smp('hith',.6,.72);smp('latch',.4,.9);}else{smp('slide',.26,.95);smp('bell',.3,1,.16);}});
-S('locker',()=>{smp('latch',.5,.92);smp('plastic',.14,.7,.04);});S('door2',o=>{if(o){smp('latchl',.55,.88);smp('slide',.1,.6,.09);}else{smp('soft',.6,.72,.13);smp('latch',.42,.95,.1);}});
+S('door',hard=>{if(hard){smp('hith',.6,.72);lever(.02,1);}else{smp('slide',.26,.95);smp('bell',.3,1,.16);}});
+S('locker',()=>{lever(0,1.1);smp('plastic',.14,.7,.04);});
+// a door, without the recorded latches (those ring like a chime): lever and bolt as dull clicks, then the leaf moving, or landing in its frame
+const lever=(d=0,v=1)=>{burst(.018,1900,.16*v,'bandpass',d);burst(.03,760,.3*v,'bandpass',d+.004);burst(.022,1300,.13*v,'bandpass',d+.075);burst(.04,480,.3*v,'bandpass',d+.08);};
+S('door2',o=>{if(o){lever(0,.65);burst(.42,520,.075,'lowpass',.14,210);}else{burst(.2,260,.05,'lowpass',0,420);smp('soft',.62,j(.72),.16);smp('knock',.2,j(.5),.165);lever(.17,.7);}});
 S('hit',k=>{if(k==='kick'){smp('hith',.85,j(.84));smp('soft',.6,.7);}else{smp('hitm',.8,j(.8));smp('soft',.6,j(.95));smp('snap',.12,.7);}});
 S('whoosh',()=>smp('swish',.34,j(.86,.08)));S('hurt',()=>{smp('soft',.85,.72);smp('hitm',.4,.65);});S('thud',()=>smp('thud',.8,j(.84)));
 S('wipe',()=>smp('cloth',.24,j(1.25,.12)));S('phone',()=>{smp('vib',.5);smp('msg',.26,1,.05);});
 S('claps',()=>{for(let i=0;i<4;i++)smp('clap',rnd(.2,.34),rnd(.88,1.12),i*.055+rnd(0,.035));});
 S('glass',()=>{burst(.35,6200,.26,'highpass',0,4200);smp('hitm',.4,1.3);for(let i=0;i<7;i++)smp('glass',rnd(.16,.34),rnd(1.15,1.9),i*.045+rnd(0,.05));});
 S('kickBall',(p=.5)=>{smp('soft',.5+p*.4,j(.92));smp('pop',.18+p*.2,.55);});S('goal',()=>{smp('win',.42);smp('cheer',.42,1,.12);});
-S('carDoor',o=>{if(o){smp('latch',.6,.8);smp('slide',.08,.7,.07);}else{smp('thud',.95,.78);smp('latch',.42,.72,.02);}});
+S('carDoor',o=>{if(o){lever(0,1.3);smp('soft',.3,.6,.07);}else{smp('thud',.95,.78);lever(.01,.9);}});
 S('ratchet',()=>smp('ratch',.4,1.15));S('shiftClk',()=>smp('clunk',.42,.9));
 S('crash',()=>{smp('deep',.95,.9);smp('hith',.8,.7);burst(.5,1600,.2,'bandpass',0,500);for(let i=0;i<6;i++)smp('glass',rnd(.16,.3),rnd(1,1.7),.05+i*.06);});
 S('siren',()=>{for(let i=0;i<4;i++){tone(960,.38,'triangle',.05,null,i*.7);tone(770,.38,'triangle',.05,null,i*.7+.35);}});
