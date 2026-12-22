@@ -705,7 +705,7 @@ const dl=new THREE.DirectionalLight(0xfff4e6,0.32);dl.position.set(2.5,9,-1.5);d
 {const IZK_ENV=(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#fff2dc');gr.addColorStop(.25,'#6a5440');gr.addColorStop(.6,'#3a2a1e');gr.addColorStop(1,'#1a120c');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='rgba(255,250,235,.9)';for(let i=0;i<6;i++)g.fillRect(i*44+8,6,22,6);g.fillStyle='rgba(255,90,40,.5)';for(let i=0;i<5;i++){g.beginPath();g.arc(20+i*52,44,6,0,7);g.fill();}};const env=makeEnv(IZK_ENV);if(env)scene.environment=env;
   // phones drop the GPU context when the app goes to the background for a while: three re-uploads meshes and images by itself,
   // but a render-target texture comes back empty (black reflections), so the env map is made again
-  canvas.addEventListener('webglcontextrestored',()=>{setTimeout(()=>{const e=makeEnv(IZK_ENV);if(e){if(scene.environment&&scene.environment.dispose)scene.environment.dispose();scene.environment=e;}},0);},false);}
+  canvas.addEventListener('webglcontextrestored',()=>{HKIT.key='';setTimeout(()=>{const e=makeEnv(IZK_ENV);if(e){if(scene.environment&&scene.environment.dispose)scene.environment.dispose();scene.environment=e;}},0);},false);}
 [[0,-1.0],[0,1.4]].forEach(([x,z])=>{const l=new THREE.PointLight(0xeef6ff,0.55,8,1.5);l.position.set(x,2.75,z);scene.add(l);});
 const fryGlow=new THREE.PointLight(0xffb060,0.0,2.5);fryGlow.position.set(3.1,1.4,-0.65);scene.add(fryGlow);
 
@@ -953,7 +953,7 @@ function blob(parent,x,z,sx,sz,y=.006){const m=new THREE.Mesh(BLOBG,BLOBM);m.sca
    They load in the background from the title screen; the town waits for them (prebuildOut) and every placement falls back to
    the hand-built version when a model is missing, so the game never depends on them. Looks only: nothing here touches the shared state. */
 const PROP_KEYS=['vending','tree','upole','bike','scooter','bin','busstop','plant','bottle','beer','stool','stretcher','hplant',
-  'hbed','hlt','hcush','hrug','htv','hboard','hmicro','htrash','hdish','htoilet','hmat','hshelf','hlaundry','hpur','hcoat','ochair','plant2','zlt','chair','dtable','pendant','pos','umb','rcook','bowl','mbike','kcar','slamp','house','house2','gate',
+  'hcush','ochair','plant2','zlt','chair','dtable','pendant','pos','umb','rcook','bowl','mbike','kcar','slamp','house','house2','gate',
   'vsig','psig','taxi','ktruck','pbench','rbench','tvm','khood','kcold','bwall','postbox','cmirror','phone','jizo','gcage','atm','gacha','plot','bollard',
   'nboil','grange','wtable','ksink','rfrig','cond','dware','locker','sdesk','sofa','mstand','wstand','bshelf','slight2','rsign','smoke','sbench'];
 const PROPS={ok:false,n:0,fail:0,waiters:[],decal:null};
@@ -3942,6 +3942,7 @@ function warmScene(S){const hid=[],cul=[],rt=new THREE.WebGLRenderTarget(1,1),ca
   try{renderer.setRenderTarget(null);renderer.render(S,cam);renderer.setRenderTarget(rt);renderer.render(S,cam);}finally{renderer.setRenderTarget(prev);hid.forEach(o=>o.visible=false);cul.forEach(o=>o.frustumCulled=true);rt.dispose();}}
 // build the town (and compile its shaders) behind the opening fade, so stepping out of the flat later is instant
 function prebuildOut(){if(OUT.built||window.__NOPREBUILD)return;const f=$('#fade'),lm=$('#loadMsg');f.classList.add('on');lm.hidden=false;
+  if(HKIT.state==='load'&&!prebuildOut.hw){prebuildOut.hw=1;const t0=performance.now(),w=()=>{if(HKIT.state==='load'&&performance.now()-t0<12000){setTimeout(w,120);return;}if(OUT.built){lm.hidden=true;if(!W.transit)f.classList.remove('on');}else prebuildOut();};w();return;} // the flat is the first thing seen: show it finished
   if(!PROPS.ok&&!prebuildOut.waited){prebuildOut.waited=1;propsWhen(()=>{if(OUT.built){lm.hidden=true;if(!W.transit)f.classList.remove('on');}else prebuildOut();},9000);return;} // the town is built with the prop models: wait for them (they load from the title screen)
   setTimeout(()=>{try{if(!OUT.built&&W.running)withPlayer(me,buildOut);if(OUT.scene){OUT.scene.userData.lT=0;lightCap(OUT.scene,camera);try{withPlayer(me,()=>updateVehicle(0));}catch(_){} // car lights on/off as in play, so the light count (part of every shader) matches
       // my own body and the partner's avatar only move into the town when we step out: warm their shaders for the town's lights too
@@ -6699,8 +6700,7 @@ function hkTex(name,rep){const ext=renderer.extensions.get('WEBGL_compressed_tex
   return hkBin('home/'+name+'.bin.gz').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(b=>{const d=new DataView(b),bx=d.getUint32(0,true),n=d.getUint32(8,true),mm=[];let o=12;
     for(let i=0;i<n;i++){const w=d.getUint32(o,true),h=d.getUint32(o+4,true),l=d.getUint32(o+8,true);o+=12;mm.push({data:new Uint8Array(b,o,l),width:w,height:h});o+=l;}
     const t=new THREE.CompressedTexture(mm,mm[0].width,mm[0].height,bx===8?THREE.RGBA_ASTC_8x8_Format:THREE.RGBA_ASTC_6x6_Format,THREE.UnsignedByteType);t.minFilter=THREE.LinearMipmapLinearFilter;return fin(t);}).catch(()=>webp());}
-(function hkLoad(){if(!window.__HOMEKIT||window.__NOPROPS||window.__NOHOMEKIT){ // work in progress: off until the final lamp light is baked (home/*_l and env_* are stand-ins)
-    HKIT.state='off';return;}
+(function hkLoad(){if(window.__NOPROPS||window.__NOHOMEKIT){HKIT.state='off';return;}
   const T={},one=(k,n,rep)=>hkTex(n,rep).then(t=>{T[k]=t;}),pic=(k,n)=>new Promise((ok,no)=>new THREE.TextureLoader().load('home/'+n+'.webp',t=>{t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;T[k]=t;ok();},undefined,no));
   const jobs=[hkBin('home/home.bin').then(r=>r.arrayBuffer()).then(b=>{HKIT.bin=b;})];
   ['P1','P2'].forEach(g=>['a','r','l','x'].forEach(c=>jobs.push(one(g+c,g+'_'+c))));jobs.push(one('ARCHl','ARCH_l'),one('ARCHx','ARCH_x'));
@@ -6779,7 +6779,7 @@ function hkBuild(){if(HKIT.on||HKIT.state!=='ready'||!HOME.built)return;const T=
   // laptop screen; TV
   add(PG(.3,.188),sm({t:{value:T.lap}},'uniform sampler2D t;void main(){vec3 V=normalize(cameraPosition-vec3('+HX+'.,0.,0.)-vP);vec3 c=pow(texture2D(t,u).rgb,vec3(2.2))*1.5+envAt(vP,reflect(-V,normalize(vN)),.15)*.045;gl_FragColor=vec4(agx(c),1.);}'),-.1,.5425,-2.1255,0,-.30);
   {const c=document.createElement('canvas');c.width=320;c.height=180;const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;HKIT.tv={c,g:c.getContext('2d'),t,k:-1};
-    HKIT.tvm=sm({t:{value:t},on:{value:0}},'uniform sampler2D t;uniform float on;void main(){vec3 V=normalize(cameraPosition-vec3('+HX+'.,0.,0.)-vP);vec3 R=reflect(-V,normalize(vN));float f=.04+.9*pow(1.-clamp(dot(V,vN),0.,1.),5.);vec3 c=pow(texture2D(t,u).rgb,vec3(2.2))*2.2*on+vec3(.0016)+envAt(vP,R,.12)*f*1.1;gl_FragColor=vec4(agx(c),1.);}');add(PG(1,.5625),HKIT.tvm,-1.608,.788,-2.5,Math.PI/2);}
+    HKIT.tvm=sm({t:{value:t},on:{value:0}},'uniform sampler2D t;uniform float on;void main(){vec3 V=normalize(cameraPosition-vec3('+HX+'.,0.,0.)-vP);vec3 R=reflect(-V,normalize(vN));float f=.04+.9*pow(1.-clamp(dot(V,vN),0.,1.),5.);vec3 c=agx(vec3(.0016)+envAt(vP,R,.12)*f*1.1),p=texture2D(t,u).rgb*on;gl_FragColor=vec4(1.-(1.-c*mix(1.,.55,on))*(1.-p*.97),1.);}');add(PG(1,.5625),HKIT.tvm,-1.608,.788,-2.5,Math.PI/2);}
   // outside: the neighbourhood, rendered at three hours and blended by the clock; the panes reflect the room
   {const D=6,w=2*D*Math.tan(37*Math.PI/180);HKIT.out=sm({a:{value:T.town_day},b:{value:T.town_dusk},c:{value:T.town_night},m:{value:new THREE.Vector3(1,0,0)}},'uniform sampler2D a,b,c;uniform vec3 m;void main(){vec3 k=vec3(0.);if(m.x>0.)k+=texture2D(a,u).rgb*m.x;if(m.y>0.)k+=texture2D(b,u).rgb*m.y;if(m.z>0.)k+=texture2D(c,u).rgb*m.z;gl_FragColor=vec4(k,1.);}');add(PG(w,w*704/1024),HKIT.out,0,1.75,-4.4-D);
     add(PG(1.56,1.14),sm({},'void main(){vec3 V=normalize(cameraPosition-vec3('+HX+'.,0.,0.)-vP);vec3 N=vec3(0.,0.,1.);float f=.05+.95*pow(1.-clamp(dot(V,N),0.,1.),5.);vec3 c=agx(envAt(vP,reflect(-V,N),.0)*f*1.6);gl_FragColor=vec4(c,.05);}',{transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}),0,1.355,-4.462);
@@ -6790,7 +6790,7 @@ function hkBuild(){if(HKIT.on||HKIT.state!=='ready'||!HOME.built)return;const T=
   // clock hands on the new face
   [['clkH',.062,.009,-1.7862],['clkM',.098,.006,-1.7852]].forEach(([k,l,t,x])=>{const g=new THREE.Group();g.position.set(x,1.75,-2.5);const h=new THREE.Mesh(new THREE.BoxGeometry(.0015,l,t),sm({},'void main(){gl_FragColor=vec4(agx(vec3(.02)*(uW.x+uSky)),1.);}'));h.position.y=l/2-.008;h.raycast=()=>{};g.add(h);G.add(g);HOME[k]=g;});
   // a real mirror over the washbasin (drawn only from inside the bathroom)
-  {const mr=makeMirror(.476,.616);mr.position.set(1.7742,1.42,1.2);mr.rotation.y=-Math.PI/2;G.add(mr);mr.userData.pre=HOME.mirror.userData.pre;mr.userData.post=HOME.mirror.userData.post;const inB=()=>{const q=players[me].pos;return q.x>HX+.2&&q.z>.1;};mr.userData.on=inB;HOME.mirror.userData.on=()=>!inB();}
+  {const mr=makeMirror(.476,.616);mr.position.set(1.7742,1.42,1.2);mr.rotation.y=-Math.PI/2;G.add(mr);mr.userData.pre=HOME.mirror.userData.pre;mr.userData.post=HOME.mirror.userData.post;const inB=()=>{const q=players[me].pos;return q.x>HX+.2&&q.z>.1;};mr.userData.on=inB;HOME.mirror.userData.on=()=>!inB();mr.userData.res=HOME.mirror.userData.res=.85;}
   HKIT.on=true;HKIT.bin=null;HKIT.key='';}
 // what the flat's light is made of right now
 function hkUpdate(hr){const U=HKIT.U,sk=skyAt(hr),d=sk.day,on=HOME.lightOn?1:0,C=THREE.Color;
@@ -6798,10 +6798,10 @@ function hkUpdate(hr){const U=HKIT.U,sk=skyAt(hr),d=sk.day,on=HOME.lightOn?1:0,C
   const tvOn=HOME.tvOn;if(tvOn)hkTv();HKIT.tvm.uniforms.on.value=tvOn?1:0;
   const tv=tvOn?HKIT.tv.lum:[0,0,0],key=[Math.round(hr*30),on,tvOn?HKIT.tv.k:0,HOME.fridgeD.rotation.y>.02].join();
   if(key!==HKIT.key){HKIT.key=key;U.uW.value.set(on,0,0,0);
-    U.uSky.value.setRGB(.56,.72,1).lerp(new C(1,.60,.42),dusk*.75).multiplyScalar(.10+1.25*d);if(night>0)U.uSky.value.lerp(new C(.030,.034,.055),night);
+    U.uSky.value.setRGB(.74,.86,1).lerp(new C(1,.72,.56),dusk*.65).multiplyScalar(.10+1.25*d);if(night>0)U.uSky.value.lerp(new C(.030,.034,.055),night);
     U.uSun.value.setRGB(1,.80,.56).lerp(new C(1,.42,.18),dusk).multiplyScalar(Math.max(0,(d-.4)/.6)*1.15);
     U.uTv.value.setRGB(tv[0],tv[1],tv[2]).multiplyScalar(1.1);
-    const lv=on*.3+d*.16+(tvOn?.02:0);U.uExp.value=on?1.0-.12*d:Math.min(3.2,.62/Math.sqrt(lv+.012));U.uRef.value=Math.max(.01,on*.2+d*.10+(tvOn?.02:0)+.003);
+    const lv=on*.3+d*.16+(tvOn?.02:0);U.uExp.value=on?1.42-.22*d:Math.min(3.2,.62/Math.sqrt(lv+.012));U.uRef.value=Math.max(.01,on*.2+d*.10+(tvOn?.02:0)+.003);
     const w=hr<16.4?[1,0,0]:hr<17.8?[1-(hr-16.4)/1.4,(hr-16.4)/1.4,0]:hr<18.9?[0,1-(hr-17.8)/1.1,(hr-17.8)/1.1]:[0,0,1];HKIT.out.uniforms.m.value.set(...w);
     const p=renderer.getRenderTarget(),sm=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(HKIT.rt);renderer.render(...HKIT.env);renderer.setRenderTarget(p);renderer.shadowMap.autoUpdate=sm;}
   HKIT.FI.visible=HOME.fridgeD.rotation.y>.01;HKIT.FD.rotation.y=HOME.fridgeD.rotation.y;HKIT.BD.rotation.y=HOME.bathDoor.rotation.y;}
@@ -7065,7 +7065,7 @@ function makeMirror(w,h){const rt=new THREE.WebGLRenderTarget(640,360),DB=new TH
     PL.setFromNormalAndCoplanarPoint(N,P);PL.applyMatrix4(vc.matrixWorldInverse);CP.set(PL.normal.x,PL.normal.y,PL.normal.z,PL.constant);const pm=vc.projectionMatrix;
     Q.x=(Math.sign(CP.x)+pm.elements[8])/pm.elements[0];Q.y=(Math.sign(CP.y)+pm.elements[9])/pm.elements[5];Q.z=-1;Q.w=(1+pm.elements[10])/pm.elements[14];CP.multiplyScalar(2/CP.dot(Q));
     pm.elements[2]=CP.x;pm.elements[6]=CP.y;pm.elements[10]=CP.z+1;pm.elements[14]=CP.w;
-    r.getDrawingBufferSize(DB);{const k=Math.min(1,1600/Math.max(DB.x,1),900/Math.max(DB.y,1))*.6,rw=Math.max(256,Math.round(DB.x*k)),rh=Math.max(144,Math.round(DB.y*k));if(rt.width!==rw||rt.height!==rh)rt.setSize(rw,rh);}
+    r.getDrawingBufferSize(DB);{const k=Math.min(1,1600/Math.max(DB.x,1),900/Math.max(DB.y,1))*(m.userData.res||.6),rw=Math.max(256,Math.round(DB.x*k)),rh=Math.max(144,Math.round(DB.y*k));if(rt.width!==rw||rt.height!==rh)rt.setSize(rw,rh);}
     busy=true;m.visible=false;const pv=PHV.g&&PHV.g.visible;if(pv)PHV.g.visible=false;if(m.userData.pre)m.userData.pre();const crt=r.getRenderTarget();r.setRenderTarget(rt);r.clear();r.render(sc,vc);r.setRenderTarget(crt);if(pv)PHV.g.visible=true;if(m.userData.post)m.userData.post();m.visible=true;busy=false;};
   return m;}
 // my whole body, only drawn into the mirror (the first-person body has no head)
@@ -7092,7 +7092,8 @@ function updateHome(dt){if(!HOME.built)return;if(W.home)mirrorTwin(dt);const on=
   const tvf=HOME.tvOn?(HOME.lightOn?.12:.35)+Math.sin(W.t*7)*.05:0;HOME.tvL.intensity=tvf;HOME.tvScr.material.emissive.set(HOME.tvOn?(Math.sin(W.t*1.3)>0?0x1e2c44:0x3a2c1e):0x000000);HOME.tvScr.material.color.set(0x0a0a0a);
   HOME.fridgeD.rotation.y+=((HOME.fridgeOpen?1.3:0)-HOME.fridgeD.rotation.y)*Math.min(1,dt*8);
   if(HOME.bathDoor)HOME.bathDoor.rotation.y+=((HOME.bathOpen?1.45:0)-HOME.bathDoor.rotation.y)*Math.min(1,dt*7);
-  if(HKIT.on){hkHands();hkUpdate(18+W.t/W.dur*3);HOME.fridgeL.intensity=HOME.fridgeD.rotation.y>.15?.7:0;const wd=skyAt(18+W.t/W.dur*3).day;HOME.winL.intensity=wd*.9;return;}
+  if(HKIT.on){hkHands();hkUpdate(18+W.t/W.dur*3);HOME.fridgeL.intensity=HOME.fridgeD.rotation.y>.15?.7:0;const wd=skyAt(18+W.t/W.dur*3).day;HOME.winL.intensity=wd*1.3;HOME.light.intensity*=1.7;HOME.hallL.intensity*=1.8; // the people have to stand in the same light as the baked room
+    if(!HKIT.amb)HKIT.amb=HOME.scene.children.concat(HOME.hg.children).filter(o=>o.isHemisphereLight||o.isAmbientLight).map(o=>[o,o.intensity]);HKIT.amb.forEach(([o,i])=>{o.intensity=i*(on?1.75:.45+1.1*wd+(HOME.tvOn?.25:0));});return;}
   const fo=HOME.fridgeD.rotation.y>.15;HOME.fridgeL.intensity=fo?.7:0;HOME.fridgeLM.color.set(fo?0xf4f8ff:0x777777);
   const hr=18+W.t/W.dur*3;HOME.clkH.rotation.x=-(hr%12)/12*Math.PI*2;HOME.clkM.rotation.x=-(hr%1)*Math.PI*2;
   if(HOME.beam){const sk=skyAt(hr),d=Math.max(0,Math.min(1,(sk.day-.3)/.6));HOME.beam.material.opacity=.62*d;HOME.beam.material.color.set(sk.day>.9?0xfff2dc:0xffb878);HOME.beam.visible=d>.01;}
