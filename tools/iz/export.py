@@ -1,0 +1,33 @@
+import bpy,numpy as np,json,struct,gzip,time
+from mathutils.bvhtree import BVHTree
+from mathutils import Vector
+t0=time.time();O='/home/user/-/public/onope/iz/';import os;os.makedirs(O,exist_ok=True)
+Z=np.load('m.npz');k=np.load('keep.npz')['k'];lm=np.load('lm.npy');T=Z['T'][k].astype('f8');N=Z['N'][k];U=Z['U'][k];t=Z['t'][k];q=Z['q'][k];x=Z['x'][k];g=Z['g'][k]
+# sheets closer than 1.6 mm to what is under them flicker on a phone: lift them
+nt=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);ar=np.linalg.norm(nt,axis=1);nt/=np.maximum(ar,1e-12)[:,None];st=np.nonzero(g<3)[0];bv=BVHTree.FromPolygons(T[st].reshape(-1,3).tolist(),np.arange(len(st)*3).reshape(-1,3).tolist());lift=np.zeros(len(T))
+for ii,i in enumerate(st):
+    if ar[i]<4e-6:continue
+    for w in((1/3,1/3,1/3),(.7,.15,.15),(.15,.7,.15),(.15,.15,.7)):
+        p=w[0]*T[i,0]+w[1]*T[i,1]+w[2]*T[i,2];h=bv.ray_cast(Vector(p+nt[i]*2e-6),Vector(nt[i]),.0015)
+        if h[0] is None or h[2]==ii:continue
+        j=st[h[2]]
+        if nt[j]@nt[i]>.97 and ar[j]>4e-6:lift[j]=max(lift[j],.0018-h[3])
+T=(T+nt[:,None]*lift[:,None,None]);print('lifted',(lift>0).sum(),round(time.time()-t0,1))
+c=T.mean(1);gn=['D','K','R','TD','SD','L0','L1','L2','L3','FAN']
+ch=np.where(g==0,np.where(c[:,0]<-2.4,0,np.where(c[:,0]<2.0,1,2)),np.where(g==1,np.where(c[:,0]<.75,3,4),np.where(g==2,np.where(c[:,2]>-7.2,5,6),g+4)))
+CN=['D0','D1','D2','K0','K1','R0','R1']+gn[3:]
+mat=np.where(q[:,4]>0,99,np.where(q[:,3]>0,20+q[:,2]*2+(x==10),x)).astype(int)   # 20 lamp-flat 21 lamp-print 22 always-flat 23 always-print
+blob=bytearray();out=[];nv=0
+def put(a):
+    while len(blob)%4:blob.append(0)
+    o=len(blob);blob.extend(a.tobytes());return[o,a.size]
+for ci in range(len(CN)):
+    for m in np.unique(mat[ch==ci]):
+        s=np.nonzero((ch==ci)&(mat==m))[0];P=T[s].reshape(-1,3);n=N[s].reshape(-1,3);r=np.repeat(q[s,0],3);me=np.repeat(q[s,1] if m<20 or m==99 else q[s,3]/10,3);ti=np.repeat(t[s],3,0)
+        qp=np.round(np.clip(P/15,-1,1)*32767).astype('<i2');qn=np.round(np.clip(np.c_[n,r],-1,1)*127).astype('i1');ql=np.round(np.clip(lm[s].reshape(-1,2),0,1)*65535).astype('<u2');qt=np.round(np.clip(np.c_[(np.clip(ti,0,8)/8)**(1/2.2),me],0,1)*255).astype('u1');u=U[s]
+        u=(u-np.floor(u.reshape(len(u),-1,2).min(1))[:,None] if m!=10 and m not in(21,23) else u).reshape(-1,2).astype('<f4')
+        C=np.concatenate([a.view('u1').reshape(len(P),-1) for a in(qp,qn,ql,qt,np.round(u*4000).astype('<i4'))],1);C=np.ascontiguousarray(C);_,ix,inv=np.unique(C.view([('',C.dtype)]*C.shape[1]).ravel(),return_index=True,return_inverse=True);inv=inv.ravel();_,fi=np.unique(inv,return_index=True);rk=np.argsort(np.argsort(fi));idx=rk[inv];src=np.sort(fi)
+        lo,hi=P.min(0),P.max(0);e=dict(c=CN[ci],m=int(m),n=len(src),tri=len(s),s=[round(float(v),3) for v in(*((lo+hi)/2),np.linalg.norm(P-(lo+hi)/2,axis=1).max())])
+        e['p']=put(np.c_[qp[src],np.zeros(len(src),'<i2')]);e['q']=put(qn[src]);e['l']=put(ql[src]);e['t']=put(qt[src]);e['u']=put(u[src]);e['i']=put(idx.astype('<u4' if len(src)>65535 else '<u2'));e['w']=len(src)>65535;out.append(e);nv+=len(src)
+h=json.dumps(out,separators=(',',':')).encode();h+=b' '*(-len(h)%4);d=struct.pack('<I',len(h))+h+blob;gzip.GzipFile(O+'shop.bin.gz','wb',9,mtime=0).write(d)
+print('draws',len(out),'verts',nv,'bytes',len(d)//1024,'gz',os.path.getsize(O+'shop.bin.gz')//1024,round(time.time()-t0,1))

@@ -1,0 +1,224 @@
+diff --git a/public/onope/index.html b/public/onope/index.html
+index c4b5201..fadd61b 100644
+--- a/public/onope/index.html
++++ b/public/onope/index.html
+@@ -705,7 +705,7 @@ const dl=new THREE.DirectionalLight(0xfff4e6,0.32);dl.position.set(2.5,9,-1.5);d
+ {const IZK_ENV=(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#fff2dc');gr.addColorStop(.25,'#6a5440');gr.addColorStop(.6,'#3a2a1e');gr.addColorStop(1,'#1a120c');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='rgba(255,250,235,.9)';for(let i=0;i<6;i++)g.fillRect(i*44+8,6,22,6);g.fillStyle='rgba(255,90,40,.5)';for(let i=0;i<5;i++){g.beginPath();g.arc(20+i*52,44,6,0,7);g.fill();}};const env=makeEnv(IZK_ENV);if(env)scene.environment=env;
+   // phones drop the GPU context when the app goes to the background for a while: three re-uploads meshes and images by itself,
+   // but a render-target texture comes back empty (black reflections), so the env map is made again
+-  canvas.addEventListener('webglcontextrestored',()=>{HKIT.key='';setTimeout(()=>{const e=makeEnv(IZK_ENV);if(e){if(scene.environment&&scene.environment.dispose)scene.environment.dispose();scene.environment=e;}},0);},false);}
++  canvas.addEventListener('webglcontextrestored',()=>{HKIT.key='';IZK.key='';setTimeout(()=>{const e=makeEnv(IZK_ENV);if(e){if(scene.environment&&scene.environment.dispose)scene.environment.dispose();scene.environment=e;}},0);},false);}
+ [[0,-1.0],[0,1.4]].forEach(([x,z])=>{const l=new THREE.PointLight(0xeef6ff,0.55,8,1.5);l.position.set(x,2.75,z);scene.add(l);});
+ const fryGlow=new THREE.PointLight(0xffb060,0.0,2.5);fryGlow.position.set(3.1,1.4,-0.65);scene.add(fryGlow);
+ 
+@@ -993,7 +993,7 @@ function propHas(key,v){return !!(PROPS[key]&&PROPS[key][v]);}
+ // place a model: s is a scalar or [sx,sy,sz]; big=true keeps it out of the close-up-only detail chunks of the frozen town;
+ // mat (optional) replaces the model's material: a material, or a function of the converted one (vehicle paint, lamps the game lights up)
+ function propPut(parent,key,v,x,y,z,ry=0,s=1,big=false,mat=null){const V=PROPS[key]&&PROPS[key][v];if(!V||!parent)return null;const G=new THREE.Group();G.position.set(x,y,z);G.rotation.y=ry;
+-  if(Array.isArray(s))G.scale.set(s[0],s[1],s[2]);else G.scale.setScalar(s);
++  if(Array.isArray(s))G.scale.set(s[0],s[1],s[2]);else G.scale.setScalar(s);if(parent===scene)G.userData.propG=1;
+   V.parts.forEach(p=>{const pm=propMat(p.src,p.vc);if(VEHK.has(key))pm.userData.noGrime=true;const m=new THREE.Mesh(p.g,!mat?pm:typeof mat==='function'?mat(pm):mat);if(big)m.userData.big=true;G.add(m);});parent.add(G);return G;}
+ // many placements merged into one mesh per material (rooms that are not frozen like the town): items [[key,variant,x,y,z,ry,s],...]
+ const _pm=new THREE.Matrix4(),_pq=new THREE.Quaternion(),_pe=new THREE.Euler(),_pv=new THREE.Vector3(),_ps=new THREE.Vector3();
+@@ -1002,7 +1002,7 @@ function propMerge(parent,items){const by=new Map();
+     V.parts.forEach(p=>{let g=p.g.index?p.g.toNonIndexed():p.g.clone();g.applyMatrix4(_pm);const m=propMat(p.src,p.vc);if(!by.has(m))by.set(m,[]);by.get(m).push(g);});});
+   const out=[];by.forEach((gs,m)=>{const names=['position','normal','uv','color'].filter(n=>gs.every(g=>g.attributes[n]));const G=new THREE.BufferGeometry();
+     names.forEach(n=>{const s=gs[0].attributes[n].itemSize,tot=gs.reduce((a,g)=>a+g.attributes[n].count,0),A=new Float32Array(tot*s);let o=0;gs.forEach(g=>{A.set(g.attributes[n].array,o);o+=g.attributes[n].array.length;});G.setAttribute(n,new THREE.BufferAttribute(A,s));});
+-    G.computeBoundingSphere();const mesh=new THREE.Mesh(G,m);parent.add(mesh);out.push(mesh);});return out;}
++    G.computeBoundingSphere();const mesh=new THREE.Mesh(G,m);if(parent===scene)mesh.userData.propG=1;parent.add(mesh);out.push(mesh);});return out;}
+ 
+ /* ================= room ================= */
+ // floor: red quarry tiles, worn
+@@ -1179,7 +1179,7 @@ plane(0.5,0.7,new THREE.MeshLambertMaterial({map:ctex(160,224,(g,w,h)=>{const gr
+ const doors=[];
+ const AREAS=[[-2.55,2.55,-2.3,2.0],[-2.55,3.4,-2.3,-1.5],[2.9,3.35,-4.8,-2.0],[-6.6,6.6,-10.0,-4.65],[7.3,8.5,-6.7,-5.15],[7.3,10.0,-10.1,-7.7]];
+ const ZASHIKI=[-6.95,-2.4,-10.35,-6.6],OBST_Z=[-7,-2.15,-10.5,-6.25];
+-const OBST=[[-7,-6.2,-6.6,-5.4],[-0.6,4.4,-7.88,-7.62],[8.25,9.0,-6.8,-6.05],[8.3,9.0,-5.45,-4.9],[8.15,9.65,-9.55,-8.25],[7.0,8.0,-10.5,-9.55],...TTABLES.map(([x,z])=>[x-.95,x+.95,z-1.02,z+1.02])];
++const OBST=[[-7,-6.2,-6.6,-5.4],[-0.6,4.4,-7.88,-7.62],[8.25,9.0,-6.8,-6.05],[8.3,9.0,-5.45,-4.9],[8.15,9.65,-9.55,-8.25],[7.0,8.0,-10.5,-9.55],[-.86,.86,-.67,.37],...TTABLES.map(([x,z])=>[x-.95,x+.95,z-1.02,z+1.02])];
+ function walkable(x,z){
+   for(const d of doors){if(x>6.5&&x<7.5&&z>d.z-.36&&z<d.z+.36)return d.ang>1.2;}
+   if(OBST.some(o=>x>o[0]&&x<o[1]&&z>o[2]&&z<o[3]))return false;
+@@ -1429,7 +1429,7 @@ hitBox(0.55,0.7,0.6,-3.28,1.25,0.6,S.rack);
+ const VATX={karaage:-2.45,katsu:-1.75,ebi:-1.05};
+ ITEM_KEYS.forEach(k=>{
+   const x=VATX[k];box(0.6,0.06,0.46,steelInner,x,0.97,2.6);box(0.56,0.01,0.42,steel,x,0.995,2.6);
+-  for(let i=0;i<4;i++){const f=makeFood(k,0,false);f.position.set(x-0.16+(i%2)*0.3,1.0,2.5+Math.floor(i/2)*0.2);f.rotation.y=i*.8;f.scale.setScalar(0.85);scene.add(f);}
++  for(let i=0;i<4;i++){const f=makeFood(k,0,false);f.position.set(x-0.16+(i%2)*0.3,1.0,2.5+Math.floor(i/2)*0.2);f.rotation.y=i*.8;f.scale.setScalar(0.85);f.userData.kp=1;scene.add(f);}
+   S['raw_'+k]={
+     prompt(){if(!hand)return`<b>${ITEMS[k].name}</b>を取る`;if(hand.type==='raw')return hand.item===k?'もう持ってる':`<b>${ITEMS[k].name}</b>に持ち替える`;return'皿を持ってる';},
+     press(){if(!hand||hand.type==='raw'){meddle('fry');setHand({type:'raw',item:k});sfx.clink(.4);}else toast('先に皿を置く');}
+@@ -1442,7 +1442,7 @@ const GX={cabbage:-0.15,lemon:0.28,mayo:0.71,karashi:1.12,tartar:1.48};
+ const bottles={};
+ box(1.9,0.02,0.32,steelInner,0.66,0.95,2.62);
+ TOPS.forEach(t=>{
+-  const x=GX[t.id],z=2.62;const g=new THREE.Group();g.position.set(x,0.96,z);scene.add(g);
++  const x=GX[t.id],z=2.62;const g=new THREE.Group();g.position.set(x,0.96,z);g.userData.kp=1;scene.add(g);
+   if(t.id==='cabbage'){cyl(.15,.1,.09,steel,0,.045,0,18,g);const rr=seedRand(5);for(let i=0;i<80;i++){const sh=new THREE.Mesh(GEO.shred,cabbageMat);sh.position.set((rr()-.5)*.2,.08+rr()*.035,(rr()-.5)*.2);sh.rotation.set(rr(),rr()*3,rr());g.add(sh);}}
+   else if(t.id==='lemon'){box(.22,.015,.16,lam(0xd8c08a),0,.008,0,g);for(let i=0;i<6;i++){const w=new THREE.Mesh(GEO.wedge,TOPMAT.lemon);w.position.set(-.07+(i%3)*.07,.03,-.03+(i/3|0)*.06);w.rotation.set(Math.PI/2,0,i);g.add(w);}}
+   else if(t.id==='mayo'){cyl(.04,.045,.19,phong(0xf6eccb,30),0,.095,0,14,g);cyl(.028,.04,.035,lam(0xd8382a),0,.205,0,12,g);cyl(.005,.01,.035,lam(0xd8382a),0,.24,0,8,g);}
+@@ -1496,9 +1496,9 @@ const oilTex=ctex(128,128,(g,w,h)=>{g.fillStyle='#c98b24';g.fillRect(0,0,w,h);fo
+ const oilMat=new THREE.MeshPhongMaterial({color:0xb08458,map:oilTex,shininess:220,specular:0xffffff,transparent:true,opacity:.62,depthWrite:false});
+ const oilVol=new THREE.MeshBasicMaterial({color:0x8a560e,transparent:true,opacity:.5,depthWrite:false});
+ const fryers=[-0.95,-0.35].map(z=>{
+-  {const v=new THREE.Mesh(new THREE.BoxGeometry(.52,.3,.48),oilVol);v.position.set(3.28,.8,z);v.renderOrder=1;scene.add(v);}
+-  const oil=new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.48),oilMat);oil.rotation.x=-Math.PI/2;oil.position.set(3.28,OIL_Y,z);oil.renderOrder=2;scene.add(oil);
+-  const basket=new THREE.Group();basket.position.set(3.28,0.83,z);scene.add(basket);
++  {const v=new THREE.Mesh(new THREE.BoxGeometry(.52,.3,.48),oilVol);v.position.set(3.28,.8,z);v.renderOrder=1;v.userData.kp=1;scene.add(v);}
++  const oil=new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.48),oilMat);oil.rotation.x=-Math.PI/2;oil.position.set(3.28,OIL_Y,z);oil.renderOrder=2;oil.userData.kp=1;scene.add(oil);
++  const basket=new THREE.Group();basket.position.set(3.28,0.83,z);basket.userData.kp=1;scene.add(basket);
+   {const st=phong(0xc8ced2,120,0xffffff),mesh=(w,h,mat)=>new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);
+     const fl=mesh(.42,.38,wireMeshMat(4.2,3.8));fl.rotation.x=-Math.PI/2;fl.position.y=.005;basket.add(fl);
+     [[0,.07,.19,0],[0,.07,-.19,0],[.21,.07,0,Math.PI/2],[-.21,.07,0,Math.PI/2]].forEach(([x,y,z,r],i)=>{const m=mesh(i<2?.42:.38,.14,wireMeshMat(i<2?4.2:3.8,1.4));m.position.set(x,y,z);m.rotation.y=r;basket.add(m);});
+@@ -3249,11 +3249,12 @@ box(.02,.03,.5,lam(0x222222),3.68,1.35,.45);[0,1,2].forEach(i=>{const kn=box(.00
+ plane(.8,.42,new THREE.MeshLambertMaterial({map:ctex(320,168,(g,w,h)=>{g.fillStyle='#fffdf4';g.fillRect(0,0,w,h);g.strokeStyle='#888';g.lineWidth=3;g.strokeRect(2,2,w-4,h-4);g.fillStyle='#c22';g.font='bold 22px "Noto Sans JP",sans-serif';g.textAlign='center';g.fillText('盛り付け',w/2,28);g.textAlign='left';g.fillStyle='#222';g.font='bold 18px "Noto Sans JP",sans-serif';
+   ['唐揚げ　キャベツ・レモン・マヨ','とんかつ　キャベツ・からし','海老フライ　キャベツ・タルタル・レモン','※ソース・七味・塩は卓上'].forEach((t,i)=>g.fillText(t,16,62+i*28));})}),.66,1.45,2.975,0,Math.PI);
+ function updateDecor(dt){
+-  if(R()<dt*5)addSmoke(-3.38+(R()-.5)*.25,1.15,-3.1,0x8a8580,.28,.8);
++  if(R()<dt*5)addSmoke(-2.22+(R()-.5)*.25,1.15,-3.1,0x8a8580,.28,.8);
+   coalMat.emissiveIntensity=W.gasOff?.15:.5+Math.sin(W.t*7)*.08+R()*.05;grillLight.intensity=W.lightsOff?.15:(W.gasOff?.1:.45+R()*.1);
+   fanBlades.rotation.z-=dt*(W.lightsOff?0:9);
+ }
+ 
++const IZOLD=new Set(scene.children);
+ /* ================= izakaya "aruaru": greeting, calls, checkout, water, lost items ================= */
+ LIQ.water={name:'水',abv:0,col:0xf4f8fa,w:.3};
+ const LEC_N=['店員さぁん、ワンオペなん? えらいなぁ〜','ええか兄ちゃん、仕事ってのはなぁ…','俺が若い頃はなぁ…','店員さん、彼女おるん?','ここの唐揚げはなぁ、日本一やぞぉ'];
+@@ -3801,9 +3802,9 @@ Object.keys(sfx).forEach(k=>{const f=sfx[k];if(typeof f==='function')sfx[k]=func
+ /* ================= input ================= */
+ const input={jx:0,jy:0,act:false,tap:false,atkQ:0,shQ:0,acQ:0,lookQ:0}; // lookQ: a pending outfit/hair code, sent on the first tick with no other action
+ let yaw=0,pitch=-0.08;const view={yaw:0,pitch:-.08};
+-let player={x:0,z:0.2};
++let player={x:0,z:1.0};
+ const PL0={i:0,pos:player,P,hand:null,handV:0,yaw:0,pitch:-.08,shoutCD:0,act:0,actT:0,pid:0,moved:false};
+-function mkPl(i){return{i,pos:{x:0,z:.2},P:{hp:100,atk:null,atkT:0,cd:0,lastHurt:-99,hitDone:false},hand:null,handV:0,yaw:0,pitch:-.08,shoutCD:0,act:0,actT:0,pid:0,moved:false};}
++function mkPl(i){return{i,pos:{x:0,z:1.0},P:{hp:100,atk:null,atkT:0,cd:0,lastHurt:-99,hitDone:false},hand:null,handV:0,yaw:0,pitch:-.08,shoutCD:0,act:0,actT:0,pid:0,moved:false};}
+ let players=[PL0],me=0,cur=0;
+ // each player has their own whereabouts, car, bike and apartment; swapped in and out like the hand
+ const LKEYS=['home','outside','transit','clockedOut','clockedIn','dressed','bikeUsed','toldDoor','homeEnd','taskSnap','clockTxt','outMins','slept','napUntil','ride','bride','rideOn','homeRoom','homeRide','clockInT','wage','store','ball','dayChoice','makaSeat','job','sekkyoNow','sekkyo','payCut','violN','splashN','condM','guest','gSeat','gOrd','gBill','gWait','arrest','gameN','gameWarnT','gMedT','awayT','awayN','awayMsgs','tg'];
+@@ -6795,12 +6796,13 @@ function walkHome(x,z){x-=HX;const inBath=x>.32&&x<1.68&&z>.86&&z<2.08,inDoor=HO
+ /* ---- the flat, photo-real: geometry, colour and light come from home/ (rendered offline with ray-traced light, see home/CREDITS.md).
+    Four kinds of light are stored apart (lamps, sky, sun, TV) and mixed here by the hour and the switches; reflections use pictures taken
+    inside the flat. Looks only: walls, hitboxes and everything the game decides with stay in buildHome. */
++const IZK={state:'load',on:false};
+ const HKIT={data:null,on:false,state:'load'},HKV='?v=2'; // HKV: raise it with every change in home/ (phones keep the files for a day, and old pictures on new geometry are garbage)
+ const hkBin=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r;});
+-function hkTex(name,rep){const ext=renderer.extensions.get('WEBGL_compressed_texture_astc'),fin=t=>{if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.anisotropy=rep?4:1;t.needsUpdate=true;return t;};
+-  const webp=()=>new Promise((ok,no)=>new THREE.TextureLoader().load('home/'+name+'.webp'+HKV,t=>ok(fin(t)),undefined,no));
++function hkTex(name,rep,dir='home/',ver=HKV){const ext=renderer.extensions.get('WEBGL_compressed_texture_astc'),fin=t=>{if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.anisotropy=rep?4:1;t.needsUpdate=true;return t;};
++  const webp=()=>new Promise((ok,no)=>new THREE.TextureLoader().load(dir+name+'.webp'+ver,t=>ok(fin(t)),undefined,no));
+   if(!ext||typeof DecompressionStream==='undefined'||window.__NOASTC)return webp();
+-  return hkBin('home/'+name+'.bin.gz'+HKV).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(b=>{const d=new DataView(b),bx=d.getUint32(0,true),n=d.getUint32(8,true),mm=[];let o=12;
++  return hkBin(dir+name+'.bin.gz'+ver).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(b=>{const d=new DataView(b),bx=d.getUint32(0,true),n=d.getUint32(8,true),mm=[];let o=12;
+     for(let i=0;i<n;i++){const w=d.getUint32(o,true),h=d.getUint32(o+4,true),l=d.getUint32(o+8,true);o+=12;mm.push({data:new Uint8Array(b,o,l),width:w,height:h});o+=l;}
+     const t=new THREE.CompressedTexture(mm,mm[0].width,mm[0].height,bx===8?THREE.RGBA_ASTC_8x8_Format:THREE.RGBA_ASTC_6x6_Format,THREE.UnsignedByteType);t.minFilter=THREE.LinearMipmapLinearFilter;return fin(t);}).catch(()=>webp());}
+ (function hkLoad(){if(window.__NOPROPS||window.__NOHOMEKIT){HKIT.state='off';return;}
+@@ -6909,6 +6911,92 @@ function hkUpdate(hr){const U=HKIT.U,sk=skyAt(hr),d=sk.day,on=HOME.lightOn?1:0,C
+     const w=hr<16.4?[1,0,0]:hr<17.8?[1-(hr-16.4)/1.4,(hr-16.4)/1.4,0]:hr<18.9?[0,1-(hr-17.8)/1.1,(hr-17.8)/1.1]:[0,0,1];HKIT.out.uniforms.m.value.set(...w);
+     const p=renderer.getRenderTarget(),sm=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(HKIT.rt);renderer.render(...HKIT.env);renderer.setRenderTarget(p);renderer.shadowMap.autoUpdate=sm;}
+   HKIT.FI.visible=HOME.fridgeD.rotation.y>.01;HKIT.FD.rotation.y=HOME.fridgeD.rotation.y;HKIT.BD.rotation.y=HOME.bathDoor.rotation.y;}
++/* ---- the izakaya, photo-real: shape, colour and light come from iz/ (modelled for this game, light ray-traced offline, see iz/CREDITS.md).
++   Two kinds of light are stored apart: what goes with the shop switch, and what is always on (fridge, exit signs, toilet, staff room).
++   Looks only: hitboxes, seats and everything the game decides with stay in the code above. */
++const IZTX=['flat','wood','hino','plas','ston','qtil','wtil','stel','tata','clot'],IZV='?v=1'; // raise it with every change in iz/
++(function izLoad(){if(window.__NOPROPS||window.__NOIZKIT||typeof DecompressionStream==='undefined'){IZK.state='off';return;}
++  const T={},one=(k,n,rep)=>hkTex(n,rep,'iz/',IZV).then(t=>{T[k]=t;}),pic=k=>new Promise((ok,no)=>new THREE.TextureLoader().load('iz/'+k+'.webp'+IZV,t=>{t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;T[k]=t;ok();},undefined,no));
++  const jobs=[hkBin('iz/shop.bin.gz'+IZV).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(b=>{IZK.bin=b;}),one('prt','prt'),pic('env_lamp'),pic('env_base')];
++  ['A','B'].forEach(m=>['lamp','base'].forEach(l=>jobs.push(one(m+l,m+'_'+l))));IZTX.forEach(k=>jobs.push(one(k+'d','t_'+k+'_d',1),one(k+'n','t_'+k+'_n',1)));
++  Promise.all(jobs).then(()=>{IZK.T=T;IZK.state='ready';if(IZK.props)izBuild();},e=>{IZK.state='fail';console.warn('shop kit',e);if(IZK.old)IZK.old();});})();
++const IZ_COMMON=HK_COMMON.slice(0,HK_COMMON.indexOf('vec3 er(')).replace('uniform vec4 uW;uniform vec3 uSky,uSun,uTv;','uniform vec2 uW;')+`
++vec3 er(vec2 u,vec4 r){vec2 h=vec2(.5)/(r.zw*vec2(1024.,768.));vec3 c=texture2D(tE,r.xy+clamp(u,h,1.-h)*r.zw).rgb;return c*c*8.;}
++vec3 envAt(vec3 P,vec3 R,float r){R+=vec3(1e-5);vec3 a,b,o;float k;
++  if(P.x>7.02){if(P.z>-7.2){a=vec3(7.06,0.,-7.);b=vec3(8.8,2.4,-4.9);o=vec3(7.8,1.4,-5.8);k=2.;}else{a=vec3(7.06,0.,-10.35);b=vec3(10.6,2.42,-7.4);o=vec3(8.6,1.35,-8.6);k=3.;}}
++  else if(P.z>-3.42){a=vec3(-3.7,0.,-3.45);b=vec3(3.7,2.62,3.);o=vec3(.2,1.45,1.15);k=1.;}else{a=vec3(-7.,0.,-10.4);b=vec3(7.,2.72,-3.45);o=vec3(-.5,1.45,-5.55);k=0.;}
++  vec3 t=max((b-P)/R,(a-P)/R);vec3 h=P+R*max(min(min(t.x,t.y),t.z),0.)-o;vec2 u=eq(normalize(mix(h,R,r*.5)));
++  vec4 q0=vec4(mod(k,2.)*.5,floor(k*.5)/3.,.5,1./3.),q1=vec4(k*.25,2./3.,.25,1./6.),q2=vec4(k*.125,5./6.,.125,1./12.);
++  return r<.38?mix(er(u,q0),er(u,q1),smoothstep(.02,.38,r)):mix(er(u,q1),er(u,q2),smoothstep(.38,.75,r));}
++`;
++const IZ_VS=`attribute vec4 nq,tc;attribute vec2 lm,uv0;varying vec2 vL,vU;varying vec3 vN,vP;varying vec4 vT;varying float vR;
++void main(){vL=lm;vU=uv0;vR=nq.w;vT=vec4(pow(tc.rgb,vec3(2.2))*8.,tc.a);vec4 w=modelMatrix*vec4(position.xyz,1.);vP=w.xyz;vN=mat3(modelMatrix)*nq.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position.xyz,1.);}`;
++const IZ_FS=IZ_COMMON+`uniform sampler2D tA,tL,tB;varying vec2 vL,vU;varying vec3 vN,vP;varying vec4 vT;varying float vR;
++#ifdef NRM
++uniform sampler2D tN;
++#endif
++vec3 sq(vec3 c){return pow(c,vec3(2.2));}
++void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);
++#ifdef GLASSY
++  float g=1.-abs(dot(N,V)),f=.05+.95*pow(g,4.);vec3 c=envAt(vP,reflect(-V,N),.06)*f+vec3(.62,.66,.65)*(uW.x*.05+.004)*(.25+g);float a=clamp(.10+g*.42,0.,.8);gl_FragColor=vec4(agx(c)*1.0,a*.55);
++#else
++  vec3 al=sq(texture2D(tA,vU).rgb)*vT.rgb;
++#ifdef GLOW
++  float e=vT.a*10.*mix(uW.x,1.,GLOW);vec3 l=sq(texture2D(tL,vL).rgb)*2.*uW.x+sq(texture2D(tB,vL).rgb)*2.;gl_FragColor=vec4(agx(al*(e*uW.y+max(l,vec3(.02)))),1.);
++#else
++  vec3 l=sq(texture2D(tL,vL).rgb)*2.*uW.x+sq(texture2D(tB,vL).rgb)*2.;l+=vec3(.0012,.0014,.0018);float ro=vR,mt=vT.a;
++#ifdef NRM
++  {vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 ux=dFdx(vU),uy=dFdy(vU);vec3 T=normalize(dx*uy.y-dy*ux.y+1e-9),B=normalize(dy*ux.x-dx*uy.x+1e-9);float hd=sign(ux.x*uy.y-ux.y*uy.x);vec2 n=(texture2D(tN,vU).xy*2.-1.)*.75;vec3 g=(T*n.x+B*n.y)*hd;
++    vec3 ld=normalize(vec3(clamp(vP.x,-5.6,5.6)*.7,2.6,vP.z>-3.45?-.2:-6.)-vP);l*=clamp(1.+dot(g,ld)*1.15,.4,1.7);N=normalize(N+g*.7);}
++#endif
++  float nv=clamp(dot(N,V),0.,1.),lu=dot(l,vec3(.3,.5,.2)),oc=clamp(lu/uRef,0.,1.);vec3 f0=mix(vec3(.04),al,mt),F=f0+(max(vec3(1.-ro),f0)-f0)*pow(1.-nv,5.);
++  gl_FragColor=vec4(agx(al*l*(1.-mt)+envAt(vP,reflect(-V,N),ro)*F*mix(oc,1.,.3)),1.);
++#endif
++#endif
++}`;
++function izBuild(){if(IZK.on||IZK.state!=='ready')return;vis(()=>{const T=IZK.T,b=IZK.bin,hl=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl))),o0=4+hl;
++  occluders(scene); // what blocks the aim is decided by the old walls, on every phone alike
++  const U=IZK.U={uW:{value:new THREE.Vector2(1,1)},uExp:{value:1},uRef:{value:.05},tE:{value:null}};
++  {const rt=new THREE.WebGLRenderTarget(1024,768,{depthBuffer:false,stencilBuffer:false});rt.texture.generateMipmaps=false;IZK.rt=rt;U.tE.value=rt.texture;const sc=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
++    const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{a:{value:T.env_lamp},b:{value:T.env_base},uW:U.uW},depthTest:false,depthWrite:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'precision highp float;varying vec2 u;uniform sampler2D a,b;uniform vec2 uW;void main(){vec3 l=texture2D(a,u).rgb,x=texture2D(b,u).rgb;gl_FragColor=vec4(sqrt(l*l*uW.x+x*x),1.);}'}));q.frustumCulled=false;sc.add(q);IZK.env=[sc,cam];}
++  // out with the old room (people, food, lights, hitboxes and whatever the game moves stay)
++  {const kp=new Set([returnsMesh,rackMesh,gasLamp,swKnob,norenMesh,stream,tvBody,tvScreen,...trays.map(t=>t.g||t)]);seats.forEach(q=>kp.add(q.slip));const del=[];
++    const strip=o=>{const L=[];o.traverse(x=>{if((x.isMesh||x.isPoints||x.isLine||x.isSprite)&&!x.userData.st)L.push(x);});L.forEach(x=>{[...x.children].forEach(c=>{if(c.userData.st||c.isLight)x.parent.attach(c);});if(x.parent)x.parent.remove(x);});};
++    const gone=o=>{if(o.isLight||o.userData.st||o.userData.kp||kp.has(o)||regulars.some(p=>p.g===o)||customers.some(p=>p.g===o)||doors.some(d=>d.pv===o)||lockerDoors.some(d=>d.pv===o))return;if(o.isMesh&&o.material.colorWrite===false)return;del.push(o);};
++    [...scene.children].forEach(o=>{if(IZOLD.has(o)||o.userData.propG)gone(o);});del.forEach(o=>scene.remove(o));IZK.gone=del;
++    // the coals stay, on the new grill; the wall television stays a screen on the new set
++    {const c=new THREE.Mesh(new THREE.BoxGeometry(.38,.02,.2),coalMat);c.position.set(-2.22,1.09,-3.1);scene.add(c);}
++    {const m=new THREE.Mesh(new THREE.PlaneGeometry(.88,.5),new THREE.MeshBasicMaterial({map:tvTex}));m.position.set(6.875,2.3,-7.42);m.rotation.y=-Math.PI/2;scene.add(m);IZK.tv=m;}
++    [hHand,mHand].forEach(q=>{q.position.set(.62,2.28,h===hHand?2.960:2.957);scene.add(q);});
++    // the leaves of the doors keep an invisible panel for the hand to press
++    const inv=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});
++    doors.forEach(d=>{d.pv.children.slice().forEach(c=>{if(c.userData.st)c.material=inv;else if(!(TDOOR.ind&&c.material===TDOOR.ind.m))d.pv.remove(c);});});if(TDOOR.ind)TDOOR.pv.children.forEach(c=>{if(c.material===TDOOR.ind.m)c.position.x=-.0492;});
++    lockerDoors.forEach(d=>d.pv.children.slice().forEach(c=>{if(c.userData.st)c.material=inv;else d.pv.remove(c);}));
++    tvBody.position.y=.96;tvBody.position.z=-7.62;tvScreen.position.set(7.5,.96,-7.665);tvScreen.rotation.y=Math.PI;
++    stream.position.y=1.215;}
++  const G=new THREE.Group(),MC=new Map(),MV={TD:doors[0].pv,SD:doors[1].pv};lockerDoors.forEach((d,i)=>MV['L'+i]=d.pv);{const f=IZK.fan=new THREE.Group();f.position.set(1.35,2.28,2.93);G.add(f);MV.FAN=f;}
++  const NM=IZTX;
++  const mk=(m,A)=>{const k=m+(A?'A':'B');if(MC.has(k))return MC.get(k);const pr=m===10||m===21||m===23,tx=pr?null:NM[m<20?m:0],D={},u=Object.assign({tA:{value:pr?T.prt:T[(tx||'flat')+'d']},tL:{value:T[(A?'A':'B')+'lamp']},tB:{value:T[(A?'A':'B')+'base']}},U),o={};
++    if(m===99){D.GLASSY=1;o.transparent=true;o.depthWrite=false;}else if(m>=20)D.GLOW=m>=22?'1.':'0.';else if(!pr){D.NRM=1;u.tN={value:T[tx+'n']};}
++    const M=new THREE.ShaderMaterial(Object.assign({uniforms:u,defines:D,vertexShader:IZ_VS,fragmentShader:IZ_FS,extensions:{derivatives:true}},o));MC.set(k,M);return M;};
++  H.forEach(e=>{const g=new THREE.BufferGeometry(),A=(k,C,n,nm)=>new THREE.BufferAttribute(new C(b,o0+e[k][0],e[k][1]),n,nm);g.setAttribute('position',A('p',Int16Array,4,true));g.setAttribute('nq',A('q',Int8Array,4,true));g.setAttribute('lm',A('l',Uint16Array,2,true));g.setAttribute('tc',A('t',Uint8Array,4,true));g.setAttribute('uv0',A('u',Float32Array,2,false));
++    g.setIndex(new THREE.BufferAttribute(new (e.w?Uint32Array:Uint16Array)(b,o0+e.i[0],e.i[1]),1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(e.s[0]/15,e.s[1]/15,e.s[2]/15),e.s[3]/15);g.boundingBox=new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1));
++    const o=new THREE.Mesh(g,mk(e.m,e.c[0]==='D'));o.scale.setScalar(15);o.raycast=()=>{};o.userData.noOcc=1;o.name='iz_'+e.c+e.m;if(e.m===99)o.renderOrder=3;(MV[e.c]||G).add(o);if(!MV[e.c]){o.matrixAutoUpdate=false;o.updateMatrix();}});
++  // a real mirror over the washbasin
++  {const mr=mirrorIn(scene,.43,.59);mr.position.set(8.783,1.45,-5.2);mr.rotation.y=-Math.PI/2;mr.userData.on=()=>{const q=players[me].pos;return q.x>7&&q.z>-7.1&&q.z<-4.8;};G.add(mr);IZK.mr=mr;}
++  scene.add(G);IZK.g=G;
++  if(lightList){lightList.forEach(o=>o.intensity=o.userData.base);lightList=null;}
++  // few, well placed lights for the people and the food (the room itself carries its own)
++  {const keep=new Set([dl,sl,tl,fryGlow,grillLight]);scene.children.forEach(o=>{if(o.isPointLight&&!keep.has(o)){o.visible=false;}});
++    const L=(c,i,d,x,y,z)=>{const l=new THREE.PointLight(c,i,d,1.4);l.position.set(x,y,z);l.userData.base=i;scene.add(l);IZK.L.push(l);};IZK.L=[];
++    L(0xf2f7ff,.75,6.5,0,2.4,.2);L(0xffc48a,.85,5.5,-.6,2.0,-4.3);L(0xffbe80,.9,6.5,2.0,2.1,-7.6);L(0xffc48a,.85,6.5,-4.7,2.2,-7.2);
++    scene.children.forEach(o=>{if(o.isHemisphereLight){o.color.setHex(0xffeeda);o.groundColor.setHex(0x4a3626);IZK.hemi=o;}});}
++  scene.userData.pools=null;if(W.lightsOff)setShopLights(false,true);IZK.on=true;IZK.bin=null;IZK.key='';});}
++function izUpdate(){const U=IZK.U,on=W.lightsOff?0:1;if(IZK.k==null)IZK.k=on;IZK.fan.rotation.z=fanBlades.rotation.z;IZK.tv.visible=!!on;
++  const q=players[me].pos,room=q.x>7.02?1:0,ex=room?1.25:on?1.6:6,dt=.12;IZK.ex=IZK.ex==null?ex:IZK.ex+(ex-IZK.ex)*dt;U.uExp.value=IZK.ex;U.uRef.value=room?.05:on?.035:.004;
++  const key=on+'';if(key!==IZK.key){IZK.key=key;U.uW.value.set(on,1);
++    const p=renderer.getRenderTarget(),sm=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(IZK.rt);renderer.render(...IZK.env);renderer.setRenderTarget(p);renderer.shadowMap.autoUpdate=sm;}}
++
+ // evening television: a few made-up programmes, redrawn a few times a second only while the set is on
+ function hkHands(){const hr=18+W.t/W.dur*3;HOME.clkH.rotation.x=-(hr%12)/12*Math.PI*2;HOME.clkM.rotation.x=-(hr%1)*Math.PI*2;}
+ function hkTv(){const V=HKIT.tv,t=performance.now()/1000,k=Math.floor(t*6);if(k===V.k)return;V.k=k;const g=V.g,w=320,h=180,s=Math.floor(t/9)%4,q=t%9;const F=(c,x,y,a,b)=>{g.fillStyle=c;g.fillRect(x,y,a,b);},tx=(c,f,a,x,y)=>{g.fillStyle=c;g.font=f+' "Noto Sans JP",sans-serif';g.textAlign=a;g.fillText(x,y[0],y[1]);};
+@@ -9536,13 +9624,13 @@ function render(dt){
+     if(p.kind==='s'){const k=1-p.life/p.max;p.m.scale.setScalar(.2+k*p.grow);p.m.material.opacity=p.op*(1-k);}
+     if(p.life<=0){scene.remove(p.m);if(p.m.material!==bubMat)p.m.material.dispose();parts.splice(i,1);}}
+   const sc=W.store&&STORES[W.store].scene?STORES[W.store].scene:W.home&&HOME.scene?HOME.scene:(W.outside&&OUT.scene?OUT.scene:scene);if(HOME.sweat&&sc===HOME.scene){const r=roomOf(me);HOME.sweat.forEach(S=>{S.m.visible=S.room===r;});}footsteps();fxStep(dt);rainStep(dt,sc);wreckSmoke(dt);gfFollow(dt);detailCull(sc,camera);if(sc===OUT.scene){lightCap(sc,camera);walkersOut(dt);}else if(W.store==='vbase'||W.store==='bpan')lightCap(sc,camera,3);if(camera.parent!==sc){sc.add(camera);camera.far=sc===scene?40:sc===OUT.scene?170:(sc.userData.far||30);camera.updateProjectionMatrix();}
+-  {const hx=phoneShown?-.22:.22;held.position.x+=(hx-held.position.x)*Math.min(1,dt*12);}phoneHold(dt);drawScene(sc,dt);
++  {const hx=phoneShown?-.22:.22;held.position.x+=(hx-held.position.x)*Math.min(1,dt*12);}phoneHold(dt);if(IZK.on&&sc===scene)izUpdate();drawScene(sc,dt);
+ }
+ propsWhen(()=>setTimeout(()=>vis(()=>{phoneRig();}),1200));
+-propsWhen(()=>interiorFX(scene,{gr:{gk:.34,st:.22,ao:.66},poolOp:.38}));
++propsWhen(()=>{const old=()=>interiorFX(scene,{gr:{gk:.34,st:.22,ao:.66},poolOp:.38});IZK.props=true;if(IZK.state==='ready')izBuild();else if(IZK.state==='load')IZK.old=old;else old();});
+ setTimeout(mpResumeBoot,0);
+ if(window.__TEST__)window.__G={withPlayer,carHolder,vkDress,VK,startCommute,sfx,toast,sub,popMoney,SMP,goalFlash,playerShout,stTrain,trainSeg,nextDeps,gmNow,rushNow,arrest,R_,rTurn,rBuy,rGacha,noOpenShame,GLINE,RAMEN,health,TOPS_W,GYM,gymStart,gymStop,gymRelease,gymPress,gymMember,STORES,enterStore,applyLook,lookOf,lookCode,openLookUI,wearItem,outfitKey,OWN,forceSleep,dayWrap,get gOrd(){return W.gOrd;},leaveHome,enterCar,get trays(){return trays;},CARRYDAY,openGuestShop,enterAsGuest,guestSit,guestOrder,guestKeys,startPassout,sleepNow,exitHome,enterHome,crewReact,PARTIES,SLOTS,spawnParty,trySpawnParty,staffN,tgtKeys,partyServeDrink,partyServeFood,groupCards,PASS,putPass,sgServeBeer,sgServeFood,setJob,SEKKYO,GLINE,meddle,fryers,get rack(){return rack;},lineThreads,LW,JOB_NAME,setSky,NIGHT,buildOut,CREW_NOW,crewToday,MAKA,DAY,CREW,isWorkDay,OWN,SOCCER,get player(){return player;},faceUpdate,buildModel,NORMAL_TYPES,setExpr,renderer,THREE,occluders,walkHome,storeWalk,buildStore,W,P,get customers(){return customers;},regulars,cops,seats,player,messes,S,doors,setHand,getHand:()=>hand,newGlass,serveDrink,drinkLabel,spawn,hitPerson,playerAttack,findPath,persons,setYaw:v=>{yaw=v;view.yaw=v;},BIKE,render,canvas,camera,CARRY,pickUp,carryUse,startPassout,goOutsideFront,drawTownMap,HOME,DRV,goHome,leaveHome,openingTasks,RETA,get startMode(){return startMode;},CAR,OUT,goOutside,doAction,get view(){return view;},openMenu,setPitch:v=>{pitch=v;view.pitch=v;},MP,get players(){return players;},get me(){return me;},walkOut,otherCars,OOBST,walkable,floorAt,BANK,STORES,GOODS,storeOpen,gameClock,actionItems,locOf,VEH,aptOf,seedR,simStep,sampleInput,input,hashState,quantize,startMulti,hits,get later(){return LATER;},withPlayer,toSolo,update,startGame,get toiletUser(){return toiletUser;},trays,shout:playerShout,regQueue,SG,SGT,startStudents,returners,lostItems,dropLost,startClosing,closingTasks,get returns(){return returns;},setShopLights,endGame};
+-if(window.__TEST__)Object.assign(window.__G,{PHV,armTo,rigUpdate,bakeFig,FIGS,placePax,walkOut,WALKX,DRIVE,PROPS,propPut,propMerge,renderer,OUT,HOME,mainScene:scene,frozenCheck,FROZEN,LamOrig,PhoOrig,OOBST,MAPB,VEH,goalEvent,CPRED,rookieMP,get BANK(){return BANK},rainDay,missionTick,dayAftermath,nextDay,AMBS,COPS_LIVE,ambulanceFor,nearWoman,gfList,GFM,gfAct,DAY,WRECKABLE,OWN,get handG(){return hand},get HKIT(){return HKIT},doAction,get heldMesh(){return heldMesh},bpWalk,get hand(){return hand},C4S,FXL,outfitType,buildModel,applyLook,setExpr,undressGuest,get CARRY(){return CARRY},NORMAL_TYPES,HX,emoteArms,emoteBody,rigUpdate,get input(){return input},sweatSurface,vbWalk,get AC(){return AC},FOOT,initAudio,vCaption,get BIKE(){return BIKE},get CAR(){return CAR}});
++if(window.__TEST__)Object.assign(window.__G,{IZK,PHV,armTo,rigUpdate,bakeFig,FIGS,placePax,walkOut,WALKX,DRIVE,PROPS,propPut,propMerge,renderer,OUT,HOME,mainScene:scene,frozenCheck,FROZEN,LamOrig,PhoOrig,OOBST,MAPB,VEH,goalEvent,CPRED,rookieMP,get BANK(){return BANK},rainDay,missionTick,dayAftermath,nextDay,AMBS,COPS_LIVE,ambulanceFor,nearWoman,gfList,GFM,gfAct,DAY,WRECKABLE,OWN,get handG(){return hand},get HKIT(){return HKIT},doAction,get heldMesh(){return heldMesh},bpWalk,get hand(){return hand},C4S,FXL,outfitType,buildModel,applyLook,setExpr,undressGuest,get CARRY(){return CARRY},NORMAL_TYPES,HX,emoteArms,emoteBody,rigUpdate,get input(){return input},sweatSurface,vbWalk,get AC(){return AC},FOOT,initAudio,vCaption,get BIKE(){return BIKE},get CAR(){return CAR}});
+ if(window.__TEST__)window.__G.setCarEye=v=>{CAR_EYE=v;};
+ camera.position.set(0,1.62,.2);
+ {const _bm=buildModel;buildModel=function(t,s){const m=_bm(t,s);m.blob=blob(m.g,0,.02,.6,.48,.012);return m;};}
