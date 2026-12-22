@@ -42,25 +42,26 @@ def lights(kinds):
         l=bpy.data.lights.new('a','AREA');l.shape='RECTANGLE';l.size=w_;l.size_y=h;l.energy=e;l.color=c;l.spread=spread;o=bpy.data.objects.new('a',l);o.location=V(*p);dv=V(*d);o.rotation_euler=dv.to_track_quat('-Z','Y').to_euler() if abs(d[1])<.9 else (0 if d[1]<0 else pi,0,0);o.visible_camera=False;o.visible_glossy=False;S.collection.objects.link(o)
     def pt(p,r,e,c):l=bpy.data.lights.new('p','POINT');l.shadow_soft_size=r;l.energy=e;l.color=c;o=bpy.data.objects.new('p',l);o.location=V(*p);o.visible_camera=False;o.visible_glossy=False;S.collection.objects.link(o)
     W=(1,.72,.42);W2=(1,.62,.32);C=(.93,.97,1);NW=(1,.86,.68)
+    KW=(1,.90,.76)
     if 0 in kinds:
-        for x in(-1.6,1.1):
-            for z in(-1.2,1.4):ar((x,2.54,z),.08,1.2,48,C)
-        for z in(-.65,1.6):ar((3.0,2.10,z),.1,.34,7,C)
-        for x in(1.62,1.98,2.34):pt((x,1.55,-3.05),.02,2.2,(1,.5,.2))
-        ar((-3.28,1.77,-3.05),.38,.05,2.5,C)
-        for x,z in((.4,-6.5),(3.4,-6.5)):pt((x,1.80,z),.03,30,W)
-        for x,z in((.4,-9.0),(3.4,-9.0)):pt((x,1.74,z),.03,30,W)
-        for x in(-2.9,-1.6,-.3,1.0,2.2):pt((x,2.0,-3.98),.018,11,W)
-        for i in range(7):pt((-3.3+i*1.05,2.12,-4.62),.08,2.6,W2)
-        for p in((-6.55,2.1,-4.1),(5.75,2.12,-4.55),(-2.36,2.0,-6.55)):pt(p,.13,7,W2)
-        for y,e in((1.905,5),(1.44,5),(2.31,5)):ar((-5.32,y,-3.77),2.8,.03,e,W,(0,-1,.25))
-        for y in(1.5,1.84):ar((4.85,y,-3.72),1.9,.03,3.2,W,(0,-1,.25))
-        ar((-6.9,1.25,-8.36),3.4,1.3,9,W,(1,0,0))
-        # small downlights in the ceiling: aisle, tatami, entrance, till
-        for x,z,e in((-5.6,-7.7,14),(-3.5,-7.7,14),(-4.6,-9.5,16),(-5.9,-4.9,10),(-6.2,-5.95,9),(-3.4,-5.4,8),(-1.2,-5.4,8),(1.9,-5.4,8),(5.6,-5.6,11),(5.6,-7.4,11),(5.6,-9.4,11),(1.9,-10.0,8),(-1.5,-7.6,9),(-1.5,-9.5,9)):ar((x,2.60,z),.09,.09,e,NW,spread=2.2)
-        ar((4.85,2.62,-4.2),.09,.09,8,NW,spread=2.2)
+        for x in(-5.6,-3.2,-.8,1.9,4.2):ar((x,2.54,-1.95),1.2,.08,30,KW)
+        ar((.65,1.95,-1.2),.34,.1,7,KW)
+        for x in(1.1,1.46,1.82):pt((x,1.55,-3.05),.02,2.2,(1,.5,.2))
+        ar((-4.22,1.56,-3.05),.6,.05,2.5,W)
+        for x in(-3.9,-2.1,-1.0,.1,2.75,3.95):pt((x,1.97,-3.95),.018,13,W)
+        ar((-.01,.70,-3.585),9.1,.03,9,W,(0,-1,-.15))
+        for y in(1.495,1.835):ar((3.38,y,-3.31),2.2,.03,4,W,(0,-1,.2))
+        for y,e in((1.275,4),(1.675,4),(2.075,4)):ar((-5.82,y,-.81),2.1,.03,e,W,(0,-1,.25))
+        for x in(-3.6,-1.55,.5,2.55):pt((x,1.66,-6.42),.03,27,W);ar((x,1.25,-7.13),1.8,.4,.9,W,(0,0,1));ar((x,1.25,-7.21),1.8,.4,.9,W,(0,0,-1))
+        for x in(-5.2,-2.3,.6):pt((x,1.89,-9.35),.10,24,W)
+        for i in range(9):pt((-4.0+i*1.0,2.18,-4.98),.08,4.2,W2)
+        for p in((-6.45,2.12,-4.05),(4.72,2.10,-5.35)):pt(p,.13,7,W2)
+        ar((-6.93,1.25,-9.38),1.9,1.3,5,W,(1,0,0))
+        for x,z,e in((-5.85,-5.15,20),(-5.85,-7.7,18),(4.55,-7.7,17),(-3.2,-7.78,14),(-.5,-7.78,14),(1.9,-7.78,14),(6.25,-5.0,12),(6.25,-7.4,12),(6.25,-9.6,12),(-5.45,-3.9,9)):ar((x,2.695,z),.09,.09,e,NW,spread=2.2)
+        # garden: moonlight from above, warm glow from the lantern, uplight on the bamboo
+        ar((3.75,2.66,-9.0),1.8,.3,20,(1,.95,.85),(0,-1,-.25));pt((3.95,.93,-9.62),.05,3.5,W2);ar((2.6,.4,-9.3),.12,.12,7,NW,(.25,1,-.6),spread=1.8);ar((4.9,.4,-9.15),.12,.12,7,NW,(-.1,1,-.7),spread=1.8)
     if 1 in kinds:
-        ar((6.4,1.5,-4.16),.7,1.4,2.6,C,(0,0,-1));ar((-6.9,2.36,-4.9),.17,.4,.7,(.35,1,.55),(1,0,0));ar((-7.5,1.4,-4.9),.95,1.6,5,(.75,.8,1),(1,-.2,0))
+        ar((-6.9,2.36,-4.9),.17,.4,.7,(.35,1,.55),(1,0,0));ar((-7.5,1.4,-4.9),.95,1.6,5,(.75,.8,1),(1,-.2,0))
         ar((7.9,2.37,-5.95),.15,.15,17,(1,.9,.76));ar((8.8,2.33,-8.9),.08,1.2,36,(.95,.98,1));ar((9.85,2.25,-10.30),.36,.16,.6,(.35,1,.55),(0,0,1))
 def cyc(spp,den=True,th=4):
     S=bpy.context.scene;S.render.engine='CYCLES';c=S.cycles;c.samples=spp;c.use_denoising=den;c.max_bounces=8;c.diffuse_bounces=6;c.glossy_bounces=3;c.transparent_max_bounces=12;c.sample_clamp_indirect=3;c.caustics_reflective=c.caustics_refractive=False;c.use_adaptive_sampling=False;S.render.threads_mode='FIXED';S.render.threads=th;S.render.use_persistent_data=True

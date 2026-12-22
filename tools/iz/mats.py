@@ -9,7 +9,7 @@ TAT=M('tata',None,.7);HERI=M('clot',0x26352e,.8);INDI=M('clot',0x2c3c66,.95);RED
 BR=M('flat',0x4c260d,.06);GR_=M('flat',0x16361f,.06);CLR=M('flat',0xb9cfc9,.05);BLU=M('flat',0x1d3f86,.07);BKG=M('flat',0x141414,.07);FRO=M('flat',0xcdd9d5,.35);RED=M('flat',0xb02a20,.35);YEL=M('flat',0xdba52a,.4);ORG=M('flat',0xd9692a,.4);GRE=M('flat',0x3f7f45,.4);PBL=M('flat',0x3a6ea0,.42);PGR=M('flat',0x8b9094,.45);PCL=M('flat',0xd4dadc,.22);BRS=M('flat',0xb58a45,.25,.9);PAP=M('flat',0xf3efe2,.8);CARD=M('flat',0xb58d5c,.85);SKIN=M('flat',0xe8d9b8,.8)
 E_=lambda c,k,s:M('flat',c,.5,0,(k,s))
 TUBE=E_(0xf4f8ff,0,5.5);WARM=E_(0xffd9a0,0,7);BULB=E_(0xffe2b4,0,9);LEDs=E_(0xffc984,0,4);COLD=E_(0xeaf4ff,1,3.2);ROOM=E_(0xfff2dc,1,5);STUB=E_(0xf6faff,1,5.5);HEAT=E_(0xff9a4c,0,6)
-GLS=M('flat',0xffffff,.04,0,None,1);GLSf=M('flat',0xffffff,.3,0,None,1)
+GLS=M('flat',0xffffff,.04,0,None,1);GLM=M('flat',0xffffff,.12,0,None,1);GLSf=M('flat',0xffffff,.3,0,None,1)
 # ------------------------------------------------------------ repeated things
 def wallX(x0,x1,y0,y1,z,s,m):  # faces s*z
     P=[(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)];t=TS[m['tex']];U=[(p[0]/t,p[1]/t) for p in P];quad(P if s>0 else P[::-1],m,U if s>0 else U[::-1])
@@ -33,9 +33,9 @@ def beerb(x,y,z,k,m=None):
     lathe([(0,0),(.0355,0),(.0375,.004),(.0375,.16),(.033,.19),(.0145,.225),(.0135,.262)],m or BR,x,y,z,10);lathe([(.0148,.258),(.0148,.268),(0,.27)],BRS,x,y,z,8);label(k,.038,x,y+.045,z,.07,2.6,rnd.uniform(-.3,.3)+pi*0)
 def mug(x,y,z,ry=0,inv=0,seg=12):
     with at(x,y+(.13 if inv else 0),z,ry,(1,-1 if inv else 1,1)):
-        lathe([(0,.004),(.034,.002),(.0385,.006),(.041,.13),(.0385,.13),(.0355,.016),(0,.014)],GLS,0,0,0,seg);tube([(.04,.105,0),(.066,.1,0),(.07,.06,0),(.061,.03,0),(.0395,.026,0)],.006,GLS,6,3)
+        lathe([(0,.004),(.034,.002),(.0385,.006),(.041,.13),(.0385,.13),(.0355,.016),(0,.014)],GLM,0,0,0,seg);tube([(.04,.105,0),(.066,.1,0),(.07,.06,0),(.061,.03,0),(.0395,.026,0)],.006,GLM,6,3)
 def glass(x,y,z,h=.11,r=.032,inv=0):
-    with at(x,y+(h if inv else 0),z,0,(1,-1 if inv else 1,1)):lathe([(0,.002),(r*.82,0),(r*.86,.004),(r,h),(r-.002,h),(r*.82,.012),(0,.01)],GLS,0,0,0,10)
+    with at(x,y+(h if inv else 0),z,0,(1,-1 if inv else 1,1)):lathe([(0,.002),(r*.82,0),(r*.86,.004),(r,h),(r-.002,h),(r*.82,.012),(0,.01)],GLM,0,0,0,10)
 def plates(x,y,z,n,r,m,step=.011):
     P=[(0,0),(r*.55,0)]
     for i in range(n):P+=[(r*.6,i*step+.004),(r,i*step+.018),(r-.001,i*step+.0205),(r*.62,i*step+.0095)]
@@ -86,10 +86,10 @@ def tableset(y,rot=0,ash=0,k=0):   # what always stands on a table (local coordi
     if ash:lathe([(0,.006),(.036,.006),(.04,.024),(.044,.024),(.042,0),(0,0)],GLS,.2,y,.05,14)
 def menubook(x,y,z,ry):
     with at(x,y,z,ry):box(.15,.006,.21,M('flat',0x4a1a18,.5),0,.003,0,.001);pic('menu',.146,.206,0,.0065,0,0,-pi/2,rough=.4)
-def lantern(x,y,z,name,s,ytop,on=0,st=1.7):
+def lantern(x,y,z,name,s,ytop,on=0,st=1.0):
     P=[(.062+.088*math.sin(pi*(i/16)**.92)-(.004 if i%2 else 0),(i/16-.5)*.40) for i in range(17)]
     with at(x,y,z,0,s):
-        lathe(P,M('prt',None,.7,0,(on,st)),0,0,0,20,uv=PR[name],ang=30);lathe([(0,.205),(.066,.205),(.068,.2),(.068,.222),(.05,.232),(0,.232)],BKG,0,0,0,16);lathe([(.066,-.2),(.068,-.222),(.066,-.226),(.03,-.222),(.03,-.205)],BKG,0,0,0,16);tube([(0,.23,0),(0,.262,0)],.004,IRON,5,1)
+        lathe(P,M('prt',0xf2b8a8,.7,0,(on,st)),0,0,0,20,uv=PR[name],ang=30);lathe([(0,.205),(.066,.205),(.068,.2),(.068,.222),(.05,.232),(0,.232)],BKG,0,0,0,16);lathe([(.066,-.2),(.068,-.222),(.066,-.226),(.03,-.222),(.03,-.205)],BKG,0,0,0,16);tube([(0,.23,0),(0,.262,0)],.004,IRON,5,1)
         tube([(0,-.22,0),(0,-.27,0),(.004,-.33,0)],[.004,.011,.014],RED,6,2)
     tube([(x,y+.25*s,z),(x,ytop,z)],.0025,BLK,4,1)
 def pendant(x,z,yb,ytop,m=None,r=.15):

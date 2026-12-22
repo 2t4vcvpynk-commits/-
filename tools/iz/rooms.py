@@ -77,7 +77,7 @@ with grp('R'):
     for i,m in enumerate((INDI,M('clot',0x26262a,.9))):surf(lambda u,v:(7.13+.03*math.sin(u*8+i)*(1-v)+.02*math.sin(u*pi),.92+v*.78,-9.62-i*.3-.17*(1.0-.55*v)+u*.34*(1.0-.55*v)),10,6,m,(.34,.8),two=1)
     outlet(8.9,.3,-7.405,pi);box(.07,.12,.008,WP,7.066,1.25,-8.36,.003)
 # ============================== moving parts, local to their hinge
-PIV={'TD':(7.03,0,TY-.405),'SD':(7.03,0,SY-.405),'FAN':(1.35,2.28,2.93)};[PIV.__setitem__('L%d'%i,(10.07,0,-7.75-i*.47+.22)) for i in range(4)]
+PIV={'TD':(7.03,0,TY-.405),'SD':(7.03,0,SY-.405),'FAN':(4.75,2.2,-.62)};[PIV.__setitem__('L%d'%i,(10.07,0,-7.75-i*.47+.22)) for i in range(4)]
 def leaf(name,sign,vent):
     with grp(name),at(*PIV[name]):
         box(.036,2.034,.81,MD,-.02,1.024,.405,.004,'y')

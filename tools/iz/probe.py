@@ -1,5 +1,5 @@
 from bs import *
-PRB={'din':(-.5,1.45,-5.55),'kit':(.2,1.45,1.15),'toi':(7.8,1.4,-5.8),'sta':(8.6,1.35,-8.6)}
+PRB={'din':(-.6,1.5,-5.1),'kit':(.3,1.5,-1.95),'toi':(7.8,1.4,-5.8),'sta':(8.6,1.35,-8.6)}
 if __name__=='__main__':
     clear();Z=np.load(D+'m.npz');k=np.load(D+'keep.npz')['k'];M=mats();ob=mk('all',Z,np.nonzero(k&(Z['g']<3))[0],M);S=bpy.context.scene
     Z=dict(Z);mv=Z['g']>=3;Z['T'][mv]+=Z['piv'][Z['g'][mv]][:,None];mk('mv',Z,np.nonzero(mv)[0],M)
