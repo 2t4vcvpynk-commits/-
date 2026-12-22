@@ -1,0 +1,10 @@
+// town hitboxes + random stream must be the same with the vehicle kit, without it, and without any model
+const { chromium } = require('playwright');const three=__dirname+'/tools/node_modules/three/build/three.min.js',crypto=require('crypto');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+await Promise.all(['','__NOTOWNKIT','__NOPROPS'].map(async mode=>{const p=await b.newPage({viewport:{width:420,height:200}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('response',r=>{if(r.status()>=400)errs.push(r.status()+' '+r.url());});
+ await p.addInitScript(m=>{window.__TEST__=1;if(m)window[m]=1;},mode);await p.route('https://cdnjs.cloudflare.com/**',r=>r.abort());if(process.env.HTML)await p.route('**/onope/index.html',r=>r.fulfill({path:process.env.HTML,contentType:'text/html'}));await p.route('**/three.min.js',r=>r.fulfill({path:three,contentType:'text/javascript'}));
+ await p.goto('http://127.0.0.1:3411/onope/index.html');await p.waitForTimeout(1000);await p.evaluate(()=>setTimeout(()=>document.querySelector('#go').click(),0));
+ await p.waitForFunction(m=>window.__G&&window.__G.W.home&&(m==='__NOPROPS'||__G.PROPS.ok)&&__G.VK.state!=='load',mode,{timeout:80000});
+ const r=await p.evaluate(()=>{const G=window.__G;G.renderer.render=()=>{};G.W.running=false;const r0=G.R_&&G.R_.state;if(!G.OUT.built)G.buildOut();const O=G.OUT;O.scene.updateMatrixWorld(true);
+  return{vk:G.VK.state,kit:G.VEH.map(v=>!!v.kit),n:O.hits.length,h:JSON.stringify(O.hits.map(h=>[h.userData.hid,h.userData.veh,h.userData.vehT,h.userData.passOf,!!h.userData.door,...h.matrixWorld.elements.map(v=>v.toFixed(3)),h.geometry.parameters.width,h.geometry.parameters.height,h.geometry.parameters.depth])),ob:JSON.stringify(G.OOBST.map(o=>o.r)),draws:(()=>{let n=0;G.OUT.car.traverse(o=>{if(o.isMesh&&o.visible)n++;});return n;})()};});
+ const m=x=>crypto.createHash('md5').update(x).digest('hex').slice(0,10);console.log(mode||'normal',r.vk,r.kit,r.n,m(r.h),m(r.ob),'car meshes',r.draws,errs.slice(0,3));}));await b.close();})();
