@@ -6692,17 +6692,17 @@ function walkHome(x,z){x-=HX;const inBath=x>.32&&x<1.68&&z>.86&&z<2.08,inDoor=HO
 /* ---- the flat, photo-real: geometry, colour and light come from home/ (rendered offline with ray-traced light, see home/CREDITS.md).
    Four kinds of light are stored apart (lamps, sky, sun, TV) and mixed here by the hour and the switches; reflections use pictures taken
    inside the flat. Looks only: walls, hitboxes and everything the game decides with stay in buildHome. */
-const HKIT={data:null,on:false,state:'load'};
+const HKIT={data:null,on:false,state:'load'},HKV='?v=2'; // HKV: raise it with every change in home/ (phones keep the files for a day, and old pictures on new geometry are garbage)
 const hkBin=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r;});
 function hkTex(name,rep){const ext=renderer.extensions.get('WEBGL_compressed_texture_astc'),fin=t=>{if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.anisotropy=rep?4:1;t.needsUpdate=true;return t;};
-  const webp=()=>new Promise((ok,no)=>new THREE.TextureLoader().load('home/'+name+'.webp',t=>ok(fin(t)),undefined,no));
+  const webp=()=>new Promise((ok,no)=>new THREE.TextureLoader().load('home/'+name+'.webp'+HKV,t=>ok(fin(t)),undefined,no));
   if(!ext||typeof DecompressionStream==='undefined'||window.__NOASTC)return webp();
-  return hkBin('home/'+name+'.bin.gz').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(b=>{const d=new DataView(b),bx=d.getUint32(0,true),n=d.getUint32(8,true),mm=[];let o=12;
+  return hkBin('home/'+name+'.bin.gz'+HKV).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(b=>{const d=new DataView(b),bx=d.getUint32(0,true),n=d.getUint32(8,true),mm=[];let o=12;
     for(let i=0;i<n;i++){const w=d.getUint32(o,true),h=d.getUint32(o+4,true),l=d.getUint32(o+8,true);o+=12;mm.push({data:new Uint8Array(b,o,l),width:w,height:h});o+=l;}
     const t=new THREE.CompressedTexture(mm,mm[0].width,mm[0].height,bx===8?THREE.RGBA_ASTC_8x8_Format:THREE.RGBA_ASTC_6x6_Format,THREE.UnsignedByteType);t.minFilter=THREE.LinearMipmapLinearFilter;return fin(t);}).catch(()=>webp());}
 (function hkLoad(){if(window.__NOPROPS||window.__NOHOMEKIT){HKIT.state='off';return;}
-  const T={},one=(k,n,rep)=>hkTex(n,rep).then(t=>{T[k]=t;}),pic=(k,n)=>new Promise((ok,no)=>new THREE.TextureLoader().load('home/'+n+'.webp',t=>{t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;T[k]=t;ok();},undefined,no));
-  const jobs=[hkBin('home/home.bin').then(r=>r.arrayBuffer()).then(b=>{HKIT.bin=b;})];
+  const T={},one=(k,n,rep)=>hkTex(n,rep).then(t=>{T[k]=t;}),pic=(k,n)=>new Promise((ok,no)=>new THREE.TextureLoader().load('home/'+n+'.webp'+HKV,t=>{t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;T[k]=t;ok();},undefined,no));
+  const jobs=[hkBin('home/home.bin'+HKV).then(r=>r.arrayBuffer()).then(b=>{HKIT.bin=b;})];
   ['P1','P2'].forEach(g=>['a','r','l','x'].forEach(c=>jobs.push(one(g+c,g+'_'+c))));jobs.push(one('ARCHl','ARCH_l'),one('ARCHx','ARCH_x'));
   ['floor','wall','ktile','gen','frp'].forEach(k=>jobs.push(one(k+'d','t_'+k+'_d',1),one(k+'n','t_'+k+'_n',1)));
   ['env_lamp','env_x','town_day','town_dusk','town_night','lap'].forEach(k=>jobs.push(pic(k,k)));
@@ -6994,7 +6994,7 @@ function buildHome(){vis(()=>{
     press(){if(shiftPending())return toast('先にシフトを提出|机のパソコン');if(HOME.mode==='off'){HOME.mode='back';transit(leaveOff);return;}if(HOME.mode==='start'){HOME.mode='back';transit(leaveHome);return;}transit(exitHome);}});
   {const gh=hHit(.8,.45,1.5,1.27,.78,-2.7,{prompt(){const c=CARRY.bed;if(!c||c.undress>=2)return'';return c.type.fem?`${c.name}に部屋着を<b>貸して着替えさせる</b>`:c.undress?`${c.name}のズボンも<b>脱がせる</b>`:`${c.name}の上の服を<b>脱がせる</b>`;},
     press(){if(CARRY.bed&&!(CARRY.bed.undress>=2))undressGuest(CARRY.bed);}});gh.userData.optional=true;}
-  hHit(1.1,.6,2.1,1.27,.35,-3.3,{carry(){if(HOME.mode!=='end')return;const c=CARRY.c;dropCarry();CARRY.bed=c;HOME.scene.add(c.g);c.g.rotation.order='YXZ';c.g.rotation.set(-1.45,0,0);c.g.position.set(HX+1.27,.62,-2.45);c.body.rotation.x=0;sfx.thud();sub('あなた','…今日はここで寝てください。オレは床で寝るか…','quiet');},
+  hHit(1.1,.6,2.1,1.27,.35,-3.3,{carry(){if(HOME.mode!=='end')return;const c=CARRY.c;dropCarry();CARRY.bed=c;HOME.scene.add(c.g);c.g.rotation.order='YXZ';c.g.rotation.set(-1.5,0,0);c.g.position.set(HX+1.27,.53,-2.48);c.body.rotation.x=0;sfx.thud();sub('あなた','…今日はここで寝てください。オレは床で寝るか…','quiet');},
     carryPrompt(){return HOME.mode==='end'?`${CARRY.c.name}をベッドに<b>寝かせる</b>`:'';},
     prompt(){const late=W.t>=W.dur;if(shiftPending()&&!late)return'先にシフトを提出';if(CARRY.bed&&late)return`<b>床で寝る</b>(翌日へ)`;
       if(late&&shiftPending())return'ベッドで<b>寝る</b>(シフト未提出)';
