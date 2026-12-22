@@ -7137,6 +7137,55 @@ function izUpdate(){const U=IZK.U,on=W.lightsOff?0:1;if(IZK.k==null)IZK.k=on;IZK
     
     const p=renderer.getRenderTarget(),sm=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(IZK.rt);renderer.render(...IZK.env);renderer.setRenderTarget(p);renderer.shadowMap.autoUpdate=sm;}}
 
+/* ---- the shops, photo-real: shape, print and light come from shop/ (modelled for this game, light ray-traced offline, see shop/README.md).
+   A shop's files are fetched when somebody comes near its door and dropped again after leaving, so only one sits in memory.
+   Looks only: where one can walk, hitboxes and everything the game decides with stay in STORES / buildStore, and until (or if never) the files
+   arrive plain boxes of the same size stand there. Lamps are in the light map's colour, daylight through the front in its alpha. */
+const SHV='?v=1',SHK={konbini:{at:'a',ex:1},super:{at:'a',ex:1},salon:{at:'b',ex:1},boutique:{at:'b',ex:1},ramen:{at:'b',ex:1}},SHTX={vinl:11,conc:12,leat:13,flat:0},SHN=['flat','wood','hino','plas','ston','qtil','wtil','stel','tata','clot','prt','vinl','conc','leat'],SHS={};
+const shPic=u=>new Promise((ok,no)=>new THREE.TextureLoader().load('shop/'+u+'.webp'+SHV,t=>{t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;ok(t);},undefined,no));
+const shShared=(k,n,rep)=>SHS[k]||(SHS[k]=hkTex(n,rep,'shop/',SHV).catch(e=>{delete SHS[k];throw e;}));
+function shLoad(k){const K=SHK[k];if(!K||K.state||window.__NOPROPS||window.__NOSHOPKIT||typeof DecompressionStream==='undefined'||IZK.state==='off')return;K.state='load';const T={},j=[];
+  j.push(hkBin('shop/'+k+'.bin.gz'+SHV).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(b=>{K.bin=b;}),hkTex(k+'_lm',0,'shop/',SHV).then(t=>{T.lm=t;}),shPic(k+'_env').then(t=>{T.env=t;}),shShared('prt'+K.at,'prt_'+K.at,0).then(t=>{T.prt=t;}));
+  ['flat','vinl','conc','leat'].forEach(n=>['d','n'].forEach(s=>j.push(shShared(n+s,'t_'+n+'_'+s,1).then(t=>{T[n+s]=t;}))));
+  Promise.all(j).then(()=>{K.T=T;K.state='ready';},e=>{K.state='fail';console.warn('shop kit',k,e);K.n=(K.n||0)+1;setTimeout(()=>{if(K.state==='fail')K.state=0;},4000*K.n);});}
+const SH_COMMON=HK_COMMON.slice(0,HK_COMMON.indexOf('vec3 er(')).replace('uniform vec4 uW;uniform vec3 uSky,uSun,uTv;','uniform vec3 uB0,uB1,uPr;')+`
+vec3 er(vec2 u,vec4 r){vec2 h=vec2(.5)/(r.zw*vec2(512.,384.));vec3 c=texture2D(tE,r.xy+clamp(u,h,1.-h)*r.zw).rgb;return c*c*8.;}
+vec3 envAt(vec3 P,vec3 R,float r){R+=vec3(1e-5);vec3 t=max((uB1-P)/R,(uB0-P)/R);vec3 h=P+R*max(min(min(t.x,t.y),t.z),0.)-uPr;vec2 u=eq(normalize(mix(h,R,r*.5)));
+  vec4 q0=vec4(0.,0.,1.,2./3.),q1=vec4(0.,2./3.,.5,1./3.),q2=vec4(.5,2./3.,.25,1./6.);
+  return r<.38?mix(er(u,q0),er(u,q1),smoothstep(.02,.38,r)):mix(er(u,q1),er(u,q2),smoothstep(.38,.75,r));}
+`;
+const SH_VS=IZ_VS.replace('vP=w.xyz;','vP=position.xyz*15.;'),SH_FS=IZ_FS.replace(IZ_COMMON,SH_COMMON).replace('uniform sampler2D tA,tL,tB;','uniform sampler2D tA,tL;uniform vec3 uDay;uniform float uOX;').replace('normalize(cameraPosition-vP)','normalize(cameraPosition-vec3(uOX,0.,0.)-vP)')
+  .replace(/uW\.x/g,'1.').replace(/uW\.y/g,'1.').replace('uniform vec3 uL;','').split('sq(texture2D(tL,vL).rgb)*2.*uL+sq(texture2D(tB,vL).rgb)*2.').join('lmap()').replace('void main(){vec3 N=','vec3 lmap(){vec4 t=texture2D(tL,vL);return sq(t.rgb)*2.+uDay*pow(t.a,2.2)*2.;}\nvoid main(){vec3 N=')
+  .replace(/vec3 ld=normalize\(vec3\(clamp[^;]*;/,'vec3 ld=vec3(0.,1.,0.);');
+const SHDAY={day:[1.05,1.12,1.25],dusk:[.42,.27,.2],night:[.012,.014,.022]};
+function shAttach(S){const K=SHK[S.kit];if(!K||K.state!=='ready'||S.kg||IZK.state!=='ready')return;vis(()=>{const T=K.T,b=K.bin,hl=new DataView(b).getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl))),H=J.m,o0=4+hl,v3=a=>new THREE.Vector3(...a);
+  const U=S.kU={uB0:{value:v3(J.b.slice(0,3))},uB1:{value:v3(J.b.slice(3))},uPr:{value:v3(J.p)},uExp:{value:K.ex},uRef:{value:.1},tE:{value:null},uDay:{value:new THREE.Vector3()},uOX:{value:S.X}};
+  {const rt=new THREE.WebGLRenderTarget(512,384,{depthBuffer:false,stencilBuffer:false});rt.texture.generateMipmaps=false;S.kRT=rt;U.tE.value=rt.texture;const sc=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{a:{value:T.env},uDay:U.uDay},depthTest:false,depthWrite:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:'precision highp float;varying vec2 u;uniform sampler2D a;uniform vec3 uDay;void main(){vec3 l=texture2D(a,vec2(u.x,u.y*.5)).rgb,x=texture2D(a,vec2(u.x,u.y*.5+.5)).rgb;gl_FragColor=vec4(sqrt(l*l+x*x*uDay),1.);}'}));q.frustumCulled=false;sc.add(q);S.kEnv=[sc,new THREE.OrthographicCamera(-1,1,1,-1,0,1)];S.kMode='';}
+  const G=new THREE.Group(),MC=new Map();G.position.x=S.X;
+  const mk=m=>{if(MC.has(m))return MC.get(m);const pr=m===10||m===21||m===23,n=SHN[m<20?m:0]||'flat',D={},u=Object.assign({tA:{value:pr?T.prt:T[n+'d']||IZK.T[n+'d']},tL:{value:T.lm}},U),o={};
+    if(m===99){D.GLASSY=1;o.transparent=true;o.depthWrite=false;}else if(m>=20)D.GLOW='1.';else if(!pr){D.NRM=1;u.tN={value:T[n+'n']||IZK.T[n+'n']};}
+    const M=new THREE.ShaderMaterial(Object.assign({uniforms:u,defines:D,vertexShader:SH_VS,fragmentShader:SH_FS,extensions:{derivatives:true}},o));MC.set(m,M);return M;};
+  H.forEach(e=>{const g=new THREE.BufferGeometry(),A=(k,C,n,nm)=>new THREE.BufferAttribute(new C(b,o0+e[k][0],e[k][1]),n,nm);g.setAttribute('position',A('p',Int16Array,4,true));g.setAttribute('nq',A('q',Int8Array,4,true));g.setAttribute('lm',A('l',Uint16Array,2,true));g.setAttribute('tc',A('t',Uint8Array,4,true));g.setAttribute('uv0',A('u',Float32Array,2,false));
+    g.setIndex(new THREE.BufferAttribute(new (e.w?Uint32Array:Uint16Array)(b,o0+e.i[0],e.i[1]),1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(e.s[0]/15,e.s[1]/15,e.s[2]/15),e.s[3]/15);g.boundingBox=new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1));
+    const o=new THREE.Mesh(g,mk(e.m));o.scale.setScalar(15);o.raycast=()=>{};o.userData.noOcc=1;o.name='sh_'+e.c+e.m;if(e.m===99)o.renderOrder=3;G.add(o);o.matrixAutoUpdate=false;o.updateMatrix();});
+  // what the front looks out on: photographs of our own town taken from this very door, on two standing sheets
+  if(J.o){const mt=S.kOut=new THREE.ShaderMaterial({uniforms:{t:{value:null},k:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'precision highp float;varying vec2 u;uniform sampler2D t;uniform float k;void main(){gl_FragColor=vec4(texture2D(t,u).rgb*k,1.);}'}),R=12,g=new THREE.BufferGeometry(),[ox,oy,oz]=J.o,h0=-R*2+oy,h1=R*3+oy,v0=(-2+.62)/1.22,v1=(3+.62)/1.22,c=R*Math.SQRT2;
+    g.setAttribute('position',new THREE.Float32BufferAttribute([ox+c,h0,oz,ox,h0,oz+c,ox,h1,oz+c,ox+c,h1,oz, ox,h0,oz+c,ox-c,h0,oz,ox-c,h1,oz,ox,h1,oz+c],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,v0,.5,v0,.5,v1,0,v1,.5,v0,1,v0,1,v1,.5,v1],2));g.setIndex([0,2,1,0,3,2,4,6,5,4,7,6].map((v,i,a)=>a[i]));mt.side=THREE.DoubleSide;const o=new THREE.Mesh(g,mt);o.frustumCulled=false;o.raycast=()=>{};o.renderOrder=-1;G.add(o);}
+  G.traverse(o=>{o.userData.noOcc=1;});S.scene.add(G);S.kg=G;if(S.stand)S.stand.visible=false;G.updateMatrixWorld(true);});}
+function shUpdate(S){if(!S.kg)return;const U=S.kU,md=skyMode();if(S.kMode===md)return;S.kMode=md;U.uDay.value.set(...SHDAY[md]);
+  const p=renderer.getRenderTarget(),sm=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(S.kRT);renderer.render(...S.kEnv);renderer.setRenderTarget(p);renderer.shadowMap.autoUpdate=sm;
+  if(S.kOut){const ph=S.kOut;shPic('out_'+S.key+'_'+md).then(t=>{if(S.kMode!==md||S.kOut!==ph)return t.dispose();if(ph.uniforms.t.value)ph.uniforms.t.value.dispose();ph.uniforms.t.value=t;ph.uniforms.k.value=1;},()=>{});}}
+function shDrop(k){const K=SHK[k];if(K.state!=='ready')return;Object.values(STORES).forEach(S=>{if(S.kit!==k||!S.kg)return;S.scene.remove(S.kg);S.kg.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});if(S.kOut&&S.kOut.uniforms.t.value)S.kOut.uniforms.t.value.dispose();S.kRT.dispose();S.kg=S.kOut=S.kU=S.kEnv=null;if(S.stand)S.stand.visible=true;});K.T.lm.dispose();K.T.env.dispose();K.T=K.bin=null;K.state=0;}
+// which shop do I need? the one I am in, else the nearest door within 26 m; the last one stays until another is wanted or I am 70 m off
+let shT=0;function shTick(){const S=W.store&&STORES[W.store];if(S&&S.kit){shLoad(S.kit);if(S.built){shAttach(S);shUpdate(S);}}const now=performance.now();if(now-shT<700)return;shT=now;
+  let k=S&&S.kit,d=1e9;if(!k&&W.outside)for(const n in STORES){const q=STORES[n];if(!q.kit)continue;const e=Math.hypot(q.out[0]-player.x,q.out[1]-player.z);if(e<d){d=e;k=q.kit;}}
+  if(k&&(S||d<26)){shLoad(k);for(const o in SHK)if(o!==k)shDrop(o);}else if(W.outside&&d>70)for(const o in SHK)shDrop(o);}
+// the plain boxes: [x0,x1,z0,z1,height,colour,(y0)]
+function standIn(S,G,[x0,x1,z0,z1,h],list){const g=new THREE.Group(),b=(a,c,y0,y1,e,f,m)=>BOXG(c-a,y1-y0,f-e,m,(a+c)/2,(y0+y1)/2,(e+f)/2,g),w=lam(0xe8e8e4);g.userData.noFX=1;
+  b(x0,x1,-.05,0,z0,z1,lam(0xcfccc4));b(x0,x1,h,h+.05,z0,z1,lam(0xf0f0ec));b(x0,x1,0,h,z0-.05,z0,w);b(x0-.05,x0,0,h,z0,z1,w);b(x1,x1+.05,0,h,z0,z1,w);
+  list.forEach(([a,c,e,f,H,col,y0])=>{b(a,c,y0||0,H,e,f,lam(col||0xb8bcc0));if(H-(y0||0)>1&&Math.min(c-a,f-e)>.2){const X=c-a>f-e;b(X?a:(a+c)/2-.05,X?c:(a+c)/2+.05,y0||0,H-.01,X?(e+f)/2-.05:e,X?(e+f)/2+.05:f,lam(col||0xb8bcc0));}});G.add(g);S.stand=g;occluders(S.scene);return g;}
+
 // evening television: a few made-up programmes, redrawn a few times a second only while the set is on
 function hkHands(){const hr=18+W.t/W.dur*3;HOME.clkH.rotation.x=-(hr%12)/12*Math.PI*2;HOME.clkM.rotation.x=-(hr%1)*Math.PI*2;}
 function hkTv(){const V=HKIT.tv,t=performance.now()/1000,k=Math.floor(t*6);if(k===V.k)return;V.k=k;const g=V.g,w=320,h=180,s=Math.floor(t/9)%4,q=t%9;const F=(c,x,y,a,b)=>{g.fillStyle=c;g.fillRect(x,y,a,b);},tx=(c,f,a,x,y)=>{g.fillStyle=c;g.font=f+' "Noto Sans JP",sans-serif';g.textAlign=a;g.fillText(x,y[0],y[1]);};
@@ -8778,10 +8827,10 @@ let rpgOn=false;
 function rpgView(slot){const el=rpgEl(),show=!!slot;if(show&&el.parentNode!==slot)slot.appendChild(el);if(el.hidden===show){el.hidden=!show;if(show)rDraw();}if(show)rFrame();} // lives inside the phone's screen
 
 const STORES={
-  konbini:{kind:'konbini',name:'DAILY MART',X:2000,hid:700000,rect:[-3.75,3.75,-4.6,4.7],spawn:[-2.5,3.9,0],out:[-4.1,109.3,0],obst:[[1.85,4.2,.3,3.7],[3.0,4.2,3.7,5.2],[-4.2,-2.95,1.9,3.5],[-1.75,-1.05,-3,1.5],[.05,.75,-3,1.5],[-4.2,-3.25,-2.6,1.6],[-4.2,1.9,-5.2,-4.25],[-.95,1.65,4.3,5.2],[-1.75,-1.05,4.0,4.6]],clerks:[],shoppers:[],
-    aisles:[-2.5,-.35,1.3],za:[-3.4,1.2],cross:[2.6,-3.75]},
-  konbini2:{kind:'konbini',name:'DAILY MART 繁華街店',X:2500,hid:650000,rect:[-3.75,3.75,-4.6,4.7],spawn:[-2.5,3.9,0],out:[-8.0,38.15,Math.PI/2],obst:[[1.85,4.2,.3,3.7],[3.0,4.2,3.7,5.2],[-4.2,-2.95,1.9,3.5],[-1.75,-1.05,-3,1.5],[.05,.75,-3,1.5],[-4.2,-3.25,-2.6,1.6],[-4.2,1.9,-5.2,-4.25],[-.95,1.65,4.3,5.2],[-1.75,-1.05,4.0,4.6]],clerks:[],shoppers:[],
-    aisles:[-2.5,-.35,1.3],za:[-3.4,1.2],cross:[2.6,-3.75]},
+  konbini:{kind:'konbini',name:'DAILY MART',X:2000,hid:700000,rect:[-6.05,6.0,-3.4,3.85],spawn:[3.2,3.5,0],out:[-4.1,109.3,0],kit:'konbini',obst:[[-4.75,-3.85,-2.95,2.6],[-2.45,-1.55,-2.95,2.6],[-.15,.75,-2.95,2.6],[1.95,2.95,-1.85,.55],[4.3,6.05,-3.6,3.05],[1.05,1.8,3.68,4.4],[-6.2,-5.3,3.6,4.4],[4.35,5.05,3.5,4.4],[5.05,6.4,3.68,4.4]],clerks:[],shoppers:[],
+    aisles:[-5.4,-3.15,-.85,1.35],za:[-2.6,2.2],cross:[2.98,-3.2]},
+  konbini2:{kind:'konbini',name:'DAILY MART 繁華街店',X:2500,hid:650000,rect:[-6.05,6.0,-3.4,3.85],spawn:[3.2,3.5,0],out:[-8.0,38.15,Math.PI/2],kit:'konbini',obst:[[-4.75,-3.85,-2.95,2.6],[-2.45,-1.55,-2.95,2.6],[-.15,.75,-2.95,2.6],[1.95,2.95,-1.85,.55],[4.3,6.05,-3.6,3.05],[1.05,1.8,3.68,4.4],[-6.2,-5.3,3.6,4.4],[4.35,5.05,3.5,4.4],[5.05,6.4,3.68,4.4]],clerks:[],shoppers:[],
+    aisles:[-5.4,-3.15,-.85,1.35],za:[-2.6,2.2],cross:[2.98,-3.2]},
   super:{kind:'super',name:'スーパーまるやす',X:3000,hid:600000,rect:[-7.6,7.6,-6.55,6.6],spawn:[5.6,5.9,0],out:[37.3,85.1,Math.PI],open:[9,20],obst:[[-1.5,-.5,3.2,5.4],[1.5,2.5,3.2,5.4],[-7.6,-6.45,1.75,5.55],[-5.05,-3.95,2.75,4.45],[-4.0,-3.0,-4.6,1.4],[-.5,.5,-4.6,1.4],[3.0,4.0,-4.6,1.4],[-7.8,7.8,-7.2,-6.2],[7.0,8.2,-4.6,1.6],[4.3,4.9,5.9,6.5],[6.55,7.25,4.95,5.65]],clerks:[],shoppers:[],
     aisles:[-5.4,-1.75,1.75,5.4],za:[-4.2,1.0],cross:[1.95,-5.5]},
   salon:{kind:'salon',name:'HAIR SALON Lumière',X:4500,hid:550000,rect:[-3.75,3.75,-4.25,4.25],spawn:[0,3.7,0],out:[-30.6,95.3,0],open:[10,20],obst:[[-3.4,-1.8,-4.5,-2.75],[-.8,.8,-4.5,-2.75],[1.8,3.4,-4.5,-2.75],[2.6,4.2,-3.2,-1.2],[-4.2,-1.7,2.2,4.5],[1.7,3.5,3.0,4.5],[-4.2,-3.3,-1.5,-.9],[3.3,4.2,.9,1.5]],clerks:[],shoppers:[]},
@@ -8796,6 +8845,7 @@ const STORES={
   vbase:{kind:'vbase',name:'みなと警察署 地下駐車場',X:9700,hid:250000,rect:[-8,8,-60,14],spawn:[0,12.6,0],out:[-17.9,59.6,-Math.PI/2],obst:[],clerks:[],shoppers:[],walk:vbWalk},
   police:{kind:'police',name:'みなと警察署',X:9300,hid:300000,rect:[-2.7,2.7,-2.7,2.7],spawn:[0,1.8,0],out:[-18.2,73.75,-Math.PI/2],obst:[[-.9,.9,-.5,.5],[-.35,.35,-1.6,-.95]],clerks:[],shoppers:[]},
   gym:{kind:'gym',name:'みなと市民体育館',X:GYMX,hid:450000,rect:[-8.6,8.6,-13.6,13.6],spawn:[-6.5,12.6,0],out:[53,77.7,Math.PI],open:[9,22],obst:[[-8.8,-7.9,-11.2,11.2],[7.9,8.8,-11.2,11.2],[5.8,8.8,12.45,13.8]],clerks:[],shoppers:[]}};
+Object.keys(STORES).forEach(k=>{STORES[k].key=k;});
 function storeOpen(k){const S=STORES[k];if(!S.open)return true;const c=gameClock(),h=c.h+c.m/60;return h>=S.open[0]&&h<S.open[1];}
 function storeWalk(x,z){const S=STORES[W.store];if(!S)return false;const lx=x-S.X;if(S.walk)return S.walk(lx,z);if(lx<S.rect[0]||lx>S.rect[1]||z<S.rect[2]||z>S.rect[3])return false;return!S.obst.some(o=>lx>o[0]-.12&&lx<o[1]+.12&&z>o[2]-.12&&z<o[3]+.12);}
 function enterStore(k){const S=STORES[k];if(!S.built)buildStore(k);W.outside=false;W.store=k;player.x=S.X+S.spawn[0];player.z=S.spawn[1];yaw=S.spawn[2];pitch=-.05;if(cur===me){view.yaw=yaw;view.pitch=-.05;}if(k!=='vbase'&&k!=='bpan')sfx.chime();}
@@ -8897,57 +8947,16 @@ function buildStore(k){vis(()=>{const S=STORES[k];const sc=new THREE.Scene();S.s
   const baskets=(x,z)=>{for(let i=0;i<6;i++){const b=basketMesh({type:'basket',items:[]});b.scale.setScalar(1.25);b.position.set(x,i*.06,z);G.add(b);}};
   sc.add(new THREE.HemisphereLight(0xffffff,0x9a9a90,.85));
   if(S.kind==='salon'||S.kind==='boutique'||S.kind==='gym'||S.kind==='ramen'||STN[S.kind]||S.kind==='trn0'||S.kind==='trn1'||S.kind==='police'||S.kind==='vbase'||S.kind==='bpan'){(STN[S.kind]?buildStation:({bpan:buildBpan,vbase:buildVivant,salon:buildSalon,boutique:buildBoutique,gym:buildGym,ramen:buildRamen,trn0:buildRide,trn1:buildRide,police:buildPolice})[S.kind])(S,G,B,C,PL,hit);storeLook(S,sc);sc.updateMatrixWorld(true);S.built=true;return;}
-  if(S.kind==='konbini'){const wall=lam(0xf3f4f2),grn=new THREE.MeshBasicMaterial({color:0x1a8a3a}),lt=new THREE.MeshBasicMaterial({color:0xf8fbff}),ox=S.X;G.updateMatrixWorld(true);
-    const L=(o,k,t,o2)=>libOn(o,k,t,ox,o2),alu=libMat('alu',0xd8dadc,1,1,{lite:false}),steel=libMat('stl',0xffffff,1,1,{lite:false});
-    PL(8,10,new THREE.MeshPhongMaterial({map:flo,shininess:60,specular:0x444444}),0,0,0,-Math.PI/2);PL(8,10,lam(0xf4f4f2),0,2.8,0,Math.PI/2);
-    PL(8,2.8,wall,0,1.4,-5);PL(10,2.8,wall,-4,1.4,0,0,Math.PI/2);PL(10,2.8,wall,4,1.4,0,0,-Math.PI/2);
-    B(8,.18,.02,grn,0,2.45,-4.99);B(.02,.18,10,grn,-3.99,2.45,0);B(.02,.18,10,grn,3.99,2.45,0);
-    const out=ctex(256,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#1a2240');gr.addColorStop(1,'#3a3040');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='#2a2a30';g.fillRect(0,h*.62,w,h*.38);for(let i=0;i<6;i++){g.fillStyle='#fff3c0';g.fillRect(20+i*40,h*.55,6,6);}});
-    streetView(G,PL,B,8,5.0,rr);PL(8,2.8,new THREE.MeshPhongMaterial({color:0xcfe0e6,transparent:true,opacity:.12,shininess:140,depthWrite:false}),0,1.4,5.0,0,Math.PI);for(let x=-3;x<=3;x+=1.5)B(.06,2.8,.06,lam(0xb8bcc0),x,1.4,4.97);B(8,.08,.08,lam(0xb8bcc0),0,2.3,4.97);
-    [-2.6,-.85,.9,2.7].forEach(x=>{B(.09,.022,9.3,lt,x,2.786,0);B(.15,.012,9.4,lam(0xd4d6d8),x,2.794,0);}); // continuous LED lines
-    [[-1.6,-1.5],[1.6,1.8],[-1.6,2.5]].forEach(([x,z])=>{const l=new THREE.PointLight(0xf6f8ff,.45,7,1.4);l.position.set(x,2.5,z);G.add(l);});
-    // reach-in drink cooler: 6 glass doors, real bottles and cans behind
-    B(6,2.1,.75,alu,-1.0,1.05,-4.62);B(5.9,1.95,.02,lam(0x20262c),-1.0,1.05,-4.97);B(6.04,.07,.06,alu,-1.0,2.07,-4.2);B(6.04,.1,.06,alu,-1.0,.06,-4.2);B(6.04,.32,.04,lam(0x2a3036),-1.0,2.32,-4.24);
-    const glass=GLASSM();
-    const coolKeys=[['water','pet'],['tea','pet'],['beer','can'],['strong','can'],['ukon','small'],['energy','can']];
-    coolKeys.forEach(([key,t],i)=>{const x0=-3.5+i,x=x0+.5;[.25,.62,1.0,1.38,1.74].forEach((y,li)=>{if(li)B(.94,.015,.6,lam(0xb8c0c6),x,y-.008,-4.6);fillRow(M,'x',x0+.03,x0+.97,-4.27,y,li===4?'pet':t,1,rr);});
-      PL(.96,1.9,glass,x,1.05,-4.22);B(.025,.62,.035,steel,x+.4,1.2,-4.16);B(.03,1.95,.05,alu,x0,1.05,-4.22);hit(.95,1.9,.4,x,1.05,-4.1,shelfSt(key));
-      const lab=ctex(128,32,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#c8372c';g.font='bold 15px "Noto Sans JP",sans-serif';g.textAlign='center';g.fillText(GOODS[key].n+' '+yen(GOODS[key].p),w/2,21);});PL(.7,.17,new THREE.MeshBasicMaterial({map:lab}),x,2.2,-4.22);});
-    B(5.9,.04,.6,new THREE.MeshBasicMaterial({color:0xf2f8ff}),-1.0,2.05,-4.6);
-    // onigiri / sandwiches open case on the left wall
-    B(.9,1.55,4.1,lam(0xd8dcde),-3.72,.775,-.5);B(.02,1.2,4.0,lam(0x20262c),-4.15,.95,-.5);
-    [.35,.7,1.05,1.4].forEach((y,li)=>{B(.6,.02,4.0,lam(0xc8ced2),-3.6,y-.01,-.5);B(.012,.035,4.0,PRICE_M(4),-3.28,y-.01,-.5);fillRow(M,'z',-2.5,1.5,-3.3,y,li<2?'onig':li===2?'pack':'carton',1,rr);});
-    hit(.7,1.3,4,-3.3,.85,-.5,shelfSt('onigiri'));
-    // two gondolas: snacks / cup noodles / sweets / daily goods
-    gondola(G,M,-1.4,-.75,4.5,[['bag','bag','box','cup'],['cup','box','jar','bag']],rr,1.5);gondola(G,M,.4,-.75,4.5,[['box','jar','box','bag'],['bag','cup','box','jar']],rr,1.5);
-    hit(.3,1.2,1.5,-1.95,.8,-1.5,shelfSt('chips'));hit(.3,1.2,1.5,-.85,.8,-1.5,shelfSt('noodle'));
-    // magazine rack under the window
-    B(2.5,.8,.5,lam(0xd8d6d0),.35,.4,4.65);for(let i=0;i<12;i++){const mg=B(.18,.25,.01,lam(BRANDS[i%BRANDS.length]),-.75+i*.2,.92,4.42);mg.rotation.x=-.25;}
-    baskets(-1.4,4.3);hit(.6,.5,.6,-1.4,.3,4.3,basketSt);
-    // counter: register, hot snack case, cigarettes, clerk
-    B(.7,1.0,3.2,lam(0xe8e4dc),2.2,.5,2.0);L(B(.74,.04,3.24,lam(0x8a7a6a),2.2,1.02,2.0),'oak',0xe8d4b8);B(.02,.9,3.2,lam(0x1a8a3a),1.84,.5,2.0);
-    {const r1=B(.32,.22,.3,lam(0x2a2a2c),2.2,1.15,2.6),r2=B(.02,.16,.24,new THREE.MeshBasicMaterial({color:0x3cd070}),2.03,1.2,2.6);if(propPut(G,'pos','POS',2.25,1.04,2.6,-Math.PI/2,.78)){G.remove(r1);G.remove(r2);}}
-    // self-serve coffee: the machine, a cup stack, the sign
-    {B(.42,.6,.44,lam(0x1a1a1c),2.2,1.34,.72);B(.3,.2,.02,new THREE.MeshBasicMaterial({color:0x2a5a8a}),1.98,1.5,.72);B(.2,.12,.2,steel,2.1,1.1,.72);C(.04,.035,.22,lam(0xf4f2ec),2.2,1.15,.38,10);
-      const t=ctex(256,96,(g,w,h)=>{g.fillStyle='#3a2416';g.fillRect(0,0,w,h);g.fillStyle='#f4e6c8';g.font='900 40px "Noto Sans JP",sans-serif';g.textAlign='center';g.fillText('COFFEE',w/2,48);g.font='700 22px "Noto Sans JP",sans-serif';g.fillText('R ¥120 / L ¥180',w/2,80);});
-      PL(.44,.165,new THREE.MeshBasicMaterial({map:t}),1.97,1.78,.72,0,-Math.PI/2);}
-    // ATM by the window
-    if(!propPut(G,'atm','ATM',3.6,0,4.45,-Math.PI/2,1)){B(.8,1.8,.76,lam(0x1a5aa0),3.6,.9,4.45);}
-    // ice cream chest freezer by the door
-    {B(.68,.8,1.45,lam(0xf2f2f0),-3.4,.4,2.7);B(.7,.04,1.47,alu,-3.4,.82,2.7);B(.6,.01,1.36,lam(0x2a3a4a),-3.4,.56,2.7);PL(.64,1.4,glass,-3.4,.85,2.7,-Math.PI/2);
-      for(let a=0;a<30;a++)M.add('box',-3.62+(a%4)*.145,.62,2.1+Math.floor(a/4)*.165,[0xf4f2ec,0xd83a5a,0x5a3a2a,0x2a8ad8,0xf2c21b][(a*7)%5],0,.12,.07,.14);
-      const t=ctex(256,64,(g,w,h)=>{g.fillStyle='#2a8ad8';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font='900 38px "Noto Sans JP",sans-serif';g.textAlign='center';g.fillText('アイス',w/2,46);});PL(.6,.15,new THREE.MeshBasicMaterial({map:t}),-3.05,.7,2.7,0,Math.PI/2);}
-    B(1.5,.012,1.0,lam(0x34383e),-2.5,.006,4.3); // entrance mat
-    tbarGrid(B,-4,4,-5,5,2.8);
-    popSign(G,PL,B,C,'お菓子','SNACKS','#f2c21b','#1a1a1a',-1.4,2.3,-.75,Math.PI/2,1.1);popSign(G,PL,B,C,'カップ麺・食品','FOODS','#c8261c','#fff',.4,2.3,-.75,Math.PI/2,1.1);
-    popSign(G,PL,B,C,'揚げたて!','ホットスナック','#e65100','#fff',2.2,2.25,1.2,Math.PI/2,1.0);popSign(G,PL,B,C,'おにぎり','全品 ¥110〜','#1a8a3a','#fff',-3.3,2.3,-.5,Math.PI/2,1.0);
-    poster(PL,'冷たい\nお茶','新発売','#2a8a5a','#fff',3.98,1.6,-3.2,-Math.PI/2);poster(PL,'夏の\nアイス','フェア開催中','#2a6ad8','#fff',-3.98,1.55,3.2,Math.PI/2,.55,.78);
-    poster(PL,'お弁当','あたためます','#c8261c','#fff',3.98,1.6,-2.4,-Math.PI/2);
-    B(.6,.42,.6,new THREE.MeshPhongMaterial({color:0xffe0b0,transparent:true,opacity:.35}),2.15,1.25,1.2);const hl=new THREE.PointLight(0xffb060,.6,1.2);hl.position.set(2.15,1.3,1.2);G.add(hl);for(let i=0;i<4;i++){const kb=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),lam(0xc88a30));kb.position.set(2.0+i*.1,1.12,1.2);G.add(kb);}
-    B(.32,1.4,2.6,lam(0x2a2a2e),3.85,1.6,2.0);for(let r=0;r<6;r++)fillRow(M,'z',.8,3.2,3.68,1.0+r*.22,'small',-1,rr);
-    hit(.5,.5,.7,1.8,1.25,1.2,shelfSt('karaage'));hit(.4,.5,.8,1.8,1.15,2.6,regSt,{register:true});
-    const ck=buildModel(STAFF_K,'#e8c09a');ck.g.position.set(3.2,0,2.4);ck.g.rotation.y=-Math.PI/2;G.add(ck.g);S.clerks.push({...ck,type:STAFF_K,skin:'#e8c09a',ctx:ck.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,bac:0,lv:0});setExpr(S.clerks[0],'normal');
-    hit(1.4,2.2,.3,-2.5,1.1,4.85,doorSt);addShoppers(S,G,2);}
+  if(S.kind==='konbini'){ // looks: shop/konbini (see SHK); here only what can be used, and the plain boxes that stop the aim
+    standIn(S,G,[-6.5,6.5,-4.5,4.5,2.75],[[-6.42,1.2,-4.5,-3.78,2.46,0x9aa4ac],[1.28,4.36,-4.5,-3.62,2.24,0xdfe4e6],[-6.5,-6.05,-2.74,1.97,2.12,0xe6e6e2],[-4.73,-3.87,-2.86,2.51,1.42],[-2.43,-1.57,-2.86,2.51,1.42],[-.13,.73,-2.86,2.51,1.42],[2.02,2.88,-1.75,.45,.84,0xf0f0ee],
+      [4.38,5.02,-3.1,3.0,1,0xc8a878],[6.05,6.5,-3.4,3.4,.92,0xe6e6e2],[6.32,6.5,-1,2.4,2.36,0x4a5056],[-6.1,-5.34,3.64,4.3,1.05,0xe6e6e2],[1.09,1.75,3.72,4.35,1.86,0x2a5aa0],[-5.1,.98,4.05,4.39,1.32,0xe6e6e2],[4.46,4.98,3.58,4.4,.6,0x2a8a3a],[5.07,6.37,3.77,4.2,.95,0xd8dcdc]]);
+    [[.25,.4,1.6],[-3.15,2.5,0],[4.9,2.45,1.2]].forEach(([x,y,z],i)=>{const l=new THREE.PointLight(0xf6f8ff,i?.42:.2,8,1.4);l.position.set(x,2.5,z);G.add(l);});
+    ['beer','strong','ukon','energy','tea','tea','water','water'].forEach((key,i)=>hit(.93,1.95,.3,-5.945+i*.95,1.15,-3.7,shelfSt(key)));
+    hit(1.8,1.6,.4,2.2,1.0,-3.72,shelfSt('onigiri'));
+    hit(.3,1.25,2.6,-4.78,.75,-.2,shelfSt('chips'));hit(.86,1.25,.4,-4.3,.75,2.36,shelfSt('chips'));hit(.3,1.25,3.6,-2.48,.75,-.2,shelfSt('noodle'));hit(.86,1.25,.4,-2.0,.75,2.36,shelfSt('noodle'));
+    hit(.6,.85,.95,4.72,.42,4.0,basketSt);hit(.5,.6,.86,4.62,1.3,.72,shelfSt('karaage'));[1.75,-.35].forEach(z=>hit(.6,.55,.95,4.62,1.28,z,regSt,{register:true}));
+    const ck=buildModel(STAFF_K,'#e8c09a');ck.g.position.set(5.5,0,1.7);ck.g.rotation.y=-Math.PI/2;G.add(ck.g);S.clerks.push({...ck,type:STAFF_K,skin:'#e8c09a',ctx:ck.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,bac:0,lv:0});setExpr(S.clerks[0],'normal');
+    hit(1.9,2.3,.3,3.2,1.15,4.4,doorSt);addShoppers(S,G,2);sc.userData.far=45;}
   else{const wall=lam(0xf4f2ec),org=new THREE.MeshBasicMaterial({color:0xe65100}),lt=new THREE.MeshBasicMaterial({color:0xf8fbff});
     PL(16,14,new THREE.MeshPhongMaterial({map:flo,shininess:50,specular:0x333333}),0,0,0,-Math.PI/2);PL(16,14,lam(0x8a8a86),0,3.4,0,Math.PI/2);
     PL(16,3.4,wall,0,1.7,-7);PL(14,3.4,wall,-8,1.7,0,0,Math.PI/2);PL(14,3.4,wall,8,1.7,0,0,-Math.PI/2);B(16,.3,.02,org,0,2.95,-6.99);
@@ -9764,11 +9773,11 @@ function render(dt){
     if(p.kind==='s'){const k=1-p.life/p.max;p.m.scale.setScalar(.2+k*p.grow);p.m.material.opacity=p.op*(1-k);}
     if(p.life<=0){scene.remove(p.m);if(p.m.material!==bubMat)p.m.material.dispose();parts.splice(i,1);}}
   const sc=W.store&&STORES[W.store].scene?STORES[W.store].scene:W.home&&HOME.scene?HOME.scene:(W.outside&&OUT.scene?OUT.scene:scene);if(HOME.sweat&&sc===HOME.scene){const r=roomOf(me);HOME.sweat.forEach(S=>{S.m.visible=S.room===r;});}footsteps();fxStep(dt);rainStep(dt,sc);wreckSmoke(dt);gfFollow(dt);detailCull(sc,camera);if(sc===OUT.scene){lightCap(sc,camera);walkersOut(dt);}else if(W.store==='vbase'||W.store==='bpan')lightCap(sc,camera,3);if(camera.parent!==sc){sc.add(camera);camera.far=sc===scene?40:sc===OUT.scene?170:(sc.userData.far||30);camera.updateProjectionMatrix();}
-  {const hx=phoneShown?-.22:.22;held.position.x+=(hx-held.position.x)*Math.min(1,dt*12);}phoneHold(dt);if(IZK.on&&sc===scene)izUpdate();drawScene(sc,dt);
+  {const hx=phoneShown?-.22:.22;held.position.x+=(hx-held.position.x)*Math.min(1,dt*12);}phoneHold(dt);if(IZK.on&&sc===scene)izUpdate();shTick();drawScene(sc,dt);
 }
 propsWhen(()=>setTimeout(()=>vis(()=>{phoneRig();}),1200));
 setTimeout(mpResumeBoot,0);
-if(window.__TEST__)window.__G={withPlayer,carHolder,vkDress,VK,startCommute,sfx,toast,sub,popMoney,SMP,goalFlash,playerShout,stTrain,trainSeg,nextDeps,gmNow,rushNow,arrest,R_,rTurn,rBuy,rGacha,noOpenShame,GLINE,RAMEN,health,TOPS_W,GYM,gymStart,gymStop,gymRelease,gymPress,gymMember,STORES,enterStore,applyLook,lookOf,lookCode,openLookUI,wearItem,outfitKey,OWN,forceSleep,dayWrap,get gOrd(){return W.gOrd;},leaveHome,enterCar,get trays(){return trays;},CARRYDAY,openGuestShop,enterAsGuest,guestSit,guestOrder,guestKeys,startPassout,sleepNow,exitHome,enterHome,crewReact,PARTIES,SLOTS,spawnParty,trySpawnParty,staffN,tgtKeys,partyServeDrink,partyServeFood,groupCards,PASS,putPass,sgServeBeer,sgServeFood,setJob,SEKKYO,GLINE,meddle,fryers,get rack(){return rack;},lineThreads,LW,JOB_NAME,setSky,NIGHT,buildOut,CREW_NOW,crewToday,MAKA,DAY,CREW,isWorkDay,OWN,SOCCER,get player(){return player;},faceUpdate,buildModel,NORMAL_TYPES,setExpr,renderer,THREE,occluders,walkHome,storeWalk,buildStore,W,P,get customers(){return customers;},regulars,cops,seats,player,messes,S,doors,setHand,getHand:()=>hand,newGlass,serveDrink,drinkLabel,spawn,hitPerson,playerAttack,findPath,persons,setYaw:v=>{yaw=v;view.yaw=v;},BIKE,render,canvas,camera,CARRY,pickUp,carryUse,startPassout,goOutsideFront,drawTownMap,HOME,DRV,goHome,leaveHome,openingTasks,RETA,get startMode(){return startMode;},CAR,OUT,goOutside,doAction,get view(){return view;},openMenu,setPitch:v=>{pitch=v;view.pitch=v;},MP,get players(){return players;},get me(){return me;},walkOut,otherCars,OOBST,walkable,floorAt,BANK,STORES,GOODS,storeOpen,gameClock,actionItems,locOf,VEH,aptOf,seedR,simStep,sampleInput,input,hashState,quantize,startMulti,hits,get later(){return LATER;},withPlayer,toSolo,update,startGame,get toiletUser(){return toiletUser;},trays,shout:playerShout,regQueue,SG,SGT,startStudents,returners,lostItems,dropLost,startClosing,closingTasks,get returns(){return returns;},setShopLights,endGame};
+if(window.__TEST__)window.__G={withPlayer,tlFrame,SHK,occluders,skyMode,carHolder,vkDress,VK,startCommute,sfx,toast,sub,popMoney,SMP,goalFlash,playerShout,stTrain,trainSeg,nextDeps,gmNow,rushNow,arrest,R_,rTurn,rBuy,rGacha,noOpenShame,GLINE,RAMEN,health,TOPS_W,GYM,gymStart,gymStop,gymRelease,gymPress,gymMember,STORES,enterStore,applyLook,lookOf,lookCode,openLookUI,wearItem,outfitKey,OWN,forceSleep,dayWrap,get gOrd(){return W.gOrd;},leaveHome,enterCar,get trays(){return trays;},CARRYDAY,openGuestShop,enterAsGuest,guestSit,guestOrder,guestKeys,startPassout,sleepNow,exitHome,enterHome,crewReact,PARTIES,SLOTS,spawnParty,trySpawnParty,staffN,tgtKeys,partyServeDrink,partyServeFood,groupCards,PASS,putPass,sgServeBeer,sgServeFood,setJob,SEKKYO,GLINE,meddle,fryers,get rack(){return rack;},lineThreads,LW,JOB_NAME,setSky,NIGHT,buildOut,CREW_NOW,crewToday,MAKA,DAY,CREW,isWorkDay,OWN,SOCCER,get player(){return player;},faceUpdate,buildModel,NORMAL_TYPES,setExpr,renderer,THREE,occluders,walkHome,storeWalk,buildStore,W,P,get customers(){return customers;},regulars,cops,seats,player,messes,S,doors,setHand,getHand:()=>hand,newGlass,serveDrink,drinkLabel,spawn,hitPerson,playerAttack,findPath,persons,setYaw:v=>{yaw=v;view.yaw=v;},BIKE,render,canvas,camera,CARRY,pickUp,carryUse,startPassout,goOutsideFront,drawTownMap,HOME,DRV,goHome,leaveHome,openingTasks,RETA,get startMode(){return startMode;},CAR,OUT,goOutside,doAction,get view(){return view;},openMenu,setPitch:v=>{pitch=v;view.pitch=v;},MP,get players(){return players;},get me(){return me;},walkOut,otherCars,OOBST,walkable,floorAt,BANK,STORES,GOODS,storeOpen,gameClock,actionItems,locOf,VEH,aptOf,seedR,simStep,sampleInput,input,hashState,quantize,startMulti,hits,get later(){return LATER;},withPlayer,toSolo,update,startGame,get toiletUser(){return toiletUser;},trays,shout:playerShout,regQueue,SG,SGT,startStudents,returners,lostItems,dropLost,startClosing,closingTasks,get returns(){return returns;},setShopLights,endGame};
 if(window.__TEST__)Object.assign(window.__G,{IZK,TL,tlFrame,makePlate,makeFood,PHV,armTo,rigUpdate,bakeFig,FIGS,placePax,walkOut,WALKX,DRIVE,PROPS,propPut,propMerge,renderer,OUT,HOME,mainScene:scene,frozenCheck,FROZEN,LamOrig,PhoOrig,OOBST,MAPB,VEH,goalEvent,CPRED,rookieMP,get BANK(){return BANK},rainDay,missionTick,dayAftermath,nextDay,AMBS,COPS_LIVE,ambulanceFor,nearWoman,gfList,GFM,gfAct,DAY,WRECKABLE,OWN,get handG(){return hand},get HKIT(){return HKIT},doAction,get heldMesh(){return heldMesh},bpWalk,get hand(){return hand},C4S,FXL,outfitType,buildModel,applyLook,setExpr,undressGuest,get CARRY(){return CARRY},NORMAL_TYPES,HX,emoteArms,emoteBody,rigUpdate,get input(){return input},sweatSurface,vbWalk,get AC(){return AC},FOOT,initAudio,vCaption,get BIKE(){return BIKE},get CAR(){return CAR}});
 if(window.__TEST__)window.__G.setCarEye=v=>{CAR_EYE=v;};
 camera.position.set(0,1.62,.2);
