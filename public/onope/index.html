@@ -194,8 +194,12 @@ html,body{height:100%;margin:0;overflow:hidden;background:#121110;color:var(--pa
 .rw-c b{font-family:var(--f-display);font-size:clamp(12px,3.8vmin,16px);letter-spacing:.25em}
 .rw-c.pick b{font-family:var(--f-body);letter-spacing:.02em;font-size:clamp(10px,3.1vmin,13px)}
 .rw-c small{font-size:clamp(8px,2.4vmin,10px);opacity:.75;margin-top:3px;line-height:1.3}
-#phone{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateX(-50%);width:min(270px,62vw);height:min(500px,78vh);height:min(500px,78dvh);background:#0c0c0e;border-radius:34px;padding:9px;box-shadow:0 0 0 2px #3a3a40,0 20px 50px rgba(0,0,0,.6);z-index:6;pointer-events:auto}
-.ph-screen{height:100%;box-sizing:border-box;border-radius:26px;overflow:hidden;background:#f2f3f5;color:#111;display:flex;flex-direction:column;font-family:"Noto Sans JP","Hiragino Sans",sans-serif}
+#phone{--h:min(560px,calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 22px));--w:max(240px,calc(var(--h)*.52));position:fixed;left:calc(50% - var(--w)/2);top:calc(env(safe-area-inset-top,0px) + (100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - var(--h))/2);width:var(--w);height:var(--h);background:#000;border-radius:27px;z-index:6;pointer-events:auto}#phone[hidden]{display:none}
+@supports (height:100dvh){#phone{--h:min(560px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 22px));top:calc(env(safe-area-inset-top,0px) + (100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - var(--h))/2)}}
+/* the phone is held in the middle of the view: everything that normally sits there steps aside */
+body.phoning #guide,body.phoning #cross,body.phoning #prompt,body.phoning #hand{visibility:hidden}body.phoning #toast{z-index:7}body.phoning #actMenu{z-index:47;background:rgba(6,8,16,.6)}
+body.phoning #subs{left:calc(max(12px,env(safe-area-inset-left,0px)) + 4px);transform:none;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:calc(50vw - 160px - max(12px,env(safe-area-inset-left,0px)));align-items:flex-start}
+.ph-screen{height:100%;box-sizing:border-box;border-radius:27px;overflow:hidden;background:#f2f3f5;color:#111;display:flex;flex-direction:column;font-family:"Noto Sans JP","Hiragino Sans",sans-serif}
 .ph-status{display:flex;justify-content:space-between;align-items:center;padding:7px 16px 3px;font-size:11px;font-weight:700}
 .ph-status .isl{width:62px;height:16px;background:#000;border-radius:10px}
 .ph-top{padding:6px 12px 8px;font-size:15px;display:flex;align-items:center;gap:6px;border-bottom:1px solid #e1e3e6;background:#fff}
@@ -277,7 +281,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:#121110;color:var(--pa
   .tk{padding:2px 7px 3px;font-size:10px}.tk .it{font-size:12px}
   #subs{bottom:calc(env(safe-area-inset-bottom,0px) + 44px);width:min(58vw,560px)}#subs .sub{font-size:12px}
   #act{width:80px;height:80px;font-size:18px}
-  #phone{left:calc(max(16px,env(safe-area-inset-left,0px)) + 6px);transform:none;top:calc(env(safe-area-inset-top,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px);height:auto;max-height:none;width:240px}
   .scrollcol{columns:2;column-gap:18px}.scrollcol .steps li,.scrollcol .note{break-inside:avoid}
   .card{max-width:900px;padding:16px 18px}.card h1{font-size:28px}.noren{height:40px;margin:-16px -18px 10px}
   #carHud{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 40px);padding:5px 12px}.tasks{font-size:11px}
@@ -3877,7 +3880,7 @@ function endGame(o={}){
   closeOverlays();
   if(!W.running)return;if(o.who==null)o.who=cur;if(MP.on&&cur!==me)return withPlayer(me,()=>endGame(o));
   if(o.allHome)o.home=HOME.endHow||'drive';
-  W.running=false;actUp();DAY.choosing=false;$('#dayEnd').hidden=true;$('#sleepAsk').hidden=true;$('#copAsk').hidden=true;$('#kpUI').hidden=true;$('#scopeUI').hidden=true;$('#shiftUI').hidden=true;if(OUT.engGain)OUT.engGain.gain.value=0;$('#carHud').hidden=true;$('#phone').hidden=true;phoneShown=false;openMenu(false);$('#drunkV').style.opacity=0;$('#punch').hidden=true;$('#actionBtn').hidden=true;$('#voice').hidden=true;$('#hurt').style.opacity=0;
+  W.running=false;actUp();DAY.choosing=false;$('#dayEnd').hidden=true;$('#sleepAsk').hidden=true;$('#copAsk').hidden=true;$('#kpUI').hidden=true;$('#scopeUI').hidden=true;$('#shiftUI').hidden=true;if(OUT.engGain)OUT.engGain.gain.value=0;$('#carHud').hidden=true;$('#phone').hidden=true;phoneShown=false;PHV.e=0;if(PHV.g)PHV.g.visible=false;document.body.classList.remove('phoning');openMenu(false);$('#drunkV').style.opacity=0;$('#punch').hidden=true;$('#actionBtn').hidden=true;$('#voice').hidden=true;$('#hurt').style.opacity=0;
   
   if(fryGain)fryGain.gain.value=0;if(waterGain)waterGain.gain.value=0;if(murmur)murmur.gain.value=0;
   $('#hud').hidden=true;$('#cross').hidden=true;$('#hand').hidden=true;actBtn.hidden=true;$('#prompt').textContent='';joyEl.hidden=true;subsEl.innerHTML='';
@@ -4112,6 +4115,7 @@ function updateAvatars(dt){
     av.head.rotation.set(-q.pitch*.7,0,0,'YXZ');
     if(q.P.atk==='punch'||(q.P.slashT!=null&&W.t-q.P.slashT<.3))armTo(av,1,'punch',dt,20);else if(q.hand)armTo(av,1,'tray',dt,8);else armTo(av,1,'hang',dt,6);
     if(q.hand&&q.hand.type==='bag')armTo(av,0,'hang',dt,6);else armTo(av,0,q.hand?'tray':'hang',dt,6);
+    if(av.phone){const ph=!!q.P.phone;if(ph){if(av.phone.parent!==av.hands[0])av.hands[0].add(av.phone);armTo(av,0,'phone',dt,7);}av.phone.visible=ph;}
     if(av.hv!==q.handV){av.hv=q.handV;if(av.item){av.item.parent&&av.item.parent.remove(av.item);av.item=null;}if(q.hand){av.item=vis(()=>itemMesh(q.hand));av.item.position.set(0,-.09,.06);if(q.hand.type==='glass')av.item.scale.setScalar(1.1);av.hands[1].add(av.item);}}
     if(q.P.emote){emoteArms(av,q.P.emote);vis(()=>rigUpdate(av,dt));emoteBody(av,q.P.emote);av.emo=1;}else{if(av.emo){av.emo=0;emoteClear(av);}vis(()=>rigUpdate(av,dt));}});
 }
@@ -4310,6 +4314,65 @@ function saveOwn(){try{localStorage.setItem('onope_items_v1',JSON.stringify(OWN)
 const yen=n=>'¥'+Math.round(n).toLocaleString();
 // hourly ¥1,100, ×1.25 after 22:00 (late-night premium); game minutes are counted from 18:00
 function wageFor(tIn,tOut){const m0=Math.max(tIn,-200)/W.dur*180,m1=tOut/W.dur*180;let y=0;for(let m=Math.floor(m0);m<m1;m++)y+=(m>=240?1375:1100)/60;return Math.round(y/10)*10;}
+/* ================= the phone in my right hand: a real 3D phone and hand in front of the camera; the live screen (#phone) is laid exactly over its glass =================
+   units of the model: the phone is .64 wide, its glass is the plane z=0 */
+const PHV={g:null,body:null,h:0,e:0,sx:0,sy:0,vx:0,vy:0,tap:0,yaw:0,pitch:0,rect:null,arm:null};
+// one smooth skin over bones: capsules blended together, then meshed (surface nets). Only what sticks out from behind the phone is built
+function handGeo(){const X0=-.5,X1=.92,Y0=-1.22,Y1=.34,Z0=-.52,Z1=.14,S=.0165,nx=Math.ceil((X1-X0)/S)+1,ny=Math.ceil((Y1-Y0)/S)+1,nz=Math.ceil((Z1-Z0)/S)+1;
+  const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25;};
+  const chain=pts=>{const q=[];for(let i=0;i<pts.length-1;i++){const [a,b]=[pts[i],pts[i+1]],d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];q.push([a[0],a[1],a[2],d[0],d[1],d[2],d[0]*d[0]+d[1]*d[1]+d[2]*d[2],a[3],b[3]-a[3]]);}return q;};
+  const cd=(q,x,y,z,k)=>{let r=9;for(const s of q){const ax=x-s[0],ay=y-s[1],az=z-s[2],t=Math.max(0,Math.min(1,(ax*s[3]+ay*s[4]+az*s[5])/s[6])),dx=ax-s[3]*t,dy=ay-s[4]*t,dz=az-s[5]*t,d=Math.sqrt(dx*dx+dy*dy+dz*dz)-s[7]-s[8]*t;r=r===9?d:smin(r,d,k);}return r;};
+  const F=[[.150,.050],[.034,.052],[-.082,.050],[-.190,.043]].map(([y,r],i)=>chain([[.12,y-.10,-.16,r*1.12],[-.2,y-.035,-.15,r*1.08],[-.345,y-.014,-.112,r*1.03],[-.374,y-.004,-.052,r*.98],[-.368,y+.004,-.006,r*.86]]));
+  const thumb=chain([[.31,-.54,-.17,.125],[.372,-.33,-.10,.084],[.396,-.14,-.03,.052],[.396,-.045,.0,.049],[.384,.06,.018,.0445],[.362,.15,.026,.034]]),palm=chain([[.2,-.2,-.19,.13],[.27,-.48,-.2,.15],[.36,-.70,-.235,.142],[.5,-1.02,-.29,.148],[.62,-1.3,-.33,.155]]);
+  const f=(x,y,z)=>{if(x>-.27&&x<.27&&y>-.42)return .1;let d=9;if(x<.1)for(const q of F)d=smin(d,cd(q,x,y,z,.05),.016);const h=smin(cd(thumb,x,y,z,.045),cd(palm,x,y,z,.09),.12);d=smin(d,h,.03);
+    const bx=Math.abs(x)-.316,bz=y<.03&&x>0?-.053-z:Math.abs(z+.027)-.026;return Math.max(d,-(Math.max(bx,bz)));}; // flesh sits flush against the phone's edge
+  const V=new Float32Array(nx*ny*nz),at=(i,j,k)=>i+nx*(j+ny*k);for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)V[at(i,j,k)]=f(X0+i*S,Y0+j*S,Z0+k*S);
+  const id=new Int32Array(nx*ny*nz).fill(-1),pos=[],nor=[],col=[],ix=[],G=(x,y,z)=>{const e=.006,a=f(x+e,y,z)-f(x-e,y,z),b=f(x,y+e,z)-f(x,y-e,z)+fold(x,y+e*.5,z)-fold(x,y-e*.5,z),c=f(x,y,z+e)-f(x,y,z-e),l=Math.hypot(a,b,c)||1;return[a/l,b/l,c/l];};
+  const E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]],cv=new Float32Array(8),fold=(x,y,z)=>{if(x<.3||y<-.4)return 0;const w=Math.exp(-Math.pow((y+.045)/.032,2));return .0016*w*Math.sin((y+(x-.4)*.12)*330);};
+  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){let m=0;for(let c=0;c<8;c++){cv[c]=V[at(i+(c&1),j+(c>>1&1),k+(c>>2))];if(cv[c]<0)m|=1<<c;}if(m===0||m===255)continue;
+    let x=0,y=0,z=0,n=0;for(const [a,b] of E){if((cv[a]<0)===(cv[b]<0))continue;const t=cv[a]/(cv[a]-cv[b]);x+=(a&1)+((b&1)-(a&1))*t;y+=(a>>1&1)+((b>>1&1)-(a>>1&1))*t;z+=(a>>2)+((b>>2)-(a>>2))*t;n++;}
+    x=X0+(i+x/n)*S;y=Y0+(j+y/n)*S;z=Z0+(k+z/n)*S;id[at(i,j,k)]=pos.length/3;pos.push(x,y,z);nor.push(...G(x,y,z));
+    // fingertips and joints are pinker, the skin darkens where it presses on the phone
+    let red=0;for(const q of [...F,thumb]){const s=q[q.length-1],d=Math.hypot(x-s[0]-s[3],y-s[1]-s[4],z-s[2]-s[5]);red=Math.max(red,Math.exp(-d*d/.0045));}{const d=Math.hypot(x-.400,y+.045,z-.045);red=Math.max(red,.55*Math.exp(-d*d/.003));}
+    const gap=Math.max(Math.abs(x)-.32,Math.abs(z+.027)-.027,0),sh=1-.42*Math.exp(-gap/.02);col.push(sh,sh*(1-.13*red),sh*(1-.15*red));}
+  const quad=(a,b,c,d,fl)=>{if(a<0||b<0||c<0||d<0)return;fl?ix.push(a,b,c,a,c,d):ix.push(a,c,b,a,d,c);};
+  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const o=V[at(i,j,k)]<0;
+    if(o!==(V[at(i+1,j,k)]<0))quad(id[at(i,j-1,k-1)],id[at(i,j,k-1)],id[at(i,j,k)],id[at(i,j-1,k)],o);
+    if(o!==(V[at(i,j+1,k)]<0))quad(id[at(i-1,j,k-1)],id[at(i-1,j,k)],id[at(i,j,k)],id[at(i,j,k-1)],o);
+    if(o!==(V[at(i,j,k+1)]<0))quad(id[at(i-1,j-1,k)],id[at(i,j-1,k)],id[at(i,j,k)],id[at(i-1,j,k)],o);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ix);return g;}
+function phoneRig(){if(PHV.g)return PHV.g;const g=PHV.g=new THREE.Group();g.visible=false;
+  const sm=skin0(noBump(new THREE.MeshPhongMaterial({color:0xe2b08a,vertexColors:true,shininess:22,specular:0x2a2220,emissive:0x120c08}))),hd=new THREE.Mesh(handGeo(),sm);hd.onBeforeRender=(r,s,c_,g_,m)=>sunTint(m,s);g.add(hd);
+  // nails: thumb, then the four fingertips curling over the left edge
+  const nm=skin0(noBump(new THREE.MeshPhongMaterial({color:0xeec2aa,shininess:90,specular:0x6a6060,emissive:0x120c08}))),ng=new THREE.SphereGeometry(1,14,10),M=new THREE.Matrix4(),nail=(p,dir,n,w,l)=>{const d=new THREE.Vector3(...dir).normalize(),nn=new THREE.Vector3(...n);nn.addScaledVector(d,-nn.dot(d)).normalize();const m=new THREE.Mesh(ng,nm),s=new THREE.Vector3().crossVectors(d,nn);M.makeBasis(s,d,nn);m.quaternion.setFromRotationMatrix(M);m.position.set(...p).addScaledVector(nn,0);m.scale.set(w,l,.012);m.onBeforeRender=(r,sc,c_,g_,mt)=>sunTint(mt,sc);g.add(m);};
+  nail([.366,.138,.0585],[-.23,.95,-.14],[.16,.14,.97],.0265,.039);
+  [[.150,.050],[.034,.052],[-.082,.050],[-.190,.043]].forEach(([y,r])=>nail([-.371-r*.78,y+.003,-.012],[.12,.1,.98],[-1,0,.1],r*.6,r*.72));
+  const sl=PHV.sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.235,.19,1.3,20,1,true),noBump(new THREE.MeshPhongMaterial({color:0x1f2c55,shininess:6,specular:0x101010,side:2})));sl.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),new THREE.Vector3(-.36,.9,.14).normalize());sl.position.set(.83,-1.78,-.42);g.add(sl);
+  g.traverse(o=>{o.frustumCulled=false;o.userData.noOcc=true;});camera.add(g);return g;}
+function phoneBody(h){if(PHV.body&&Math.abs(PHV.h-h)<.004)return;const g=phoneRig();if(PHV.body){g.remove(PHV.body);PHV.body.traverse(o=>{if(o.geometry)o.geometry.dispose();});}PHV.h=h;const b=PHV.body=new THREE.Group();
+  const rr=(w,hh,r)=>{const s=new THREE.Shape(),x=w/2,y=hh/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-Math.PI/2,0);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,Math.PI/2);s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,Math.PI/2,Math.PI);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,Math.PI,Math.PI*1.5);return s;};
+  const fm=PHV.fm||(PHV.fm=noBump(new THREE.MeshPhongMaterial({color:0x6a6c74,shininess:70,specular:0xb0b4c0,emissive:0x0c0c10}))),gm=PHV.gm||(PHV.gm=noBump(new THREE.MeshPhongMaterial({color:0x08080a,shininess:120,specular:0x505058})));
+  const fr=new THREE.Mesh(new THREE.ExtrudeGeometry(rr(.628,h-.012,.084),{depth:.042,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelSegments:3,curveSegments:10}),fm);fr.position.z=-.049;b.add(fr);
+  const gl=new THREE.Mesh(new THREE.ShapeGeometry(rr(.630,h-.010,.085),10),gm);gl.position.z=.0004;b.add(gl);
+  [[.322,.24,.13],[-.322,.30,.075],[-.322,.205,.075]].forEach(([x,y,l])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.008,l,.018),fm);m.position.set(x,y*h,-.025);b.add(m);});
+  b.traverse(o=>{o.frustumCulled=false;o.userData.noOcc=true;});g.add(b);}
+const PHONE_D=.13,PHONE_BZ=5; // metres from the eye (inside the reach of any wall), bezel in px
+// every frame: raise / lower, let it lag a little behind the view and bob with the steps, and move the screen with it
+function phoneHold(dt){const el=$('#phone'),on=phoneShown&&W.running;if(!on&&PHV.e<=0){if(PHV.g&&PHV.g.visible){PHV.g.visible=false;el.hidden=true;document.body.classList.remove('phoning');}PHV.yaw=view.yaw;PHV.pitch=view.pitch;return;}
+  const g=phoneRig();if(!W.running){PHV.e=0;return;}
+  if(!g.visible){g.visible=true;document.body.classList.add('phoning');PHV.rect=null;PHV.sx=PHV.sy=PHV.vx=PHV.vy=0;PHV.yaw=view.yaw;PHV.pitch=view.pitch;const c=clothMat(outfitType(me).top||0x1f2c55);PHV.sleeve.material.color.copy(c.color);c.dispose();}
+  const key=lastCW+'x'+lastCH+'x'+innerHeight;if(!PHV.rect||PHV.rect.key!==key)PHV.rect={key,x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight};
+  const R=PHV.rect;PHV.e=clamp(PHV.e+(on?dt/.34:-dt/.24),0,1);const e=PHV.e,k=1-(on?1-Math.pow(1-e,3):e*e*(3-2*e));
+  // sway: a soft spring towards where the view is heading
+  let dy=view.yaw-PHV.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const dp=view.pitch-PHV.pitch;PHV.yaw=view.yaw;PHV.pitch=view.pitch;const st=Math.min(dt,.033);PHV.sx=clamp(PHV.sx+dy*70,-22,22);PHV.sy=clamp(PHV.sy+dp*50,-16,16);
+  PHV.vx+=(-150*PHV.sx-22*PHV.vx)*st;PHV.vy+=(-150*PHV.sy-22*PHV.vy)*st;PHV.sx+=PHV.vx*st;PHV.sy+=PHV.vy*st;PHV.tap=Math.max(0,PHV.tap-dt/.16);if(Math.abs(PHV.sx)<.05&&Math.abs(PHV.vx)<.5)PHV.sx=PHV.vx=0;if(Math.abs(PHV.sy)<.05&&Math.abs(PHV.vy)<.5)PHV.sy=PHV.vy=0;
+  const mv=players[me]&&players[me].moved&&!(W.outside&&(CAR.inCar||W.ride!=null)),wx=mv?Math.sin(bob*.5)*2.2:0,wy=mv?Math.abs(Math.cos(bob*.5))*2.6:0;PHV.wx=(PHV.wx||0)+(wx-(PHV.wx||0))*Math.min(1,dt*12);PHV.wy=(PHV.wy||0)+(wy-(PHV.wy||0))*Math.min(1,dt*12);if(!mv&&Math.abs(PHV.wx)+Math.abs(PHV.wy)<.08)PHV.wx=PHV.wy=0;
+  const ox=PHV.sx+PHV.wx+k*lastCW*.10,oy=PHV.sy+PHV.wy+Math.sin(PHV.tap*Math.PI)*1.6+k*(lastCH*1.02+20),a=k*.42;
+  const tf=k<.0005&&!ox&&!oy?'none':`translate(${ox.toFixed(2)}px,${oy.toFixed(2)}px) rotate(${a.toFixed(4)}rad)`;if(tf!==PHV.tf){PHV.tf=tf;el.style.transform=tf;}
+  const u=(R.w+PHONE_BZ*2)/.64;phoneBody((R.h+PHONE_BZ*2)/u);const wpp=2*PHONE_D*Math.tan(camera.fov*Math.PI/360)/lastCH;
+  g.scale.setScalar(u*wpp);g.position.set((R.x+R.w/2+ox-lastCW/2)*wpp,-(R.y+R.h/2+oy-lastCH/2)*wpp,-PHONE_D);g.rotation.z=-a;}
+$('#phone').addEventListener('pointerdown',()=>{PHV.tap=1;});
+
 /* ---- the phone (local UI) ---- */
 let phoneShown=false,phoneTab='home',phoneChat=null,phoneSeen={},GFSEEN={};
 function gameClock(){const mins=Math.floor(W.t/W.dur*180);return{h:18+Math.floor(mins/60),m:((mins%60)+60)%60,mins,txt:clockFmt(W.t)};}
@@ -4411,7 +4474,7 @@ let mapZoom=false;
 function myMapPos(){if(W.store){const o=STORES[W.store].out;return[o[0],o[1],0];}if(W.home){const d=roomDoor();return[d[0],d[1],0];}if(W.outside&&CAR.inCar)return[CAR.x,CAR.z,CAR.h+view.yaw];const p=players[me].pos;return[p.x,p.z,view.yaw];}
 function phoneView(dt){const on=!!players[me].P.phone;{const pl=on&&phoneTab==='rpg';if(pl!==rpgOn&&!input.acQ){input.acQ=pl?48:49;rpgOn=pl;}rpgView(pl&&phoneShown?document.getElementById('rpgSlot'):null);}if(on&&!phoneShown)phoneTab='home';
   if(on&&phoneTab==='map'){const c=document.getElementById('phMap');if(c){const m=myMapPos();drawTownMap(c.getContext('2d'),c.width,c.height,{zoom:mapZoom,cx:m[0],cz:m[1],me:m,car:[CAR.x,CAR.z]});}}
-  if(on!==phoneShown){phoneShown=on;const el=$('#phone');el.hidden=!on;if(on){phoneChat=null;renderPhone();}}
+  if(on!==phoneShown){phoneShown=on;const el=$('#phone');el.style.pointerEvents=on?'':'none';if(on){el.hidden=false;phoneChat=null;renderPhone();}} // (phoneHold hides it once it is lowered)
   phoneRT-=dt;if(phoneRT<=0){phoneRT=1;if(phoneShown)renderPhone();const un=lineThreads().reduce((s,t)=>s+Math.max(0,t.unread),0);if(un>lastUnread&&!phoneShown){toast('📱 LINEが届いた');sfx.clink(2);}lastUnread=un;{const b=$('#actBadge'),t=un>99?'99+':String(un);if(b.hidden!==!un)b.hidden=!un;if(un&&b.textContent!==t)b.textContent=t;}}
   if(menuOpen){menuRT-=dt;if(menuRT<=0){menuRT=.5;renderMenu();}}
   const b=players[me].P.bac||0,lv=drunkLv(b),pl=$('#drunkP');if(pl.hidden!==(lv===0)){pl.hidden=lv===0;}if(lv)$('#drunkN').textContent=DRUNK_TXT[lv];
@@ -5377,7 +5440,8 @@ function updateSelf(dt,cp){const sb=selfBody(),sc=camera.parent;if(!sc)return;if
   if(P.atk==='punch'){const e=Math.min(1,P.atkT/.13);R0.tgt=[-.04,.32,.25+.35*e];R0.tgtCurl=1.6;}
   else if(CARRY.c){R0.tgt=[-.2,.36,.02];L0.tgt=[.2,.36,.02];R0.tgtCurl=L0.tgtCurl=1.3;}
   else if(inC||bike){R0.tgt=[-.17,.1,.4];L0.tgt=[.17,.1,.4];R0.tgtCurl=L0.tgtCurl=1.4;} // hands on the wheel / handlebar
-  else if(hand&&heldMesh){tgt(R0,held.localToWorld(_sv.set(.07,.0,.02)),1.3);}
+  else if(hand&&heldMesh){const lf=held.position.x<0;tgt(lf?L0:R0,held.localToWorld(_sv.set(lf?-.07:.07,.0,.02)),1.3);}
+  if(PHV.g&&PHV.g.visible&&P.atk!=='punch'&&!CARRY.c)tgt(R0,camera.localToWorld(_sv.set(.03,-.13,-.33)),1);
   // kick (attack kick or a soccer shot): swing the right leg
   if(P.atk==='kick')SELF.kickT=Math.max(SELF.kickT,.2);
   sb.kickE=SELF.kickT>0?Math.sin(Math.min(1,1-SELF.kickT/.35)*Math.PI):null;SELF.kickT=Math.max(0,SELF.kickT-dt);sb.kickLeg=0;
@@ -6768,7 +6832,7 @@ function makeMirror(w,h){const rt=new THREE.WebGLRenderTarget(640,360),DB=new TH
     Q.x=(Math.sign(CP.x)+pm.elements[8])/pm.elements[0];Q.y=(Math.sign(CP.y)+pm.elements[9])/pm.elements[5];Q.z=-1;Q.w=(1+pm.elements[10])/pm.elements[14];CP.multiplyScalar(2/CP.dot(Q));
     pm.elements[2]=CP.x;pm.elements[6]=CP.y;pm.elements[10]=CP.z+1;pm.elements[14]=CP.w;
     r.getDrawingBufferSize(DB);{const k=Math.min(1,1600/Math.max(DB.x,1),900/Math.max(DB.y,1))*.6,rw=Math.max(256,Math.round(DB.x*k)),rh=Math.max(144,Math.round(DB.y*k));if(rt.width!==rw||rt.height!==rh)rt.setSize(rw,rh);}
-    busy=true;m.visible=false;if(m.userData.pre)m.userData.pre();const crt=r.getRenderTarget();r.setRenderTarget(rt);r.clear();r.render(sc,vc);r.setRenderTarget(crt);if(m.userData.post)m.userData.post();m.visible=true;busy=false;};
+    busy=true;m.visible=false;const pv=PHV.g&&PHV.g.visible;if(pv)PHV.g.visible=false;if(m.userData.pre)m.userData.pre();const crt=r.getRenderTarget();r.setRenderTarget(rt);r.clear();r.render(sc,vc);r.setRenderTarget(crt);if(pv)PHV.g.visible=true;if(m.userData.post)m.userData.post();m.visible=true;busy=false;};
   return m;}
 // my whole body, only drawn into the mirror (the first-person body has no head)
 function mirrorTwin(dt){if(!HOME.mirror)return;const ok=outfitKey(me);if(!HOME.twin||HOME.twin.of!==ok){if(HOME.twin)HOME.scene.remove(HOME.twin.g);const ty=outfitType(me),t=vis(()=>buildModel(ty,'#e2b08a'));Object.assign(t,{type:ty,skin:'#e2b08a',ctx:t.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,lv:0,of:ok});vis(()=>setExpr(t,'normal'));t.g.visible=false;HOME.scene.add(t.g);HOME.twin=t;}
@@ -9133,12 +9197,13 @@ function render(dt){
     if(p.kind==='s'){const k=1-p.life/p.max;p.m.scale.setScalar(.2+k*p.grow);p.m.material.opacity=p.op*(1-k);}
     if(p.life<=0){scene.remove(p.m);if(p.m.material!==bubMat)p.m.material.dispose();parts.splice(i,1);}}
   const sc=W.store&&STORES[W.store].scene?STORES[W.store].scene:W.home&&HOME.scene?HOME.scene:(W.outside&&OUT.scene?OUT.scene:scene);if(HOME.sweat&&sc===HOME.scene){const r=roomOf(me);HOME.sweat.forEach(S=>{S.m.visible=S.room===r;});}footsteps();fxStep(dt);rainStep(dt,sc);wreckSmoke(dt);gfFollow(dt);detailCull(sc,camera);if(sc===OUT.scene){lightCap(sc,camera);walkersOut(dt);}else if(W.store==='vbase'||W.store==='bpan')lightCap(sc,camera,3);if(camera.parent!==sc){sc.add(camera);camera.far=sc===scene?40:sc===OUT.scene?170:(sc.userData.far||30);camera.updateProjectionMatrix();}
-  drawScene(sc,dt);
+  {const hx=phoneShown?-.22:.22;held.position.x+=(hx-held.position.x)*Math.min(1,dt*12);}phoneHold(dt);drawScene(sc,dt);
 }
+propsWhen(()=>setTimeout(()=>vis(()=>{phoneRig();}),1200));
 propsWhen(()=>interiorFX(scene,{gr:{gk:.34,st:.22,ao:.66},poolOp:.38}));
 setTimeout(mpResumeBoot,0);
 if(window.__TEST__)window.__G={stTrain,trainSeg,nextDeps,gmNow,rushNow,arrest,R_,rTurn,rBuy,rGacha,noOpenShame,GLINE,RAMEN,health,TOPS_W,GYM,gymStart,gymStop,gymRelease,gymPress,gymMember,STORES,enterStore,applyLook,lookOf,lookCode,openLookUI,wearItem,outfitKey,OWN,forceSleep,dayWrap,get gOrd(){return W.gOrd;},leaveHome,enterCar,get trays(){return trays;},CARRYDAY,openGuestShop,enterAsGuest,guestSit,guestOrder,guestKeys,startPassout,sleepNow,exitHome,enterHome,crewReact,PARTIES,SLOTS,spawnParty,trySpawnParty,staffN,tgtKeys,partyServeDrink,partyServeFood,groupCards,PASS,putPass,sgServeBeer,sgServeFood,setJob,SEKKYO,GLINE,meddle,fryers,get rack(){return rack;},lineThreads,LW,JOB_NAME,setSky,NIGHT,buildOut,CREW_NOW,crewToday,MAKA,DAY,CREW,isWorkDay,OWN,SOCCER,get player(){return player;},faceUpdate,buildModel,NORMAL_TYPES,setExpr,renderer,THREE,occluders,walkHome,storeWalk,buildStore,W,P,get customers(){return customers;},regulars,cops,seats,player,messes,S,doors,setHand,getHand:()=>hand,newGlass,serveDrink,drinkLabel,spawn,hitPerson,playerAttack,findPath,persons,setYaw:v=>{yaw=v;view.yaw=v;},BIKE,render,canvas,camera,CARRY,pickUp,carryUse,startPassout,goOutsideFront,drawTownMap,HOME,DRV,goHome,leaveHome,openingTasks,RETA,get startMode(){return startMode;},CAR,OUT,goOutside,doAction,get view(){return view;},openMenu,setPitch:v=>{pitch=v;view.pitch=v;},MP,get players(){return players;},get me(){return me;},walkOut,otherCars,OOBST,walkable,floorAt,BANK,STORES,GOODS,storeOpen,gameClock,actionItems,locOf,VEH,aptOf,seedR,simStep,sampleInput,input,hashState,quantize,startMulti,hits,get later(){return LATER;},withPlayer,toSolo,update,startGame,get toiletUser(){return toiletUser;},trays,shout:playerShout,regQueue,SG,SGT,startStudents,returners,lostItems,dropLost,startClosing,closingTasks,get returns(){return returns;},setShopLights,endGame};
-if(window.__TEST__)Object.assign(window.__G,{bakeFig,FIGS,placePax,walkOut,WALKX,DRIVE,PROPS,propPut,propMerge,renderer,OUT,HOME,mainScene:scene,frozenCheck,FROZEN,LamOrig,PhoOrig,OOBST,MAPB,VEH,goalEvent,CPRED,rookieMP,get BANK(){return BANK},rainDay,missionTick,dayAftermath,nextDay,AMBS,COPS_LIVE,ambulanceFor,nearWoman,gfList,GFM,gfAct,DAY,WRECKABLE,OWN,get handG(){return hand},doAction,get heldMesh(){return heldMesh},bpWalk,get hand(){return hand},C4S,FXL,outfitType,buildModel,applyLook,setExpr,undressGuest,get CARRY(){return CARRY},NORMAL_TYPES,HX,emoteArms,emoteBody,rigUpdate,get input(){return input},sweatSurface,vbWalk,get AC(){return AC},FOOT,initAudio,vCaption,get BIKE(){return BIKE},get CAR(){return CAR}});
+if(window.__TEST__)Object.assign(window.__G,{PHV,armTo,rigUpdate,bakeFig,FIGS,placePax,walkOut,WALKX,DRIVE,PROPS,propPut,propMerge,renderer,OUT,HOME,mainScene:scene,frozenCheck,FROZEN,LamOrig,PhoOrig,OOBST,MAPB,VEH,goalEvent,CPRED,rookieMP,get BANK(){return BANK},rainDay,missionTick,dayAftermath,nextDay,AMBS,COPS_LIVE,ambulanceFor,nearWoman,gfList,GFM,gfAct,DAY,WRECKABLE,OWN,get handG(){return hand},doAction,get heldMesh(){return heldMesh},bpWalk,get hand(){return hand},C4S,FXL,outfitType,buildModel,applyLook,setExpr,undressGuest,get CARRY(){return CARRY},NORMAL_TYPES,HX,emoteArms,emoteBody,rigUpdate,get input(){return input},sweatSurface,vbWalk,get AC(){return AC},FOOT,initAudio,vCaption,get BIKE(){return BIKE},get CAR(){return CAR}});
 if(window.__TEST__)window.__G.setCarEye=v=>{CAR_EYE=v;};
 camera.position.set(0,1.62,.2);
 {const _bm=buildModel;buildModel=function(t,s){const m=_bm(t,s);m.blob=blob(m.g,0,.02,.6,.48,.012);return m;};}
