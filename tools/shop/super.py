@@ -47,7 +47,7 @@ with grp(0):
 def ball(r,m,x,y,z,sq=1,ry=0,seg=8,stem=None):
     lathe([(0,-r*sq),(r*.62,-r*.72*sq),(r,-r*.05),(r*.86,r*.52*sq),(r*.45,r*.88*sq),(0,r*.80*sq)],m,x,y,z,seg,(rnd.uniform(-.4,.4),ry,rnd.uniform(-.4,.4)),ang=70)
     if stem:cyl(.004,.003,.02,stem,x,y+r*sq*.88,z,4,0)
-F=lambda c,r=.35:M('flat',c,r)
+def F(c,r=.35):m=dict(M('flat',c,r));m['pr']=1;return m   # produce: shaded from its shape (export.py)
 APP=[F(0xa81c18,.22),F(0xb8301c,.22),F(0xc0482a,.22)];ORA=[F(0xe07a10,.5),F(0xe88a18,.5)];LEM=F(0xe8c820,.45);TOM=[F(0xc42414,.14),F(0xd03418,.14)];ONI=[F(0xb87434,.35),F(0xa8642a,.35)];POT=F(0xb08a54,.8);CAB=[F(0x9cc06a,.5),F(0x86b050,.5)];LET=[F(0x7cb03c,.5),F(0x94c04c,.5)]
 CAR=F(0xe0661a,.5);DAI=F(0xe8e8dc,.4);CUC=[F(0x2c5a22,.4),F(0x244e1e,.4)];EGG=F(0x241030,.1);BAN=[F(0xe8c42c,.45),F(0xe0ba30,.45)];AVO=F(0x26321a,.6);STE=F(0x4a3a20,.8);PAP=[F(0xc82014,.12),F(0xe8b010,.12),F(0x2c7a24,.14)];GRAPE=F(0x2a1838,.2);SPI=[F(0x2e6a24,.5),F(0x3a7a2a,.5)]
 def heap(w,d,r,fn,lay=3,y=0):   # a pile in a shallow tray, w along x, d along z
@@ -115,7 +115,7 @@ with grp(0):
     for z,n in((1.9,'g_veg'),(-1.6,'g_veg')):[pic(n,1.3,0,6.0+s*.03,2.3+.23,z,s*pi/2,e=(0,.5)) for s in(-1,1)];box(.05,.40,1.32,BLK,6.0,2.53,z,.003)
     # chilled wet case along the right wall: leaves, mushrooms, cut fruit
     with at(X1-.12,0,1.55,-pi/2):
-        W=6.2;deckcase(W,None,[(1.47,.44,('ctn',None,'swt')),(1.78,.38,('sau','sau'))],m=GRNt,e=26)
+        W=6.2;deckcase(W,None,[(1.47,.44,('ctn','dly','ctn','swt')),(1.78,.38,('sau','sau'))],m=GRNt,e=26)
         for r,(y,d_) in enumerate(((.42,.80),(.95,.52))):
             box(W-.05,.02,d_,BLK,0,y-.01,.05+d_/2,.001);ks=[['spi','cab','let','spi','pap','tom','spi'],['spi','cuc','spi','car','spi','egg']][r];bw=(W-.1)/len(ks)
             with at(0,y+.02,.05+d_/2,0,1,.12):

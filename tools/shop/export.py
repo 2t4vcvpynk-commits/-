@@ -13,6 +13,15 @@ for ii,i in enumerate(st):
         j=st[h[2]]
         if nt[j]@nt[i]>.97 and ar[j]>4e-6:lift[j]=max(lift[j],.0018-h[3])
 T=(T+nt[:,None]*lift[:,None,None]);print('lifted',(lift>0).sum(),round(time.time()-t0,1))
+if SH=='salon':   # butt the floor boards: a 2 mm gap turns into dotted lines on a phone
+    f=np.nonzero((x==2)&(np.ptp(T[...,1],axis=1)<1e-4)&(np.abs(T[...,1].mean(1))<.0035)&(N[:,0,1]>.9))[0];v=T[f][...,0];s=np.round((v+4.6)/.196)*.196-4.6;T[f,:,0]=np.where(np.abs(v-s)<.0015,s,v);print('boards',len(f))
+if SH=='ramen':   # the boards of the counter meet (what is behind them was culled, a gap would look into the kitchen)
+    import ramen as _r;f=np.nonzero(((T[...,2]>-.8635)&(T[...,2]<-.8485)&(T[...,1]>.095)&(T[...,1]<.985)).all(1)&(np.ptp(T[...,0],axis=1)<.26))[0];m=np.mod(T[f][...,0]-_r.X0+1e-4,.25);T[f,:,0]-=np.where((m>.009)&(m<.0155),.010,0);print('counter',len(f))
+# produce is too small for the light map: one texel per piece, shaded by its shape
+tc=np.repeat(t[:,None],3,1);pr=np.nonzero(q[:,2]==7)[0];o=Z['o'][k];lm=lm.copy();rn=np.random.RandomState(4)
+for ob in np.unique(o[pr]):
+    f=pr[o[pr]==ob];w=np.linalg.norm(np.cross(T[f,1]-T[f,0],T[f,2]-T[f,0]),axis=1);b=f[np.argmax(w*np.clip(nt[f,1],.05,1))];lm[f]=lm[b].mean(0);y=T[f][...,1];h=(y-y.min())/max(np.ptp(y),1e-4)
+    sh=(.26+.74*np.clip(.5+.5*N[f][...,1],0,1)**1.4)*(.55+.45*h);j=rn.uniform(.82,1.14)*(1+rn.uniform(-.06,.06,3));tc[f]=t[f][:,None]*j*sh[...,None]
 c=T.mean(1);Mt=json.load(open(WD+'meta.json'));B=Mt['bounds'];ax=0 if B[3]-B[0]>=B[5]-B[2] else 2;NC=max(3,round((B[3+ax]-B[ax])/4.5));ch=np.clip(((c[:,ax]-B[ax])/(B[3+ax]-B[ax])*NC).astype(int),0,NC-1);CN=[str(i) for i in range(NC)]
 mat=np.where(q[:,4]>0,99,np.where(q[:,3]>0,20+q[:,2]*2+(x==10),x)).astype(int)   # 20 lamp-flat 21 lamp-print 22 always-flat 23 always-print
 blob=bytearray();out=[];nv=0
@@ -21,7 +30,7 @@ def put(a):
     o=len(blob);blob.extend(a.tobytes());return[o,a.size]
 for ci in range(len(CN)):
     for m in np.unique(mat[ch==ci]):
-        s=np.nonzero((ch==ci)&(mat==m))[0];P=T[s].reshape(-1,3);n=N[s].reshape(-1,3);r=np.repeat(q[s,0],3);me=np.repeat(q[s,1] if m<20 or m==99 else q[s,3]/10,3);ti=np.repeat(t[s],3,0)
+        s=np.nonzero((ch==ci)&(mat==m))[0];P=T[s].reshape(-1,3);n=N[s].reshape(-1,3);r=np.repeat(q[s,0],3);me=np.repeat(q[s,1] if m<20 or m==99 else q[s,3]/10,3);ti=tc[s].reshape(-1,3)
         qp=np.round(np.clip(P/15,-1,1)*32767).astype('<i2');qn=np.round(np.clip(np.c_[n,r],-1,1)*127).astype('i1');ql=np.round(np.clip(lm[s].reshape(-1,2),0,1)*65535).astype('<u2');qt=np.round(np.clip(np.c_[(np.clip(ti,0,8)/8)**(1/2.2),me],0,1)*255).astype('u1');u=U[s]
         u=(u-np.floor(u.reshape(len(u),-1,2).min(1))[:,None] if m!=10 and m not in(21,23) else u).reshape(-1,2).astype('<f4')
         C=np.concatenate([a.view('u1').reshape(len(P),-1) for a in(qp,qn,ql,qt,np.round(u*4000).astype('<i4'))],1);C=np.ascontiguousarray(C);_,ix,inv=np.unique(C.view([('',C.dtype)]*C.shape[1]).ravel(),return_index=True,return_inverse=True);inv=inv.ravel();_,fi=np.unique(inv,return_index=True);rk=np.argsort(np.argsort(fi));idx=rk[inv];src=np.sort(fi)
