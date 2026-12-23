@@ -70,7 +70,7 @@ with grp(0):
     elif U_:   # corrugated white roof on green riveted steel, old-school tubes in enamel trays
         def cor(u,v):
             x=-16+32*u;z=-3.74+7.48*v;return(x,RF+.06+abs(z)*.075+.018*math.sin(x*2*pi/.16),z)
-        surf(lambda u,v:cor(u,1-v)[:3] if 0 else cor(1-u,v),800,2,M('flat',0xe6e4dc,.6),(32,7.5),ang=60)
+        surf(lambda u,v:cor(u,v),800,2,M('flat',0xe6e4dc,.6),(32,7.5),ang=60)
         for z in(-3.3,-2.2,-1.1,1.1,2.2,3.3):bx(-16,16,RF-.02+abs(z)*.075,RF+.045+abs(z)*.075,z-.03,z+.03,STE,.004)
         for x in np.arange(-14.6,15,2.9):
             for z in(-1.0,1.0):

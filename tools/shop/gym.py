@@ -14,7 +14,7 @@ with grp(0):
             a,b=max(z,Z0),min(z+2.4,Z1);z+=2.4
             if b-a<.02:continue
             k=.93+rr.random()*.13;m=M('hino',tuple(min(1,c*k*q) for c,q in zip((.815,.682,.480),(1,1+rr.uniform(-.015,.015),1+rr.uniform(-.04,.04)))),.27);x=X0+i*w;t=TS['hino'];u0,v0=rr.random(),rr.random()
-            quad([(x,0,b),(x+w,0,b),(x+w,0,a),(x,0,a)],m,[(u0,v0),(u0,v0+w/t) ,(u0+(b-a)/t,v0+w/t),(u0+(b-a)/t,v0)])
+            e=.0012;quad([(x-e,0,b+e),(x+w+e,0,b+e),(x+w+e,0,a-e),(x-e,0,a-e)],m,[(u0,v0),(u0,v0+w/t) ,(u0+(b-a)/t,v0+w/t),(u0+(b-a)/t,v0)])
 WHT_,BLU_,YEL_,RDK=[M('flat',c,.3) for c in(0xf2f2ee,0x2a5cba,0xe2b828,0x8a4a3a)]
 def ln(x0,z0,x1,z1,m,y,w=.05):
     if x0==x1:P=(x0-w/2,x0+w/2,min(z0,z1)-w/2,max(z0,z1)+w/2)
@@ -26,7 +26,7 @@ def ln(x0,z0,x1,z1,m,y,w=.05):
 def rc(x0,x1,z0,z1,m,y,w=.05):ln(x0,z0,x1,z0,m,y,w);ln(x0,z1,x1,z1,m,y,w);ln(x0,z0,x0,z1,m,y,w);ln(x1,z0,x1,z1,m,y,w)
 def arc(cx,cz,r,a0,a1,m,y,w=.05,n=28):
     for i in range(n):
-        a,b=[a0+(a1-a0)*(i+q)/n for q in(0,1)];p=lambda t,R:(cx+R*math.cos(t),y,cz+R*math.sin(t));quad([p(a,r-w/2),p(b,r-w/2),p(b,r+w/2),p(a,r+w/2)][::-1],m,[(0,0),(.1,0),(.1,.1),(0,.1)])
+        a,b=[a0+(a1-a0)*(i+q)/n for q in(0,1)];p=lambda t,R:(cx+R*math.cos(t),y,cz+R*math.sin(t));quad([p(a,r-w/2),p(b,r-w/2),p(b,r+w/2),p(a,r+w/2)],m,[(0,0),(.1,0),(.1,.1),(0,.1)])
 with grp(0):
     for s in(-1,1):
         for i in range(3):flat(-2.45,2.45,*sorted((s*(13-5.8*i/3),s*(13-5.8*(i+1)/3))),.003,1,RDK)

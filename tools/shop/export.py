@@ -2,7 +2,19 @@ import bpy,numpy as np,json,struct,gzip,time
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 t0=time.time();O='/home/user/-/public/onope/shop/';SH=__import__('os').environ['SH'];SCL=30 if SH[:2] in('pl','tr') else 15;WD='w/'+SH+'/';import os;os.makedirs(O,exist_ok=True)
-Z=np.load(WD+'m.npz');k=np.load(WD+'keep.npz')['k'];lm=np.load(WD+'lm.npy');T=Z['T'][k].astype('f8');N=Z['N'][k];U=Z['U'][k];t=Z['t'][k];q=Z['q'][k];x=Z['x'][k];g=Z['g'][k]
+Z=np.load(WD+'m.npz');k=np.load(WD+'keep.npz')['k'];lm=np.load(WD+'lm.npy')
+# a print with one of its two triangles culled gets it back (light: mirrored from the other one)
+_o=Z['o'];_p=np.nonzero((Z['x']==10)&(Z['q'][:,4]==0))[0];_k=np.nonzero(k)[0];_r=np.full(len(k),-1);_r[_k]=np.arange(len(_k));_n=np.bincount(_o);_add=[]
+_by={}
+for i in _p:_by.setdefault(_o[i],[]).append(i)
+for ob,L in _by.items():
+    if len(L)!=2 or _n[ob]!=2 or k[L[0]]==k[L[1]]:continue
+    a,b=(L if k[L[0]] else L[::-1]);A=Z['T'][a].astype('f8');B=Z['T'][b].astype('f8');u=lm[_r[a]].reshape(3,2);D=np.linalg.norm(B[:,None]-A[None],axis=2);j=D.argmin(1);m=D.min(1)<1e-4
+    if m.sum()!=2:continue
+    f=[q for q in range(3) if q not in j[m]][0];j=np.where(m,j,f);_add.append((b,u[j]))
+if _add:
+    ix=np.r_[_k,[b for b,_ in _add]];_L=np.concatenate([lm.reshape(len(_k),3,2),np.array([u for _,u in _add],lm.dtype)]);od=np.argsort(ix,kind='stable');lm=_L[od].reshape((len(ix),)+lm.shape[1:]);k=k.copy();k[ix]=True
+print('prints completed',len(_add));T=Z['T'][k].astype('f8');N=Z['N'][k];U=Z['U'][k];t=Z['t'][k];q=Z['q'][k];x=Z['x'][k];g=Z['g'][k]
 # sheets closer than 1.6 mm to what is under them flicker on a phone: lift them
 nt=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);ar=np.linalg.norm(nt,axis=1);nt/=np.maximum(ar,1e-12)[:,None];st=np.nonzero(g<3)[0];bv=BVHTree.FromPolygons(T[st].reshape(-1,3).tolist(),np.arange(len(st)*3).reshape(-1,3).tolist());lift=np.zeros(len(T))
 for ii,i in enumerate(st):
@@ -12,6 +24,17 @@ for ii,i in enumerate(st):
         if h[0] is None or h[2]==ii:continue
         j=st[h[2]]
         if nt[j]@nt[i]>.97 and ar[j]>4e-6:lift[j]=max(lift[j],.0018-h[3])
+# the same from the sheet's side (a small print on a large panel), a whole sheet moves together
+GAP=.0032 if SCL==30 else .0020
+for ii,i in enumerate(st):
+    if ar[i]<4e-6 or lift[i]>0:continue
+    for w in((1/3,1/3,1/3),(.7,.15,.15),(.15,.7,.15),(.15,.15,.7)):
+        p=w[0]*T[i,0]+w[1]*T[i,1]+w[2]*T[i,2];h=bv.ray_cast(Vector(p-nt[i]*2e-6),Vector(-nt[i]),GAP)
+        if h[0] is not None and h[2]!=ii and nt[st[h[2]]]@nt[i]>.97:lift[i]=max(lift[i],GAP-h[3])
+_ob=Z['o'][k]
+for o_ in np.unique(_ob[lift>0]):
+    f=np.nonzero(_ob==o_)[0]
+    for i in f[lift[f]>0]:e=f[(nt[f]@nt[i]>.999)&(np.abs((T[f].mean(1)-T[i].mean(0))@nt[i])<2e-4)];lift[e]=lift[e].max()
 T=(T+nt[:,None]*lift[:,None,None]);print('lifted',(lift>0).sum(),round(time.time()-t0,1))
 if SH=='salon':   # butt the floor boards: a 2 mm gap turns into dotted lines on a phone
     f=np.nonzero((x==2)&(np.ptp(T[...,1],axis=1)<1e-4)&(np.abs(T[...,1].mean(1))<.0035)&(N[:,0,1]>.9))[0];v=T[f][...,0];s=np.round((v+4.6)/.196)*.196-4.6;T[f,:,0]=np.where(np.abs(v-s)<.0015,s,v);print('boards',len(f))
