@@ -37,7 +37,7 @@ def can(k,x,y,z,ry=0,seg=8,big=0,far=0):
     k%=16;h=.122 if not big else .165;r=.031;label(f'can{k}',r,x,y,z,h-.006,3.8,ry,7,.25);lathe([(r,h-.006),(r*.84,h),(0,h-.003)],ALU,x,y,z,seg if not far else 6)
 def cupn(k,x,y,z,ry=0,s=1,far=0):
     k%=10;h=.105*s if k%3 else .07*s;r=.045*s if k%3 else .062*s;n=f'cup{k}'
-    if far:lathe([(r*.78,.0),(r,h)],side(n,.5),x,y,z,7);pic(f'lid{k}',r*1.35,r*1.35,x,y+h+.0065,z,ry,-pi/2);return
+    if far:lathe([(r*.78,.0),(r,h)],M('prt',None,.5),x,y,z,8,(0,ry,0),-1.9,1.9,uv=PR[n]);pic(f'lid{k}',r*1.35,r*1.35,x,y+h+.0065,z,ry,-pi/2);return
     u=PR[n];lathe([(r*.78,.0),(r,h)],M('prt',None,.5),x,y,z,10,(0,ry,0),-1.9,1.9,uv=u);lathe([(r*1.03,h),(r*1.03,h+.004),(0,h+.005)],WPL,x,y,z,10);pic(f'lid{k}',r*1.35,r*1.35,x,y+h+.0065,z,ry,-pi/2)
 def bagp(n,x,y,z,w=.15,h=.2,t=.055,ry=0,tilt=0,rz=0,far=0):
     """a pillow bag: flat crimped ends, blown up in the middle"""
