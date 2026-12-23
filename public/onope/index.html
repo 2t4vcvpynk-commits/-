@@ -703,7 +703,7 @@ function buildContactShadows(S2){const P0=new THREE.Object3D(),mk=(tex,list,setM
 function buildLightPools(S2,skip){const pts=[],v=new THREE.Vector3(),lamps=new Set(NIGHT.lamps.map(l=>l[0])),wins=new Set(NIGHT.wins.map(l=>l[0]));S2.updateMatrixWorld(true);
   S2.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;const m=o.material;if(Array.isArray(m)||!(lamps.has(m)||wins.has(m)))return;if(m.vertexColors)return;o.geometry.computeBoundingSphere();const r=o.geometry.boundingSphere.radius*Math.max(o.scale.x,o.scale.y,o.scale.z);if(r>1.2)return;
     o.getWorldPosition(v);if(v.y<2||v.y>9||skip(v.x,v.z))return;if(pts.some(p=>Math.abs(p[0]-v.x)<1.2&&Math.abs(p[1]-v.z)<1.2))return;pts.push([v.x,v.z,v.y]);});
-  const T=fxT('lpool',()=>ctex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}));
+  const T=fxT('lpool',()=>spot(64,[[0,1],[.35,.45],[1,0]]));
   const P0=new THREE.Object3D(),geo=new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2);
   [[1,0xffc888,.55],[.32,0xfff0d8,.5]].forEach(([k,c,op])=>{
    const m=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({map:T,color:c,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),pts.length||1);
@@ -975,7 +975,10 @@ function grimeFor(sc){const o=sc&&sc.userData.gr;if(!o){GRIME.uGk.value=0;return
 // one atlas for every soft shadow: [0,.5] round blob, [.5,.75] floor seam (dark at the wall), [.75,1] ceiling seam (lighter)
 function aoAtlas(){return FXC.ao||(FXC.ao=ctex(256,64,(g,w,h)=>{const gr=g.createRadialGradient(64,32,0,64,32,31);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.5,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.save();g.scale(1,1);g.fillStyle=gr;g.fillRect(0,0,128,64);g.restore();
   const s=(x0,a)=>{const l=g.createLinearGradient(0,0,0,h);l.addColorStop(0,`rgba(255,255,255,${a})`);l.addColorStop(.35,`rgba(255,255,255,${a*.45})`);l.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=l;g.fillRect(x0,0,64,h);};s(128,1);s(192,.6);}));}
-function poolTex(){return FXC.pool||(FXC.pool=ctex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(255,255,255,.55)');gr.addColorStop(.7,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}));}
+// a soft white spot (alpha only), computed rather than drawn: Safari adds coloured noise to canvas pictures
+function softTex(n,f){const d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(y*n+x)*4;d[i]=d[i+1]=d[i+2]=255;d[i+3]=Math.round(255*Math.max(0,Math.min(1,f((x+.5)/n*2-1,(y+.5)/n*2-1))));}const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;}
+const spot=(n,S)=>softTex(n,(x,y)=>{const q=Math.hypot(x,y);for(let i=1;i<S.length;i++)if(q<=S[i][0]){const[a,p]=S[i-1],[b,v]=S[i];return p+(v-p)*(q-a)/(b-a);}return 0;});
+function poolTex(){return FXC.pool||(FXC.pool=spot(64,[[0,1],[.3,.55],[.7,.12],[1,0]]));}
 // quads into flat arrays (p0..p3 are corners in order; uv rect u0,v0 → u1,v1 maps p0→(u0,v0), p1→(u1,v0), p2→(u1,v1), p3→(u0,v1))
 function fxQuad(Q,p,r,c){const i=Q.p.length/3;p.forEach(v=>Q.p.push(v[0],v[1],v[2]));Q.u.push(r[0],r[1],r[2],r[1],r[2],r[3],r[0],r[3]);if(c)for(let k=0;k<4;k++)Q.c.push(c.r,c.g,c.b);Q.i.push(i,i+1,i+2,i,i+2,i+3);}
 function fxMesh(Q,mat){if(!Q.i.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Q.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(Q.u,2));
@@ -1012,7 +1015,7 @@ function interiorFX(sc,o={}){if(!sc||sc.userData.fx)return;sc.userData.fx=1;try{
   if(ao){ao.renderOrder=1;ao.userData.noFX=1;sc.add(ao);}
   // light pools: one per lamp (close lamps merge), dimmer when a room is full of ceiling lights
   const L=[];lights.forEach(l=>{if(L.length<64&&!L.some(k=>Math.hypot(k[0]-l[0],k[2]-l[2])<.85))L.push(l);});
-  if(L.length&&o.pools!==false){const P=FXQ(),k=L.length>12?Math.sqrt(12/L.length):1,wh=new THREE.Color(0xffffff);
+  if(false){const P=FXQ(),k=L.length>12?Math.sqrt(12/L.length):1,wh=new THREE.Color(0xffffff);
     L.forEach(([x,y,z,c,w])=>{if(y<.6)return;const r=Math.max(.7,Math.min(1.9,y*.55))*(w===1?1.25:1),col=c.clone().lerp(wh,.35).multiplyScalar(k*w),yy=.006;
       fxQuad(P,[[x-r,yy,z-r],[x+r,yy,z-r],[x+r,yy,z+r],[x-r,yy,z+r]],[0,0,1,1],col);});
     // a polished floor: every ceiling panel shows as a soft bright sheen of its own shape on the tiles below
@@ -1032,7 +1035,7 @@ function interiorFX(sc,o={}){if(!sc||sc.userData.fx)return;sc.userData.fx=1;try{
 function townFX(S2,out){try{const os=new Set(out),live=new Set();S2.traverse(o=>{if(o.isMesh&&!os.has(o))[].concat(o.material).forEach(m=>m&&live.add(m));});live.forEach(m=>DYNM.add(m));
   out.forEach(o=>[].concat(o.material).forEach(m=>{if(m&&!live.has(m))grimePatch(m);}));S2.userData.gr={gk:.5,st:.35,ao:.62,floor:.1,org:0};}catch(e){console.warn('townfx',e);}}
 // lit signs after dark: a soft halo round every sign and its colour spilling on the ground below (two merged additive meshes)
-function neonTex(){return FXC.neon||(FXC.neon=ctex(128,128,(g,w,h)=>{g.shadowColor='#fff';g.shadowBlur=26;g.fillStyle='rgba(255,255,255,.7)';g.fillRect(30,30,68,68);g.shadowBlur=0;g.fillStyle='rgba(255,255,255,.22)';g.fillRect(30,30,68,68);}));}
+function neonTex(){return FXC.neon||(FXC.neon=softTex(64,(x,y)=>{const e=v=>{const t=Math.max(0,Math.min(1,(.93-Math.abs(v))/.8));return t*t*(3-2*t);};return e(x)*e(y)*.8;}));}
 function buildNeon(S2){const list=OUT.signs||[];OUT.signs=null;if(!list.length)return;try{const G=FXQ(),Wt=FXQ(),v=new THREE.Vector3(),q=new THREE.Quaternion(),ax=new THREE.Vector3(),ay=new THREE.Vector3(),an=new THREE.Vector3(),wh=new THREE.Color(0xffffff);
   list.forEach(([s,bg,vert,w,h,pw=1])=>{s.updateMatrixWorld(true);s.getWorldPosition(v);s.getWorldQuaternion(q);ax.set(1,0,0).applyQuaternion(q);ay.set(0,1,0).applyQuaternion(q);an.set(0,0,1).applyQuaternion(q);
     let c;try{c=new THREE.Color(bg);}catch(_){c=new THREE.Color(0xffffff);}const hsl={};c.getHSL(hsl);const pale=hsl.s<.25&&hsl.l>.7;c.setHSL(hsl.h,Math.min(1,hsl.s*1.1+.1),Math.max(.45,Math.min(.7,hsl.l+.12)));const gc=c.clone().multiplyScalar((pale?.35:.9)*pw*.8);
@@ -2543,7 +2546,7 @@ const parts=[];
 const bubMat=new THREE.MeshBasicMaterial({color:0xffeab0,transparent:true,opacity:.75});
 const bubGeo=new THREE.SphereGeometry(.01,6,4);
 function addBubble(x,z,size){const m=new THREE.Mesh(bubGeo,bubMat);m.scale.setScalar(size);m.position.set(x+(R()-.5)*.4,OIL_Y+.002,z+(R()-.5)*.44);scene.add(m);parts.push({m,life:.25+R()*.2,vy:.04,kind:'b'});}
-const smokeTex=ctex(64,64,g=>{const gr=g.createRadialGradient(32,32,2,32,32,30);gr.addColorStop(0,'rgba(255,255,255,.85)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);});
+const smokeTex=spot(64,[[0,.85],[.06,.85],[.94,0],[1,0]]);
 function addSmoke(x,y,z,color,op=.5,grow=.9){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color,transparent:true,opacity:op,depthWrite:false}));s.position.set(x+(R()-.5)*.25,y,z+(R()-.5)*.25);s.scale.setScalar(.2);scene.add(s);parts.push({m:s,life:2,max:2,vy:.4,kind:'s',op,grow});}
 function addDrop(x,y,z,color){const m=new THREE.Mesh(bubGeo,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8}));m.position.set(x,y,z);scene.add(m);parts.push({m,life:.35,vy:-1.2,vx:(R()-.5)*.6,vz:(R()-.5)*.6,kind:'d'});}
 
@@ -5673,7 +5676,7 @@ function buildTown(S2,B,PL,ob,box,cyl){const K=tnKit(S2),{M,tree,mass,label}=K,w
     [[46,-27],[82,-27],[46,-47],[82,-47]].forEach(([x,z])=>lamp(x,z));
     // ---- after dark: warm pools of light on the paving, uplit trees, strings of bulbs over the square, a lit fountain, glowing arcade
     {const nOn=()=>!!NIGHT.md&&NIGHT.md!=='day',pools=[],cool=[],bulbs=[],P0=new THREE.Object3D();
-      const poolT=fxT('lpool',()=>ctex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}));
+      const poolT=fxT('lpool',()=>spot(64,[[0,1],[.35,.45],[1,0]]));
       const inst=(geo,mat,list,vis)=>{if(!list.length)return;const m=new THREE.InstancedMesh(geo,mat,list.length);list.forEach(([x,y,z,sx,sy,sz],i)=>{P0.position.set(x,y,z);P0.scale.set(sx,sy??sx,sz??sx);P0.updateMatrix();m.setMatrixAt(i,P0.matrix);});{const g=new THREE.BufferGeometry(),bx=new THREE.Box3();Object.assign(g,{index:geo.index,attributes:geo.attributes});geo.computeBoundingSphere();list.forEach(([x,y,z,sx,sy,sz])=>{const r=geo.boundingSphere.radius*Math.max(sx,sy??sx,sz??sx);bx.expandByPoint(new THREE.Vector3(x-r,y-r,z-r));bx.expandByPoint(new THREE.Vector3(x+r,y+r,z+r));});g.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());m.geometry=g;m.frustumCulled=true;}S2.add(m);if(vis){m.visible=nOn();NIGHT.vis.push(m);}return m;};
       const poolGeo=new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),addM=(c,o)=>new THREE.MeshBasicMaterial({map:poolT,color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false});
       [[46,-27],[82,-27],[46,-47],[82,-47]].forEach(([x,z])=>pools.push([x,.03,z,4.2]));
@@ -7004,6 +7007,8 @@ function sgMat(back){return fxT('sgM'+(back?1:0),()=>{const t0=ctex(4,4,(g,w,h)=
   m.onBeforeCompile=sh=>{sh.uniforms.uSgN=PSKY.u.uNight;sh.fragmentShader='uniform float uSgN;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 float sgE=clamp((diffuseColor.a-.25)/.75,0.,1.);totalEmissiveRadiance+=diffuseColor.rgb*sgE*(.05+uSgN*${back?'.3':'.72'});diffuseColor.rgb*=1.-.8*sgE*uSgN;`);};m.customProgramCacheKey=()=>'sg'+(back?1:0);
   hkTex('signs',false,'town/','?v=1').then(t=>{t.anisotropy=Math.min(8,MAXANI);m.map=t;t0.dispose();}).catch(()=>{});return m;});}
+// light spilling round letters that stand off the wall (after dark only)
+function sgHaloMat(){return fxT('sgHalo',()=>{const m=sgMat().clone();m.map=sgMat().map;m.color.set(0xfffffe);m.userData={uvRep:'halo'};m.onBeforeCompile=sh=>{sh.uniforms.uSgN=PSKY.u.uNight;sh.fragmentShader='uniform float uSgN;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','if(uSgN<.05)discard;diffuseColor.rgb*=0.;totalEmissiveRadiance+=vec3(1.,.93,.80)*uSgN;');};m.customProgramCacheKey=()=>'sgHalo';hkTex('signs',false,'town/','?v=1').then(t=>{m.map=t;}).catch(()=>{});return m;});}
 // one face cut out of the picture
 function sgFace(p,r,w,h,x,y,z,ry=0,back=false){const g=new THREE.PlaneGeometry(w,h),u=g.attributes.uv,X0=(r[0]+.6)/2048,X1=(r[0]+r[2]-.6)/2048,Y0=1-(r[1]+r[3]-.6)/4096,Y1=1-(r[1]+.6)/4096;for(let i=0;i<4;i++)u.setXY(i,u.getX(i)?X1:X0,u.getY(i)?Y1:Y0);
   const o=new THREE.Mesh(g,sgMat(back));o.position.set(x,y,z);o.rotation.y=ry;o.userData.big=true;p.add(o);return o;}
@@ -7011,7 +7016,7 @@ const sgM=(G,S2)=>{const M=G.matrix.clone();if(OUTB.f)for(let p=S2;p&&p.type==='
 const sgOut=(o,k,vert,w,h,p=1)=>{if(OUTB.build)(OUT.signs=OUT.signs||[]).push([o,SGN[k][1],vert,w,h,p]);};
 // a board on a wall: a lit box, a painted tin or carved wooden board under little spotlights, or letters standing off the wall
 function sgBoard(S2,k,x,y,z,ry,w,o={}){const q=SGN[k],[ty,gl,sd,r]=q,h=w*r[3]/r[2],G=new THREE.Group();G.position.set(x,y,z);G.rotation.y=ry;S2.add(G);G.updateMatrix();const Bt=OUTB.f||newBatch(),GM=sgM(G,S2),b=(a,c,d,col,px,py,pz)=>bAdd(Bt,'box',a,c,d,col,px,py,pz,0,0,0,GM),cy=(rr,l,col,px,py,pz,rx=0)=>bAdd(Bt,'cyl8',rr*2,l,rr*2,col,px,py,pz,0,rx,0,GM);let f;
-  if(ty==='cut'){const n=o.deep||6,d=o.d||.09;for(let i=0;i<n-1;i++)sgFace(G,r,w,h,0,0,.012+d*i/(n-1),0,true);f=sgFace(G,r,w,h,0,0,.012+d);}
+  if(ty==='cut'){const n=o.deep||6,d=o.d||.09;if(k==='ARENA')for(let a=0;a<8;a++){const q=sgFace(G,r,w,h,Math.cos(a*.785)*.045,Math.sin(a*.785)*.045,.02);q.material=sgHaloMat();}for(let i=0;i<n-1;i++)sgFace(G,r,w,h,0,0,.012+d*i/(n-1),0,true);f=sgFace(G,r,w,h,0,0,.012+d);}
   else if(ty==='box'||ty==='dark'){const d=ty==='box'?.2:.13;b(w+.05,h+.05,d,sd,0,0,d/2);[-1,1].forEach(s=>{b(w+.09,.035,d+.03,0x9a9ea2,0,s*(h/2+.03),d/2+.005);b(.035,h+.09,d+.03,0x9a9ea2,s*(w/2+.03),0,d/2+.005);});f=sgFace(G,r,w,h,0,0,d+.004);}
   else{const wd=ty==='wood',d=wd?.09:.05;b(w,h,d,sd,0,0,d/2+.03);if(wd){b(w+.16,.05,.2,sd,0,h/2+.03,.11);[-1,1].forEach(s=>b(.07,h+.05,.12,sd,s*(w/2+.02),0,.08));}else [-1,1].forEach(s=>{b(w+.05,.03,.08,0x8a8c8c,0,s*h/2,.06);b(.03,h,.08,0x8a8c8c,s*w/2,0,.06);});f=sgFace(G,r,w,h,0,0,d+.034);
     if(!o.dry){const n=w>3?3:2;for(let i=0;i<n;i++){const lx=(i-(n-1)/2)*w/n;cy(.011,.3,0x1c1c1e,lx,h/2+.17,.05);cy(.011,.36,0x1c1c1e,lx,h/2+.31,.22,Math.PI/2);cy(.055,.09,0x1c1c1e,lx,h/2+.27,.4,.35);if(OUTB.l)bAdd(OUTB.l,'cyl8',.07,.02,.07,0xffe2b0,lx,h/2+.225,.385,0,.35,0,GM);}}}
@@ -9357,7 +9362,7 @@ function weaponMesh(w){const g=new THREE.Group(),m=c=>new THREE.MeshLambertMater
 // visual effects live in whatever scene they happen in, ticked from the render loop (Math.random only — they never touch the shared state)
 const FXL=[];const fxScene=i=>{const lo=locOf(i);return lo==='out'?OUT.scene:lo==='home'?HOME.scene:lo.startsWith('store:')?STORES[lo.slice(6)].scene:scene;};
 const fxNear=(i,x,z)=>{if(locOf(i)!==locOf(me))return 0;const p=players[me].pos;return Math.max(0,1-Math.hypot(p.x-x,p.z-z)/40);};
-const FXT={};function fxTex(k){return FXT[k]||(FXT[k]=ctex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);}));}
+const FXT={};function fxTex(k){return FXT[k]||(FXT[k]=spot(64,[[0,1],[.45,.55],[1,0]]));}
 function fxSprite(sc,x,y,z,col,s0,s1,life,op=1,add=false,vy=0){if(!sc)return;life*=window.__FXSLOW||1;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:fxTex('r'),color:col,transparent:true,opacity:op,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending}));sp.position.set(x,y,z);sp.scale.setScalar(s0);sc.add(sp);
   FXL.push({o:sp,sc,t:0,life,upd(f,dt){sp.scale.setScalar(s0+(s1-s0)*Math.sqrt(f));sp.material.opacity=op*(1-f);sp.position.y+=vy*dt;}});}
 function fxStep(dt){for(let i=FXL.length-1;i>=0;i--){const e=FXL[i];e.t+=dt;const f=Math.min(1,e.t/e.life);e.upd(f,dt);if(f>=1){e.sc.remove(e.o);if(e.o.material)e.o.material.dispose();FXL.splice(i,1);}}
