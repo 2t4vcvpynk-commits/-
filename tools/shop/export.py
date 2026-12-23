@@ -68,6 +68,17 @@ if len(pr):
 for ob in np.unique(o[pr]):
     f=pr[o[pr]==ob];w=np.linalg.norm(np.cross(T[f,1]-T[f,0],T[f,2]-T[f,0]),axis=1);b=f[np.argmax(w*np.clip(nt[f,1],.05,1))];lm[f]=BEST[ob];y=T[f][...,1];h=(y-y.min())/max(np.ptp(y),1e-4)
     sh=(.26+.74*np.clip(.5+.5*N[f][...,1],0,1)**1.4)*(.55+.45*h);j=rn.uniform(.82,1.14)*(1+rn.uniform(-.06,.06,3));tc[f]=t[f][:,None]*j*sh[...,None]
+# goods smaller than a texel of the light map: a face that landed on a texel buried between its neighbours is black;
+# it borrows the light of a face near it that looks the same way
+from scipy.spatial import cKDTree
+_z=np.load(WD+'bk_lamp.npz');_a=_z['a'].astype('f4').mean(2);_h,_w=_a.shape;_u=lm.mean(1);_L=_a[np.clip((_u[:,1]*_h).astype(int),0,_h-1),np.clip((_u[:,0]*_w).astype(int),0,_w-1)]
+_bb=np.full((o.max()+1,3),9e9);_bt=-_bb;np.minimum.at(_bb,o,T.min(1));np.maximum.at(_bt,o,T.max(1));_sm=((_bt-_bb).max(1)<.45)[o]&(q[:,2]!=7)&(q[:,3]==0)&(q[:,4]==0)&(g<3)
+_f=np.nonzero(_sm&(ar>1e-6)&(np.ptp(lm,axis=1).max(1)*_w<4))[0];_c=T[_f].mean(1);cn=0
+if len(_f)>50:
+    # position and facing together: faces that look another way are far away
+    _K=cKDTree(np.c_[_c,nt[_f]*.35]);_,_j=_K.query(np.c_[_c,nt[_f]*.35],k=min(40,len(_f)),workers=2);_Q=_L[_f][_j];_md=np.percentile(_Q,70,axis=1);_bad=np.nonzero(_L[_f]<.45*_md)[0]
+    _pk=_j[_bad,np.abs(_Q[_bad]-.68*_md[_bad][:,None]).argmin(1)];_new=lm[_f[_pk]].mean(1);lm[_f[_bad]]=_new[:,None];cn=len(_bad)
+print('goods',len(_f),'relit',cn)
 c=T.mean(1);Mt=json.load(open(WD+'meta.json'));B=Mt['bounds'];ax=0 if B[3]-B[0]>=B[5]-B[2] else 2;NC=max(3,round((B[3+ax]-B[ax])/(4.5 if SCL==15 else 12)));ch=np.clip(((c[:,ax]-B[ax])/(B[3+ax]-B[ax])*NC).astype(int),0,NC-1);CN=[str(i) for i in range(NC)]
 mat=np.where(q[:,4]>0,99,np.where(q[:,3]>0,20+q[:,2]*2+(x==10),x)).astype(int)   # 20 lamp-flat 21 lamp-print 22 always-flat 23 always-print
 blob=bytearray();out=[];nv=0
