@@ -115,8 +115,14 @@ def make(sk,st,seed=1):
         fr=[x for x in fr if np.linalg.norm(x[0][-1]-x[0][0])>.2]
         return g+fr+side+(knot(E,T) if st=='bun' else tail(E,T,64,2.5))
     g=grow(sk,S[st],seed);lim=.40 if st=='long' else -.06 if st in('bangs','side') else -.2
-    face=lambda x:((np.abs(x[0][:,0])<.66)&(x[0][:,1]-E[1]<lim)&(x[0][:,1]-E[1]>-1.3)&(x[0][:,2]-E[2]>-.42)).any()
-    return [x for x in g if np.linalg.norm(x[0][-1]-x[0][0])>.05 and not face(x)]
+    face=lambda x:((np.abs(x[0][:,0])<(.90 if st=='bangs' else .66))&(x[0][:,1]-E[1]<lim)&(x[0][:,1]-E[1]>-1.3)&(x[0][:,2]-E[2]>-.42)).any()
+    g=[x for x in g if np.linalg.norm(x[0][-1]-x[0][0])>.05 and not face(x)]
+    if st=='bangs':   # locks laid over the middle of the fringe, where the parting would show the skin
+        c=[x for x in g if .10<abs(x[0][:,0].mean())<.42 and x[0][-1][2]-E[2]>-.45 and x[0][-1][1]-E[1]<.55];r=np.random.RandomState(5);print('fringe',len(c))
+        for k,tx in enumerate(np.linspace(-.52,.52,19)):
+            if not c:break
+            p,n,l,w=c[k%len(c)];p=p.copy();p[:,0]=tx+(p[:,0]-p[:,0].mean())*.35;q,n0,d=sk.near(p);p=p+n0*np.clip(.09+.012*(k%3)-d,-.05,.3)[:,None];g.append((p,n0,max(l,.10),w*1.1))
+    return g
 def mk(E):
     F=lambda q:np.clip((q[2]-E[2]+.75)/.5,0,1)
     return {

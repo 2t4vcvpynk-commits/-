@@ -1981,7 +1981,7 @@ function specGeo(shade,F){const q=faceAt(F.eyeSep,F.eyeY,F);return trimGeo('sp'+
 
 /* ---- people, photo-real: heads, hair and clothes come from people/ (made for this game from a CC0 human base, clothes draped with a cloth solver, see people/README.md).
    Looks only: the rig, its random draws, poses and hitboxes are untouched, and whoever has no files keeps the plain figure. */
-const PPV='?v=1',PPL={state:0,off:0,q:[],heads:{},geo:new Map(),bind:{},sx:{}};
+const PPV='?v=2',PPL={state:0,off:0,q:[],heads:{},geo:new Map(),bind:{},sx:{}};
 const PP_B=(k,C)=>new C(PPL.b,PPL.o+k[0],k[1]);
 function pplLoad(){if(PPL.state||window.__NOPROPS||window.__NOPPL||typeof DecompressionStream==='undefined')return;PPL.state='load';
   Promise.all([hkBin('people/ppl.bin.gz'+PPV).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),...['fold_m','fold_f','hair'].map(n=>hkTex(n,0,'people/',PPV))]).then(([b,m,f,h])=>{const n=new DataView(b).getUint32(0,true);PPL.b=b;PPL.o=4+n;PPL.J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));PPL.sx={m,f};PPL.hair=h;PPL.state='ready';},e=>{PPL.state=0;console.warn('people',e);PPL.n=(PPL.n||0)+1;if(PPL.n<6)setTimeout(pplLoad,4000*PPL.n);});}
@@ -2050,6 +2050,9 @@ function pplDress(m){const T=m.kitT,r=m.rig,J=PPL.J,[bw,bb,bc]=T.build||[1,1,1],
   skin.onBeforeRender=(...a)=>{lod(...a);const w=skin.morphTargetInfluences;for(let i=0;i<w.length;i++)w[i]+=(K.want[i]-w[i])*(i?.22:.6);const g=skin.geometry;g.drawRange.count=K.noHead?g.userData.body:Infinity;};
   K.head=v=>{K.noHead=!v;if(hair)hair.visible=v;};
   r.bodyM.visible=false;m.r3h=r.headJ.children.filter(o=>!o.userData.keep);m.r3h.forEach(o=>{if(!m.acc.includes(o))o.visible=false;});if(m.print)m.print.position.z=T.hood?.168:.150;if(m.cap)m.cap.visible=false;
+  // glasses sit on the new face: in front of its eyes, arms along its temples
+  if(T.glasses||T.shades){const sp=m.acc[m.acc.length-1],e=J.h[hd][0],p=PP_B(e.p,Int16Array),K=2.2/32767;let ez=0,wx=0;for(let i=0;i<p.length;i+=3){const x=p[i]*K,y=Math.abs(p[i+1]*K-1.630),z=p[i+2]*K;if(y<.012){if(Math.abs(Math.abs(x)-.035)<.010)ez=Math.max(ez,z);if(z<.06&&z>.0)wx=Math.max(wx,Math.abs(x));}}
+    if(sp&&ez){sp.geometry.computeBoundingBox();const b=sp.geometry.boundingBox;sp.scale.x=(wx+.004)/b.max.x;sp.position.set(0,1.628-1.506-(b.max.y+b.min.y)/2,ez+.013-b.max.z);sp.updateMatrix();}}
   if(!r.headJ.visible)K.head(false);pplFace(r.last||m);m.g.traverse(o=>{if(o.isMesh&&o.castShadow!==undefined&&(o===body||o===skin||o===hair)){o.castShadow=r.bodyM.castShadow;}});return true;}
 function pplWant(m){if(PPL.off)return m;if(PPL.state==='ready'){let ok=false;vis(()=>{ok=pplDress(m);});if(ok)return m;}PPL.q.push(m);return m;}
 function pplTick(){if(PPL.state!=='ready')return PPL.q.length&&pplLoad();let n=2;for(let i=0;i<PPL.q.length&&n;i++){const m=PPL.q[i];const lite=MAT_LITE;MAT_LITE=m.kitL;let ok=false;vis(()=>{ok=pplDress(m);});MAT_LITE=lite;if(ok){PPL.q.splice(i--,1);n--;}}}

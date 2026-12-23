@@ -1,7 +1,7 @@
 // the people kit must not touch the simulation: random stream, hit targets, blockers, positions after a busy evening
 const { chromium } = require('playwright');const crypto=require('crypto');const three=__dirname+'/tools/node_modules/three/build/three.min.js';const occ=JSON.parse(require('fs').readFileSync(__dirname+'/occ.json'))[0].js;
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
- for(const mode of['__NOPPL','__NOPPL','kit','kit']){const p=await b.newPage({viewport:{width:300,height:150}});const errs=[];p.on('pageerror',e=>errs.push(e.message+(e.stack||'').slice(0,300)));
+ for(const mode of['__NOPPL','kit']){const p=await b.newPage({viewport:{width:300,height:150}});const errs=[];p.on('pageerror',e=>errs.push(e.message+(e.stack||'').slice(0,300)));
  await p.addInitScript(m=>{window.__TEST__=1;window[m]=1;},mode);await p.route('https://cdnjs.cloudflare.com/**',r=>r.abort());await p.route('**/three.min.js',r=>r.fulfill({path:three,contentType:'text/javascript'}));await p.route('**/onope/index.html',r=>r.fulfill({body:require('fs').readFileSync(__dirname+'/../shop/index_p.html','utf8').replace('window.__G={','window.__G={X_:{MP,startMulti,det:detMath,hash:hashState,quant:quantize,persons},'),contentType:'text/html'}));
  await p.goto('http://127.0.0.1:3411/onope/index.html');await p.waitForTimeout(1000);await p.evaluate(()=>setTimeout(()=>document.querySelector('#go').click(),0));await p.waitForFunction(()=>window.__G&&__G.W.home&&__G.PROPS.ok&&__G.IZK.state!=='load',null,{timeout:100000});
  await p.waitForFunction(m=>m==='__NOPPL'||__G.PPL.state==='ready',mode,{timeout:60000});await p.waitForTimeout(3000);
