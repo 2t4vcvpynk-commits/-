@@ -894,7 +894,7 @@ function fontWatch(c,g,draw,t){const used=new Map(),ft=g.fillText,st=g.strokeTex
     if(miss){t._fontWait=true;Promise.all(L).then(()=>{const v=VIS;VIS=1;try{c.width=c.width;draw(c.getContext('2d'),c.width,c.height);}catch(_){}finally{VIS=v;}t._fontWait=false;t.needsUpdate=true;},()=>{t._fontWait=false;});}};}
 // photo surfaces (CC0 scans from Poly Haven, see tex/CREDITS.md): colour + normal + roughness, laid with world-space UVs so the
 // texel density is the same on every road and pavement. Light mode keeps the colour map only (per-vertex Lambert).
-const SURF={},SURFT={},SURFDEF={asphalt:{tile:4.2,ns:.9,fb:0x2a2b2d,tint:0xa4a4a6},sidewalk:{tile:2.4,ns:1.1,fb:0x5a5852},concrete:{tile:4.5,ns:.7,fb:0x3a3a38}};
+const SURF={},SURFT={},SURFDEF={asphalt:{tile:4.2,ns:.9,fb:0x2a2b2d,tint:0xe6e4e0},sidewalk:{tile:2.4,ns:1.1,fb:0x5a5852},concrete:{tile:4.5,ns:.7,fb:0x3a3a38}};
 function surfMat(name,tint,lite=MAT_LITE){const k=name+(tint||'')+(lite?'l':'');if(SURF[k])return SURF[k];const D=SURFDEF[name],L=new THREE.TextureLoader();
   const ld=(f,keep)=>{const tk=name+'_'+f;if(SURFT[tk])return SURFT[tk];const t=SURFT[tk]=L.load('tex/'+name+'_'+f+'.jpg',undefined,undefined,()=>{if(f==='d'){m.map=null;m.color.set(D.fb);m.needsUpdate=true;}});if(!t.image){const c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d');g.fillStyle=f==='n'?'#8080ff':f==='r'?'#d0d0d0':'#6a6a68';g.fillRect(0,0,1,1);t.image=c;t.needsUpdate=true;}t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXANI;return t;};
   tint=tint||D.tint||0xffffff;const m=lite?new LamOrig({map:ld('d'),color:tint}):new THREE.MeshStandardMaterial({map:ld('d'),color:tint,normalMap:ld('n'),roughnessMap:ld('r'),roughness:1,metalness:0,envMapIntensity:.3});
@@ -2147,7 +2147,7 @@ function pplBuild(list,fit,cols,cut,tk,morph){ // merges pieces into one skinned
       {let t=0,am=0;for(let g=0;g<4;g++)if(b[j*4+g]>4&&b[j*4+g]<13)am+=s[j*4+g];if(e.hd||am>127){for(let g=0;g<4;g++){const B=b[j*4+g];if(B>12||(e.hd&&B<5))s[j*4+g]=0;t+=s[j*4+g];}if(!t){b[j*4]=p[j*3]<0?11:12;s[j*4]=255;}else if(t<255)for(let g=0;g<4;g++)s[j*4+g]=Math.round(s[j*4+g]*255/t);}} // hands and sleeves never hang on to the thigh beside them
       if(e.tr&&p[j*3+1]*2.2/32767<.80){const od=p[j*3]<0?1:0;for(let g=0;g<4;g++){const B=b[j*4+g];if(B>12&&(B-13)%2===od)b[j*4+g]=B+(od?-1:1);}} // each trouser leg follows its own leg
       for(let g=0;g<4;g++){const B=b[j*4+g],S=s[j*4+g];SI[a*4+g]=B;SW[a*4+g]=S;if(B>4&&B<13)A+=S;else if(B>12)L+=S;else if(B>2)H+=S;}
-      let x=p[j*3]*K,y=p[j*3+1]*K,z=p[j*3+2]*K;if(e.hd){let el=0;for(let g=0;g<4;g++)if(b[j*4+g]===7||b[j*4+g]===8)el+=s[j*4+g];if(el>20){const S=x<0?-1:1,ax=S*.1643,ay=-.9864,q=(x-S*.185)*ax+(y-1.375)*ay,f=1-.42*Math.min(1,el/130),X=S*.185+ax*q,Y=1.375+ay*q,Z=.004;x=X+(x-X)*f;y=Y+(y-Y)*f;z=Z+(z-Z)*f;}}if(fit){fit(x,y,z,A/255,L/255,H/255,o);if(e.up&&e.far&&y<1.03){const f=y<.99?.90:.90+.1*(y-.99)/.04;o[0]*=A?1:f;o[2]*=A?1:f;}if(e.lo&&cut&&y>cut-.07){const f=1-.075*Math.min(1,(y-cut+.07)/.045);o[0]*=f;o[2]=.02+(o[2]-.02)*f;}P[a*3]=o[0];P[a*3+1]=o[1];P[a*3+2]=o[2];}else{P[a*3]=x;P[a*3+1]=y;P[a*3+2]=z;}
+      let x=p[j*3]*K,y=p[j*3+1]*K,z=p[j*3+2]*K;if(!e.hd&&!e.up&&b[j*4]>12&&y>.6&&y<.73&&Math.abs(x)>.166)x=x<0?-.16:.16;if(e.hd){let el=0;for(let g=0;g<4;g++)if(b[j*4+g]===7||b[j*4+g]===8)el+=s[j*4+g];if(el>20){const S=x<0?-1:1,ax=S*.1643,ay=-.9864,q=(x-S*.185)*ax+(y-1.375)*ay,f=1-.42*Math.min(1,el/130),X=S*.185+ax*q,Y=1.375+ay*q,Z=.004;x=X+(x-X)*f;y=Y+(y-Y)*f;z=Z+(z-Z)*f;}}if(fit){fit(x,y,z,A/255,L/255,H/255,o);if(e.up&&e.far&&y<1.03){const f=y<.99?.90:.90+.1*(y-.99)/.04;o[0]*=A?1:f;o[2]*=A?1:f;}if(e.lo&&cut&&y>cut-.07){const f=1-.075*Math.min(1,(y-cut+.07)/.045);o[0]*=f;o[2]=.02+(o[2]-.02)*f;}P[a*3]=o[0];P[a*3+1]=o[1];P[a*3+2]=o[2];}else{P[a*3]=x;P[a*3+1]=y;P[a*3+2]=z;}
       N[a*3]=q[j*3];N[a*3+1]=q[j*3+1];N[a*3+2]=q[j*3+2];if(u){U[a*2]=u[j*2];U[a*2+1]=u[j*2+1];}const c=r?(t2&&e.sn&&r[j]===10?t2:R[r[j]]):null,h=k?k[j]:255;C[a*3]=(c?c.r:1)*h;C[a*3+1]=(c?c.g:1)*h;C[a*3+2]=(c?c.b:1)*h;}
     if(mo&&M)M.forEach((d,g)=>{const f=g*e.n*3;for(let j=0;j<e.n*3;j++)d[v*3+j]=mo[f+j]*.05/32767;});
     if(se)se.ex.forEach(([a,left],k)=>{const f=v+a,t=v+e.n+k;for(let g=0;g<3;g++){P[t*3+g]=P[f*3+g];N[t*3+g]=N[f*3+g];C[t*3+g]=C[f*3+g];}U[t*2]=U[f*2];U[t*2+1]=U[f*2+1];P[t*3]=left?-.002:.002;N[t*3]=left?110:-110;N[t*3+1]=0;N[t*3+2]=N[f*3+2]>>1;for(let g=0;g<4;g++){const B=SI[f*4+g];SI[t*4+g]=B>12?13+((B-13)&~1)+(left?0:1):B;SW[t*4+g]=SW[f*4+g];}});
@@ -2171,15 +2171,15 @@ function pplMats(T,O,skin,hair,tex,base,bald){const C=x=>new THREE.Color(x);
   sk.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='varying float vHy;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHy=position.y;');s.fragmentShader='varying float vHy;uniform vec3 uHC,uSk;uniform float uFl,uBd;\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);if(vUv.y>.125){tx.rgb=uSk*pow(tx.rgb/uSk,vec3(1.45));tx.rgb*=mix(vec3(1.),vec3(1.06,.80,.76),uFl);tx.rgb=mix(uHC*.55,tx.rgb,max(tx.a,uBd*smoothstep(1.642,1.664,vHy)));}diffuseColor.rgb*=tx.rgb;');};sk.customProgramCacheKey=()=>'pps';
   const hr=PP_STD({r:.50,sh:26,sp:C(hair).lerp(C(0xffffff),.25).multiplyScalar(.30).getHex(),b:{color:C(hair).multiplyScalar(1.12),map:PPL.hair,alphaTest:.32,vertexColors:true,skinning:true,side:THREE.DoubleSide}});return{cl,sk,hr,U};}
 const PP_X={'':{smile:.12,up:.30},normal:{smile:.12,up:.30},bored:{blink:.22},happy:{smile:.95,blink:.12},eat:{open:.32,smile:.25},annoyed:{down:.65,sad:.15},angry:{down:1,sad:.25},rage:{down:1,open:.6,teeth:.5},confused:{up:.6,open:.12},sick:{sad:.9,blink:.38},sleep:{blink:1,open:.12},pain:{blink:.9,down:.8,teeth:.7},scared:{up:1,open:.45,sad:.5}};
-function pplFace(c){const K=c.rig.kit,x=PP_X[c.expr]||{};K.want=PPL.J.mo.map(m=>x[m]||0);if(c.blinking&&!['happy','eat'].includes(c.expr))K.want[0]=1;K.U.uFl.value=clamp(((c.bac||0)-5)/28,0,1);}
+function pplFace(c){const K=c.rig.kit,x=PP_X[c.expr]||{};K.want=(K.av?AV.MO:PPL.J.mo).map(m=>x[m]||0);if(c.blinking&&!['happy','eat'].includes(c.expr))K.want[0]=1;K.U.uFl.value=clamp(((c.bac||0)-5)/28,0,1);}
 const PP_LOD=(m,a,b,d0)=>{m.onBeforeRender=(r,s,cam,g_,mat)=>{sunTint(mat,s);const e=m.matrixWorld.elements,c=cam.matrixWorld.elements,d=(e[12]-c[12])**2+(e[14]-c[14])**2;m.geometry=d>d0?b:a;};};
-function pplDress(m){const T=m.kitT,r=m.rig,J=PPL.J,[bw,bb,bc]=T.build||[1,1,1],hd=(PP_CAST[T.name]||[])[0]||(T.fem?(T.old?'f5':['f2','f3','f4'][(T.hair||0)%3]):T.old?['o1','o2'][(T.hair||0)%2]:['m1','m2','m3','m4'][(T.hair||0)%4]),tex=pplHead(hd);if(!tex)return false;
+function pplDress(m,noHd){const T=m.kitT,r=m.rig,J=PPL.J,[bw,bb,bc]=T.build||[1,1,1],hd=(PP_CAST[T.name]||[])[0]||(T.fem?(T.old?'f5':['f2','f3','f4'][(T.hair||0)%3]):T.old?['o1','o2'][(T.hair||0)%2]:['m1','m2','m3','m4'][(T.hair||0)%4]),tex=pplHead(hd);if(!tex)return false;
   const O=pplOutfit(T),hs=pplHair(T),D=J.p[O.sx],SK={hand:1,arm:1,bare:1,legs:1,feet:1},hat=T.cap||T.workcap,ps=O.p.filter(n=>D[n]),geo=(k,f)=>{let g=PPL.geo.get(k);if(!g){g=f();PPL.geo.set(k,g);}return g;},fit=pplFit(bw,bb,bc),bk=[bw,bb,bc].join(),
     tag=(n,L)=>{const e=D[n][L]||D[n][0];return Object.assign({},e,{lo:n==='jeans'||n==='slacks'||n==='wide'||n==='sweat'||n==='skirt'||n==='trunks',up:n==='tuck',tr:n==='jeans'||n==='slacks'||n==='wide'||n==='sweat',far:L,sn:n==='sneaker'});},
     ck=O.sx+ps.join()+JSON.stringify(O.c)+O.cut+bk,cg=[0,1].map(L=>geo('c'+L+ck,()=>pplBuild(ps.filter(n=>!SK[n]).map(n=>tag(n,L)),fit,O.c,O.cut,O.tk))),
-    sp=ps.filter(n=>SK[n]),sg=[0,1].map(L=>geo('s'+L+O.sx+hd+sp.join()+bk,()=>{const hem=D.skirt&&ps.includes('skirt')?PP_B(D.skirt[0].p,Int16Array).reduce((a,y,i)=>i%3===1&&y<a?y:a,32767)*2.2/32767+.035:0,l=sp.map(n=>hem&&(n==='legs'||n==='bare')?Object.assign({},D[n][L],{cap:hem}):n==='hand'?Object.assign({},D[n][L],{hd:1}):D[n][L]),g=pplBuild([...l,J.h[hd][L]],fit,null,0,0,L===0);g.userData.body=g.index.count-pplBuild([J.h[hd][L]],null,null,0,0).index.count;return g;})),
+    sp=ps.filter(n=>SK[n]),sg=[0,1].map(L=>geo('s'+(noHd?'n':'')+L+O.sx+hd+sp.join()+bk,()=>{const hem=D.skirt&&ps.includes('skirt')?PP_B(D.skirt[0].p,Int16Array).reduce((a,y,i)=>i%3===1&&y<a?y:a,32767)*2.2/32767+.035:0,l=sp.map(n=>hem&&(n==='legs'||n==='bare')?Object.assign({},D[n][L],{cap:hem}):n==='hand'?Object.assign({},D[n][L],{hd:1}):D[n][L]),g=pplBuild(noHd?l:[...l,J.h[hd][L]],fit,null,0,0,L===0&&!noHd);g.userData.body=noHd?g.index.count:g.index.count-pplBuild([J.h[hd][L]],null,null,0,0).index.count;return g;})),
     M=pplMats(T,O,m.kitS,T.hair||0x1a1410,tex,J.skin[hd],hs==='bald'),inv=pplBind(bw,bc),B=m.bones,far=3.6*3.6;
-  const body=pplSkin(m.g,cg[0],M.cl,B,inv),skin=pplSkin(m.g,sg[0],M.sk,B,inv);let hair=null;if(J.s[hs]){const hg=[0,1].map(L=>geo('h'+L+hs+(hat?1:0),()=>pplBuild([Object.assign({},J.s[hs][L],hat?{cap:1.70}:0)],null,null,0,0)));hair=pplSkin(m.g,hg[0],M.hr,B,inv);PP_LOD(hair,hg[0],hg[1],far);}
+  const body=pplSkin(m.g,cg[0],M.cl,B,inv),skin=pplSkin(m.g,sg[0],M.sk,B,inv);let hair=null;if(J.s[hs]&&!noHd){const hg=[0,1].map(L=>geo('h'+L+hs+(hat?1:0),()=>pplBuild([Object.assign({},J.s[hs][L],hat?{cap:1.70}:0)],null,null,0,0)));hair=pplSkin(m.g,hg[0],M.hr,B,inv);PP_LOD(hair,hg[0],hg[1],far);}
   skin.morphTargetInfluences=J.mo.map(()=>0);PP_LOD(body,cg[0],cg[1],far);PP_LOD(skin,sg[0],sg[1],far);const K=r.kit={body,skin,hair,U:M.U,want:J.mo.map(()=>0),noHead:false},lod=skin.onBeforeRender;
   skin.onBeforeRender=(...a)=>{lod(...a);const w=skin.morphTargetInfluences;for(let i=0;i<w.length;i++)w[i]+=(K.want[i]-w[i])*(i?.22:.6);const g=skin.geometry;g.drawRange.count=K.noHead?g.userData.body:Infinity;};
   K.head=v=>{K.noHead=!v;if(hair)hair.visible=v;};
@@ -2187,15 +2187,68 @@ function pplDress(m){const T=m.kitT,r=m.rig,J=PPL.J,[bw,bb,bc]=T.build||[1,1,1],
   // glasses sit on the new face: in front of its eyes, arms along its temples
   if(T.glasses||T.shades){const sp=m.acc[m.acc.length-1],e=J.h[hd][0],p=PP_B(e.p,Int16Array),K=2.2/32767;let ez=0,wx=0;for(let i=0;i<p.length;i+=3){const x=p[i]*K,y=Math.abs(p[i+1]*K-1.630),z=p[i+2]*K;if(y<.012){if(Math.abs(Math.abs(x)-.035)<.010)ez=Math.max(ez,z);if(z<.06&&z>.0)wx=Math.max(wx,Math.abs(x));}}
     if(sp&&ez){sp.geometry.computeBoundingBox();const b=sp.geometry.boundingBox;sp.scale.x=(wx+.004)/b.max.x;sp.position.set(0,1.628-1.506-(b.max.y+b.min.y)/2,ez+.013-b.max.z);sp.updateMatrix();}}
-  if(!r.headJ.visible)K.head(false);pplFace(r.last||m);m.g.traverse(o=>{if(o.isMesh&&o.castShadow!==undefined&&(o===body||o===skin||o===hair)){o.castShadow=r.bodyM.castShadow;}});return true;}
+  if(noHd)return true;if(!r.headJ.visible)K.head(false);pplFace(r.last||m);m.g.traverse(o=>{if(o.isMesh&&o.castShadow!==undefined&&(o===body||o===skin||o===hair)){o.castShadow=r.bodyM.castShadow;}});return true;}
 function pplWant(m){if(PPL.off)return m;if(PPL.state==='ready'){let ok=false;vis(()=>{ok=pplDress(m);});if(ok)return m;}PPL.q.push(m);return m;}
 function pplTick(){if(PPL.state!=='ready')return PPL.q.length&&pplLoad();let n=2;for(let i=0;i<PPL.q.length&&n;i++){const m=PPL.q[i];const lite=MAT_LITE;MAT_LITE=m.kitL;let ok=false;vis(()=>{ok=pplDress(m);});MAT_LITE=lite;if(ok){PPL.q.splice(i--,1);n--;}}}
+/* ---- scanned people: a whole person (skin, clothes, hair) is one mesh with one picture. Files: people/av_<id>.bin.gz (shape), people/at_<id> (picture).
+   A look is "head+body": either may come from another person. The picture's alpha says what a texel is, so tops, trousers and hair can be dyed. ---- */
+const AVV='?v=1',AV={g:{},q:[],MO:['blink','smile','open','up','down','sad','teeth'],bad:0},AV_K=2.2/32767;
+// name -> looks to choose from: head[+body][,t<top>][,p<trousers>][,h<hair>][,a<apron>] (hex colours)
+const AV_CAST={'営業マン':['bm2','bm1','bm3','bm3+bm2'],'作業着の兄さん':['m8+gm1,t4a5a72,p46536a','m7+gm1,t5a6252,p555c4e','bm6+gm1,t39424e,p39424e'],'スナック帰りのママ':['f11','bf4+f11,t5a2036','f9,hs3a2a24'],'大学生':['m10','m6','m2','m10+m9','bm2+m6,t3c5a48'],'女子大生':['f12','f8','f12+f8,te8dccb'],'OLさん':['bf4','f5','f2','f14','f7'],'一人飲みのおじさん':['bm7','m13','nm3+bm6','m14+bm7'],'常連のおっちゃん':['m14','m3','bm4','gm1+m13'],
+ '金髪の兄ちゃん':['m8+m10,t16161a,p18181c,hd2ad62'],'酔っ払いの男':['m9','m7+m10,t4a2c66,p2c2238'],'強面のおっさん':['bm4','m13+m7'],
+ '権田 剛志':['m13+m11,t24242a,p26262c,a15161c'],'三好 恭平':['bm6+m11,t22305c,p26262a,a141a30'],'桐谷 颯真':['m10+m11,t22305c,p26262a,a141a30,h4a3222'],'白石 ひなの':['f12+f8,t22305c,p2c3038,a141a30'],'早川 莉子':['f11+f8,t22305c,p2c3038,a141a30'],'大森 拓海':['m6'],
+ '幹事の男子':['m7'],'チャラ男':['m2,hb8864a'],'ノリのいい男子':['m11'],'サークルの女子':['f3+f8,te8c8d0'],'カフェ帰りの女性':['f14','f8'],'買い物中の女性':['f2','f7'],'ランニング中の女性':['f8+f12'],'仕事帰りの女性':['bf4','bf3'],'学生の女の子':['f12','f3'],
+ '警察官':['pm3'],'駅員':['sm1+sm1,t2a3450'],'刑事':['bm3'],'守衛':['sm1'],'救急隊員':['bm6+gm1,ta9bccc,p5a7088'],'スタイリスト':['f3+f8,t1c1c20,p1a1a1e'],'店主':['bm4+m11,te8e6de,p2a2a2e,a1a1a20'],'受付':['m14'],'マネキン':['~f8','~m9']};
+const AV_HS={short:'bm2',side:'bm1',messy:'m10',slick:'bm6',buzz:'bm4',bald:'m14',long:'f8',straight:'f8',bangs:'f12',bun:'f11',pony:'bf4'};
+const avHex=c=>('000000'+(c>>>0).toString(16)).slice(-6);
+// what a figure wears -> a look. null: only the drawn body can do it (bare skin, robes)
+function avLook(m){const T=m.kitT,n=T.name,s=Math.floor((m.rig.seed||0)*997);if(T.av)return T.av;
+  if(T.name!=='相方'&&!T.bare&&!T.boxer&&!T.robe&&AV_CAST[n]){const L=AV_CAST[n];return n==='マネキン'?L[T.top===0xf2f2ee||T.top>0x808080?0:1]+',t'+avHex(T.top)+',p'+avHex(T.pants):L[s%L.length];}
+  const F=!!T.fem||['long','straight','bangs','bun','pony'].includes(T.hs),mine=n==='相方',hd=mine||n==='店員'?AV_HS[T.hs]||(F?'f8':'bm2'):F?['f8','f3','f7','f14','bf3'][s%5]:T.old?['m14','m3','m13','bm7'][s%4]:['bm2','m7','m8','m10','m2','bm3','bm6'][s%7];
+  if(T.bare||T.boxer||T.robe)return'!'+hd+(mine?',h'+avHex(T.hair):'');
+  const b=T.suit?(F?'bf4':'bm3'):T.cop?'pm3':T.hood?(F?'f12':'m10'):T.cardigan?(F?'f14':'m2'):T.zip||T.gara?(F?'f5':'m7'):T.workcap||T.apron?(F?'f8':'m11'):T.tee||T.print||T.stripes||T.top===0xf2f2ee?(F?'f8':'m9'):T.tie?'bm7':T.top===0xb03030?(F?'f8':'m6'):F?'f1':'m8',tc=T.cardigan||T.top;
+  return hd+'+'+b+(mine||n==='店員'||T.name==null||!NORMAL_TYPES.includes(T)?',t'+avHex(tc)+',p'+avHex(T.pants):'')+(mine||n==='店員'?',h'+avHex(T.hair):'')+(T.workcap&&!T.cop?',a'+avHex(new THREE.Color(T.top).multiplyScalar(.45).getHex()):'');}
+function avGeo(b,o,e){const B=(k,C)=>new C(b,o+k[0],k[1]),A=(d,s,n)=>new THREE.BufferAttribute(d,s,n),i16=B(e.p,Int16Array),P=new Float32Array(e.n*3);for(let i=0;i<P.length;i++)P[i]=i16[i]*AV_K;
+  const at={position:A(P,3),normal:A(B(e.q,Int8Array),3,true),skinIndex:A(B(e.b,Uint8Array),4),skinWeight:A(B(e.w,Uint8Array),4,true)},ix=A(B(e.i,Uint16Array),1),sp=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.3);if(e.u)at.uv=A(B(e.u,Uint16Array),2,true);
+  let mo=null;if(e.m){const m=B(e.m,Int16Array),h=(e.n-e.h0)*3;mo=AV.MO.map((_,j)=>{const a=new Int16Array(e.n*3);a.set(m.subarray(j*h,j*h+h),e.h0*3);return A(a,3,true);});}
+  const mk=(s,n)=>{const g=new THREE.BufferGeometry();for(const k in at)g.setAttribute(k,at[k]);g.setIndex(ix);if(mo&&s!=='b')g.morphAttributes.position=mo;g.morphTargetsRelative=true;g.boundingSphere=sp;if(s==='b')g.setDrawRange(0,n);else if(s==='h')g.setDrawRange(n,Infinity);return g;};
+  return e.nb==null?mk('a'):{a:mk('a'),b:mk('b',e.nb),h:mk('h',e.nb)};}
+function avGet(id){let a=AV.g[id];if(a)return a.ok?a:null;a=AV.g[id]={};
+  Promise.all([hkBin('people/av_'+id+'.bin.gz'+AVV).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),hkTex('at_'+id,0,'people/',AVV)]).then(([b,t])=>{const n=new DataView(b).getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),o=4+n;
+    vis(()=>{a.L=J.l.map(e=>avGeo(b,o,e));a.ap=J.ap?avGeo(b,o,J.ap):null;});a.J=J;a.t=t;t.anisotropy=2;a.ok=1;AV.bad=0;},e=>{console.warn('person',id,e);AV.bad++;setTimeout(()=>delete AV.g[id],3000);});return null;}
+let AV_INV=null;function avBind(){if(AV_INV)return AV_INV;const v=pplBind(1,1);const f=[11,12].map(i=>{const m=new THREE.Matrix4().copy(v[i]).invert();m.multiply(new THREE.Matrix4().makeTranslation(0,-.034,0));return m.invert();});return AV_INV=[...v,...f];}
+const AV_TINT=new THREE.Color(0xd9d2cb),avSun=(m,s)=>{const u=m.userData,out=s===OUT.scene;if(u.out!==out){u.out=out;m.color.setHex(0xffffff);if(out)m.color.copy(AV_TINT);}};
+function avMat(a,o){const C=h=>new THREE.Color(parseInt(h,16)),v4=(h,k)=>{const c=h?C(h):null;if(c&&!k){const l=c.r*.3+c.g*.59+c.b*.11;['r','g','b'].forEach(q=>c[q]=(c[q]+(l-c[q])*.22)*.9);}return new THREE.Vector4(c?c.r:0,c?c.g:0,c?c.b:0,h?1:0);};
+  const U={uTp:{value:v4(o.t)},uPn:{value:v4(o.p)},uHr:{value:v4(o.h,1)},uLm:{value:new THREE.Vector3(...a.J.st)},uFl:{value:0},uDm:{value:o.dummy?1:0},uNk:{value:o.nk?1:0},uSt:{value:new THREE.Vector4(0,0,0,0)}};if(o.st){const c=new THREE.Color(o.st);U.uSt.value.set(c.r,c.g,c.b,1);}
+  const m=PP_STD({r:.82,sh:22,sp:0x2a2826,b:{map:a.t,skinning:true,morphTargets:true,side:THREE.DoubleSide,alphaTest:.4}});m.userData.U=U;
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='varying float vRy;uniform float uNk;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRy=position.y;transformed.xz=mix(transformed.xz,vec2(0.,-.012),uNk*.3*(1.-smoothstep(1.41,1.475,position.y)));');
+    s.fragmentShader='varying float vRy;uniform vec4 uTp,uPn,uHr,uSt;uniform vec3 uLm;uniform float uFl,uDm;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec4 tx=texture2D(map,vUv);vec3 tc=tx.rgb;float tl=dot(tc,vec3(.3,.59,.11)),gl=.14,ta=1.;
+      if(vUv.x<.5714){float tp=smoothstep(.88,.94,tx.a),pn=smoothstep(.76,.79,tx.a)*(1.-smoothstep(.84,.88,tx.a));vec3 tt=uTp.rgb;if(uSt.a>.5){float q=fract(vRy/.052),w=fwidth(vRy/.052);tt=mix(tt,uSt.rgb,smoothstep(0.,w,q)*smoothstep(.40+w,.40,q));}
+        tc=mix(tc,tt*clamp(tl/uLm.x,.42,1.45),tp*uTp.a);tc=mix(tc,uPn.rgb*clamp(tl/uLm.y,.42,1.5),pn*uPn.a);float sk=1.-smoothstep(.60,.68,tx.a);gl=mix(.10,.5,sk);tc=mix(tc,vec3(.80,.79,.76)*(.55+.6*tl),uDm*sk);}
+      else{float hr=vUv.y<.2505?1.:1.-smoothstep(.58,.95,tx.a);if(vUv.y<.2505)ta=tx.a;float hk=hr*(vUv.y<.2505?1.:1.-smoothstep(.30,.46,tl));tc=mix(tc,uHr.rgb*clamp(pow(tl/uLm.z,.7),.45,1.35),hk*uHr.a);tc*=mix(vec3(1.),vec3(1.05,.80,.77),uFl*(1.-hr));gl=mix(.75,.9,hr);}
+      diffuseColor=vec4(diffuseColor.rgb*tc,ta);`).replace('#include <specularmap_fragment>','float specularStrength=gl;');};
+  m.customProgramCacheKey=()=>'av1';return m;}
+function avDress(m){const T=m.kitT,r=m.rig;let L=m.avk||(m.avk=avLook(m));const o={};let s=L;if(s[0]==='~'){o.dummy=1;s=s.slice(1);}const part=s[0]==='!';if(part){s=s.slice(1);o.nk=1;}
+  s.split(',').forEach((x,i)=>{if(!i){const q=x.split('+');o.hd=q[0];o.bd=q[1]||q[0];}else o[x[0]]=x.slice(1);});if(T.stripes&&!T.gara)o.st=T.stripes;
+  const H=avGet(o.hd),B=part?H:avGet(o.bd);if(!H||!B)return false;if(part){if(PPL.state!=='ready'){pplLoad();return false;}if(!pplDress(m,1))return false;}
+  const one=o.hd===o.bd&&!part,inv=avBind(),bones=m.bones2,near=3.4*3.4,far=9.5*9.5,ks=[];const add=(A,pt)=>{const mt=avMat(A,o),me=pplSkin(m.g,A.L[0][pt],mt,bones,inv);me.morphTargetInfluences=AV.MO.map(()=>0);me.castShadow=r.bodyM.castShadow;
+    const K={me,A,pt};me.onBeforeRender=(r_,sc,cam)=>{avSun(mt,sc);const e=me.matrixWorld.elements,c=cam.matrixWorld.elements,d=(e[12]-c[12])**2+(e[13]-c[13]+1)**2*.25+(e[14]-c[14])**2;me.geometry=A.L[d>far?2:d>near?1:0][K.pt];if(K.pt!=='b'){const w=me.morphTargetInfluences,W=r.kit.want;for(let i=0;i<7;i++)w[i]+=(W[i]*.05-w[i])*(i?.22:.6);}};ks.push(K);return K;};
+  if(part)add(H,'h');else if(one)add(B,'a');else{add(B,'b');add(H,'h');}
+  let ap=null;if(o.a&&B.ap){ap=pplSkin(m.g,B.ap,PP_STD({r:.95,sh:4,sp:0x080808,b:{color:parseInt(o.a,16),skinning:true,side:THREE.DoubleSide}}),bones,inv);ap.castShadow=false;}
+  const old=part?r.kit:null,kh=ks[ks.length-1];r.kit={av:1,L,want:AV.MO.map(()=>0),U:{uFl:{get value(){return 0;},set value(v){ks.forEach(k=>{k.me.material.userData.U.uFl.value=v;});}}},ks,body:ks[0].me,skin:kh.me,ap,head(v){if(one)ks[0].pt=v?'a':'b';else kh.me.visible=v;ks[0].me.geometry=ks[0].A.L[0][ks[0].pt];}};
+  r.f2=!part;r.bodyM.visible=false;r.headJ.children.forEach(q=>{if(!q.userData.keep)q.visible=false;});if(m.cap)m.cap.visible=false;
+  const e=H.J.eye;if(T.glasses&&!T.shades&&!o.dummy){const sp=m.acc[m.acc.length-1];if(sp){sp.visible=true;sp.geometry.computeBoundingBox();const b=sp.geometry.boundingBox;sp.scale.x=(e[2]+.003)/b.max.x;sp.position.set(0,e[0]-1.506-(b.max.y+b.min.y)/2,e[1]+.012-b.max.z);sp.updateMatrix();}}
+  if(m.print)m.print.position.set(0,.13,B.J.ch+.004);
+  if(o.dummy||!r.headJ.visible)r.kit.head(false);AV.hid&&AV.hid.delete(m);m.g.userData.avHide&&(m.g.userData.avHide=0);pplFace(r.last||m);return true;}
+function avWant(m){if(PPL.off||window.__NOPROPS||window.__NOPPL||typeof DecompressionStream==='undefined')return m;let ok=false;vis(()=>{ok=avDress(m);});if(ok)return m;m.avT=0;avVeil(m,false);AV.q.push(m);return m;}
+const avVeil=(m,v)=>{m.rig.bodyM.visible=v;m.rig.headJ.children.forEach(o=>{if(!o.userData.keep)o.visible=v;});}; // nobody is seen half dressed: the figure appears once its files are here
+function avTick(dt){if(!AV.q.length)return;let n=1;for(let i=0;i<AV.q.length&&n;i++){const m=AV.q[i];m.avT+=dt||.016;const lite=MAT_LITE;MAT_LITE=m.kitL;let ok=false;vis(()=>{ok=avDress(m);});MAT_LITE=lite;if(ok){AV.q.splice(i--,1);n--;}else if(m.avT>14&&AV.bad){avVeil(m,true);AV.q.splice(i--,1);PPL.q.push(m);}}}
 function buildModel(type,skin){
   const T=type,[bw,,bc]=T.build||[1,1,1],F=headP(T),fk=F===HF?'f':F===HO?'o':'m';
   const g=new THREE.Group();g.rotation.order='YXZ';const J=(par,x,y,z)=>{const o=new THREE.Group();o.position.set(x,y,z);par.add(o);return o;};
   const acc=[];let pmesh=null;const hips=J(g,0,.93,0),spine=J(hips,0,0,0),S=T.fem?.94:T.young?1.0:.97+R()*.06,chest=J(spine,0,.22,0),neck=J(chest,0,.27,0),headJ=J(neck,0,.086,0);
-  const arms=[-1,1].map(s=>{const shoulder=J(chest,s*.185*bc,.225,0),elbow=J(shoulder,0,-.29,0),hand=J(elbow,0,-.255,0),fingers=J(hand,0,-.078,.004);fingers.rotation.order='YXZ';fingers.rotation.y=s*HAND_TWIST; // the fingers curl towards the palm, which faces the thigh
-    return{shoulder,elbow,hand,fingers,a:.29,b:.255+.06,cur:[s*.215,-.31,.04],curl:.3,wr:0,pr:0,hw:1,v:[0,0,0],pl:[.1,-.05,-1],goal:'hang',goal2:null,mix:null,k:6,set:false,s};});
+  const arms=[-1,1].map(s=>{const shoulder=J(chest,s*.185*bc,.225,0),elbow=J(shoulder,0,-.29,0),hand=J(elbow,0,-.255,0),fingers=J(hand,0,-.078,.004);fingers.rotation.order='YXZ';fingers.rotation.y=s*HAND_TWIST;const fing2=J(fingers,0,-.034,0); // the fingers curl towards the palm, which faces the thigh
+    return{shoulder,elbow,hand,fingers,fing2,a:.29,b:.255+.06,cur:[s*.215,-.31,.04],curl:.3,wr:0,pr:0,hw:1,v:[0,0,0],pl:[.1,-.05,-1],goal:'hang',goal2:null,mix:null,k:6,set:false,s};});
   const legs=[-1,1].map(s=>{const hip=J(hips,s*.088*bw,-.04,0);hip.rotation.order='YXZ';const tw=J(hip,0,0,0),knee=J(tw,0,-.45,0),ankle=J(knee,0,-.43,0);return{hip,tw,knee,ankle,s};});
   const bones=[hips,spine,chest,neck,headJ,arms[0].shoulder,arms[1].shoulder,arms[0].elbow,arms[1].elbow,arms[0].hand,arms[1].hand,arms[0].fingers,arms[1].fingers,legs[0].tw,legs[1].tw,legs[0].knee,legs[1].knee,legs[0].ankle,legs[1].ankle];
   const bodyM=skinTo(g,bodyGeo(T),[bodyClothMat(),bodySkinMat(skin)],bones);spine.scale.setScalar(S);
@@ -2212,7 +2265,7 @@ function buildModel(type,skin){
   const phone=mesh(cgeo('phone',()=>new THREE.BoxGeometry(.042,.08,.008)),phong(0x111111,100),arms[1].hand,0,-.07,.022);phone.visible=false;
   const headProxy=new THREE.Object3D();
   const rig={hips,spine,chest,neck,headJ,arms,legs,bodyM,t:R()*9,seed:R()*9,ww:0,chin:0,sp:1.2,st:1,si:0,busy:0,lx:0,lz:0,blinkT:1+R()*3,init:false};
-  g.userData.char=1;return pplWant({g,body:spine,head:headProxy,legs:[],arms:[],hands:[arms[0].hand,arms[1].hand],phone,fc,tex,rig,face3d,bones,acc,print:pmesh,kitT:T,kitS:skin,kitL:MAT_LITE});
+  g.userData.char=1;return avWant({g,body:spine,head:headProxy,legs:[],arms:[],hands:[arms[0].hand,arms[1].hand],phone,fc,tex,rig,face3d,bones,bones2:[...bones,arms[0].fing2,arms[1].fing2],acc,print:pmesh,kitT:T,kitS:skin,kitL:MAT_LITE});
 }
 
 // a person frozen in one pose and thinned out to about a thousand triangles, colours in the vertices: customers seen through shop windows, a full train
@@ -2361,7 +2414,7 @@ function rigUpdate(p,dt){if(p.blob)p.blob.visible=Math.abs(p.g.rotation.x)<.3&&M
       armHang(a.shoulder.position,s,-.05+A*co+.12*rn,.27+.13*sty*sty+.17*(.5+.5*Math.cos(w0+(i?0:Math.PI)-.55))*amp+1.15*rn,.040-.008*fem-.05*rn*(.5+.5*co),_h1);X+=(_h1[0]-_h0[0])*sw;Y+=(_h1[1]-_h0[1])*sw;Z+=(_h1[2]-_h0[2])*sw;flop=-.10*Math.sin(w0+(i?0:Math.PI)-.7)*sw;}
     a.curl+=(curl-a.curl)*k;a.wr+=(wr-a.wr)*k;a.pr+=(pr-a.pr)*k6;
     _h1[0]=X;_h1[1]=Y;_h1[2]=Z;solveArm(a,_h1,[a.pl[0]*s,a.pl[1],a.pl[2]]);
-    a.elbow.rotation.y=-s*a.pr*.5;a.hand.rotation.set(a.wr+flop,-s*a.pr*.5,0);a.fingers.rotation.x=a.curl+.05*Math.sin(r.t*.7+r.seed+i*2);a.set=false;
+    a.elbow.rotation.y=-s*a.pr*.5;a.hand.rotation.set(a.wr+flop,-s*a.pr*.5,0);{const c=a.curl+.05*Math.sin(r.t*.7+r.seed+i*2);if(r.f2){a.fingers.rotation.x=c*.72-.06;a.fing2.rotation.x=c*.85;}else a.fingers.rotation.x=c;}a.set=false;
   });
   // head: split between neck and skull; it stays level and looks ahead while the shoulders turn below it
   const hr=p.head.rotation,cy=r.hips.rotation.y+r.spine.rotation.y+r.chest.rotation.y,cz=r.hips.rotation.z+r.chest.rotation.z;let pit=hr.x-r.chest.rotation.x*.7,yaw=hr.y,rol=hr.z;
@@ -3623,11 +3676,11 @@ function removeHit(hb){scene.remove(hb);const i=hits.indexOf(hb);if(i>=0)hits.sp
 function dropLost(c){
   const kind=pick(LOST_KINDS),s=c.seat,m=lostMesh(kind);
   if(kind==='傘')m.position.set(s.x+.22,0,-4.18);else m.position.set(s.x+.16,.772,-3.92);scene.add(m);
-  const L={kind,type:c.type,skin:c.skin,name:c.name,mesh:m,returnAt:W.t+40+R()*35,held:false,done:false};
+  const L={kind,type:c.type,skin:c.skin,name:c.name,avk:c.avk,mesh:m,returnAt:W.t+40+R()*35,held:false,done:false};
   L.hb=hitBox(.3,kind==='傘'?.8:.14,.3,m.position.x,kind==='傘'?.4:.83,m.position.z,{prompt(){return hand?'忘れ物':`忘れ物の<b>${kind}を拾う</b>`;},press(){if(hand)return toast('手がふさがってる');setHand({type:'lost',kind,L});L.held=true;scene.remove(m);removeHit(L.hb);sfx.clink(.5);toast(`忘れ物|${kind}`);}});
   lostItems.push(L);
 }
-function spawnReturner(L){const m=buildModel(L.type,L.skin);m.g.position.set(-8.6,0,-4.9);scene.add(m.g);
+function spawnReturner(L){const m=buildModel(L.avk?{...L.type,av:L.avk}:L.type,L.skin);m.g.position.set(-8.6,0,-4.9);scene.add(m.g);
   const p={...m,type:L.type,name:L.name,skin:L.skin,ctx:m.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,bac:0,lv:0,flushQ:-1,cst:0,rs:'in',L,returner:true};setExpr(p,'normal');returners.push(p);sfx.door();}
 function updateReturners(dt){
   lostItems.forEach(L=>{if(!L.done&&!L.spawned&&W.t>=L.returnAt){L.spawned=true;spawnReturner(L);}});
@@ -7621,7 +7674,7 @@ vec3 tlit(vec3 al,vec3 em){vec3 N=normalize(vTN),V=normalize(uCP-vTP);if(dot(N,V
 #endif
   vec3 q=vTP+G*.45;vec2 u=clamp((q.xz-uTO.xy)/uTO.zw,vec2(.002),vec2(.998));float s=clamp(log2((max(q.y,0.)+2.)/2.4)*1.799,0.,6.999),i=floor(s);s-=i;float j=min(i+1.,7.);
   vec2 a=(vec2(mod(i,4.),floor(i*.25))+u)*vec2(.25,.5),b=(vec2(mod(j,4.),floor(j*.25))+u)*vec2(.25,.5);
-  vec3 k=mix(texture2D(uTA,a).rgb,texture2D(uTA,b).rgb,s);float c0=k.r*.5;vec3 m=vec3((k.g-.5)*.5,c0*(1.-c0),(k.b-.5)*.5);
+  vec3 k=mix(texture2D(uTA,a).rgb,texture2D(uTA,b).rgb,s);float c0=k.r*.42+.055;vec3 m=vec3((k.g-.5)*.5,c0*(1.-c0),(k.b-.5)*.5);
   vec3 L=uSkyE*max(c0+2.*dot(m,N),0.)+uGndE*(.12+c0*1.76)*(.62-.38*N.y);
   if(uSunE.r>.002){float d=dot(G,uSunD);if(d>0.)L+=uSunE*max(dot(N,uSunD),0.)*tlSh(vTP+G*(.06+.12*(1.-d)))*smoothstep(0.,.08,d);}
   if(uNitE>.001){vec3 S=mix(texture2D(uTS,a).rgb,texture2D(uTS,b).rgb,s),D=mix(texture2D(uTD,a).rgb,texture2D(uTD,b).rgb,s)*2.-1.;S*=S*16.;L+=S*uNitE*max(.27+.6*dot(D,N),.03);
@@ -7661,7 +7714,7 @@ function tlFrame(sc,cam=camera){const U=TL.u;if(sc===OUT.scene&&TL.state!=='off'
   U.uSunE.value.copy(lin(P.uSunC.value)).multiplyScalar(3.0*su);U.uSkyE.value.copy(lin(P.uZen.value)).lerp(lin(P.uHor.value).clone(),.5).multiplyScalar(rn?2.4:1.9);
   const nk=1-day;{const c=U.uSkyE.value,l=(c.r+c.g+c.b)/3,k=nk*.62;c.r+=(l-c.r)*k;c.g+=(l-c.g)*k;c.b+=(l*1.12-c.b)*k;}U.uSkyE.value.r+=.010*nk;U.uSkyE.value.g+=.0125*nk;U.uSkyE.value.b+=.021*nk;
   U.uGndE.value.copy(U.uSunE.value).multiplyScalar(.075).add(_tc.copy(U.uSkyE.value).multiplyScalar(.12));
-  U.uNitE.value=NIGHT.md==='day'?0:NIGHT.md==='dusk'?.55:1;U.uTX.value=day*1.9+nk*3.2;
+  U.uNitE.value=NIGHT.md==='day'?0:NIGHT.md==='dusk'?.55:1;U.uTX.value=day*2.75+nk*3.5;
   if(on&&su>.02){const d=TL.sd;if(!d||d.angleTo(sd)>.035){TL.sd=sd.clone();U.uSunD.value.copy(sd);tlShadow(sd);}}
   TWU.uNt.value=NIGHT.md==='day'?0:NIGHT.md==='dusk'?.7:1;U.uHP.value.forEach((h,i)=>{const c=players[i]&&(i===cur?CAR:players[i].car),l=c&&c.engine&&NIGHT.md!=='day';h.w=l?1:0;if(l){const q=carPose(i)||c,X=-Math.sin(q.h),Z=-Math.cos(q.h);h.set(q.x+X*2.1,.72,q.z+Z*2.1,1);U.uHD.value[i].set(X,-.09,Z).normalize();}});}
 
@@ -9988,13 +10041,13 @@ function render(dt){
     if(p.kind==='s'){const k=1-p.life/p.max;p.m.scale.setScalar(.2+k*p.grow);p.m.material.opacity=p.op*(1-k);}
     if(p.life<=0){scene.remove(p.m);if(p.m.material!==bubMat)p.m.material.dispose();parts.splice(i,1);}}
   const sc=W.store&&STORES[W.store].scene?STORES[W.store].scene:W.home&&HOME.scene?HOME.scene:(W.outside&&OUT.scene?OUT.scene:scene);if(HOME.sweat&&sc===HOME.scene){const r=roomOf(me);HOME.sweat.forEach(S=>{S.m.visible=S.room===r;});}footsteps();fxStep(dt);rainStep(dt,sc);wreckSmoke(dt);gfFollow(dt);detailCull(sc,camera);if(sc===OUT.scene){lightCap(sc,camera);walkersOut(dt);}else if(W.store==='vbase'||W.store==='bpan')lightCap(sc,camera,3);if(camera.parent!==sc){sc.add(camera);camera.far=sc===scene?40:sc===OUT.scene?170:(sc.userData.far||30);camera.updateProjectionMatrix();}
-  {const hx=phoneShown?-.22:.22;held.position.x+=(hx-held.position.x)*Math.min(1,dt*12);}phoneHold(dt);pcHold(dt);if(IZK.on&&sc===scene)izUpdate();shTick();pplTick();drawScene(sc,dt);
+  {const hx=phoneShown?-.22:.22;held.position.x+=(hx-held.position.x)*Math.min(1,dt*12);}phoneHold(dt);pcHold(dt);if(IZK.on&&sc===scene)izUpdate();shTick();avTick(dt);pplTick();drawScene(sc,dt);
 }
 propsWhen(()=>setTimeout(()=>vis(()=>{phoneRig();}),1200));
 setTimeout(mpResumeBoot,0);
 if(window.__TEST__)window.__G={withPlayer,tlFrame,SHK,occluders,skyMode,carHolder,vkDress,VK,startCommute,sfx,toast,sub,popMoney,SMP,goalFlash,playerShout,stTrain,trainSeg,nextDeps,gmNow,rushNow,arrest,R_,rTurn,rBuy,rGacha,noOpenShame,GLINE,RAMEN,health,TOPS_W,GYM,gymStart,gymStop,gymRelease,gymPress,gymMember,STORES,enterStore,applyLook,lookOf,lookCode,openLookUI,wearItem,outfitKey,OWN,forceSleep,dayWrap,get gOrd(){return W.gOrd;},leaveHome,enterCar,get trays(){return trays;},CARRYDAY,openGuestShop,enterAsGuest,guestSit,guestOrder,guestKeys,startPassout,sleepNow,exitHome,enterHome,crewReact,PARTIES,SLOTS,spawnParty,trySpawnParty,staffN,tgtKeys,partyServeDrink,partyServeFood,groupCards,PASS,putPass,sgServeBeer,sgServeFood,setJob,SEKKYO,GLINE,meddle,fryers,get rack(){return rack;},lineThreads,LW,JOB_NAME,setSky,NIGHT,buildOut,CREW_NOW,crewToday,MAKA,DAY,CREW,isWorkDay,OWN,SOCCER,get player(){return player;},faceUpdate,buildModel,NORMAL_TYPES,setExpr,renderer,THREE,occluders,walkHome,storeWalk,buildStore,W,P,get customers(){return customers;},regulars,cops,seats,player,messes,S,doors,setHand,getHand:()=>hand,newGlass,serveDrink,drinkLabel,spawn,hitPerson,playerAttack,findPath,persons,setYaw:v=>{yaw=v;view.yaw=v;},BIKE,render,canvas,camera,CARRY,pickUp,carryUse,startPassout,goOutsideFront,drawTownMap,HOME,DRV,goHome,leaveHome,openingTasks,RETA,get startMode(){return startMode;},CAR,OUT,goOutside,doAction,get view(){return view;},openMenu,setPitch:v=>{pitch=v;view.pitch=v;},MP,get players(){return players;},get me(){return me;},walkOut,otherCars,OOBST,walkable,floorAt,BANK,STORES,GOODS,storeOpen,gameClock,actionItems,locOf,VEH,aptOf,seedR,simStep,sampleInput,input,hashState,quantize,startMulti,hits,get later(){return LATER;},withPlayer,toSolo,update,startGame,get toiletUser(){return toiletUser;},trays,shout:playerShout,regQueue,SG,SGT,startStudents,returners,lostItems,dropLost,startClosing,closingTasks,get returns(){return returns;},setShopLights,endGame};
 if(window.__TEST__)Object.assign(window.__G,{IZK,TL,tlFrame,makePlate,makeFood,PHV,armTo,rigUpdate,bakeFig,FIGS,placePax,walkOut,WALKX,DRIVE,PROPS,propPut,propMerge,renderer,OUT,HOME,mainScene:scene,frozenCheck,FROZEN,LamOrig,PhoOrig,OOBST,MAPB,VEH,goalEvent,CPRED,rookieMP,get BANK(){return BANK},rainDay,missionTick,dayAftermath,nextDay,AMBS,COPS_LIVE,ambulanceFor,nearWoman,gfList,GFM,gfAct,DAY,WRECKABLE,OWN,get handG(){return hand},get HKIT(){return HKIT},doAction,get heldMesh(){return heldMesh},bpWalk,get hand(){return hand},C4S,FXL,outfitType,buildModel,applyLook,setExpr,undressGuest,get CARRY(){return CARRY},NORMAL_TYPES,HX,emoteArms,emoteBody,rigUpdate,get input(){return input},sweatSurface,vbWalk,get AC(){return AC},FOOT,initAudio,vCaption,get BIKE(){return BIKE},get CAR(){return CAR}});
-if(window.__TEST__){window.__G.setCarEye=v=>{CAR_EYE=v;};window.__G.PPL=PPL;window.__G.WT=[...WOMEN_TYPES,...GARA_TYPES,COP_TYPE,...(typeof STAFF_TYPES!=='undefined'?STAFF_TYPES:[])];window.__G.pplTick=pplTick;}
+if(window.__TEST__){window.__G.setCarEye=v=>{CAR_EYE=v;};window.__G.PPL=PPL;window.__G.AV=AV;window.__G.avTick=avTick;window.__G.CREW_LOOK=CREW_LOOK;window.__G.outfitType=outfitType;window.__G.STAFF_K=STAFF_K;window.__G.STAFF_S=STAFF_S;window.__G.MEDIC=MEDIC;window.__G.WT=[...WOMEN_TYPES,...GARA_TYPES,COP_TYPE,...(typeof STAFF_TYPES!=='undefined'?STAFF_TYPES:[])];window.__G.pplTick=pplTick;}
 camera.position.set(0,1.62,.2);
 {const _bm=buildModel;buildModel=function(t,s){const m=_bm(t,s);m.blob=blob(m.g,0,.02,.6,.48,.012);return m;};}
 

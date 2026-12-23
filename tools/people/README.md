@@ -11,3 +11,11 @@ patterns are generated here. Nobody is modelled on a real person.
 
 `test_sync.js` plays 150 seconds of a full house with and without the kit; the multiplayer
 sync values must be equal.
+
+## Scanned people (`scan/`, `av.js`)
+
+Whole figures from the MIT-licensed Microsoft Rocketbox library (see `public/onope/people/CREDITS.md`).
+`scan/full.sh` runs it all: `av.py` (FBX to the game's rest pose, 21 bones, 8 face shapes, 3 levels of detail),
+`avt.py` (pictures; `face.py` and `tone.py` do the shape and colour work, `cfg.py` holds the settings per person),
+`avg.py` (geometry), `avout.py` (packs into `public/onope/people/`). `av.js` is the part of the game page that shows them.
+The older kit above is still used for bare bodies, robes and distant crowds.
