@@ -186,8 +186,8 @@ for i in range(14):
 put('rail',im)
 im,d=new(24,24,WH);put('white',im)
 # convenience store
-im,d=new(700,56,WH);R(d,0,0,700,14,'#1a8a3a');R(d,0,18,700,22,'#e8a020');R(d,0,46,700,56,'#1a8a3a');[T(d,120+i*230,34,'DAILY MART','dela',17,'#1a7a34') for i in range(3)];put('dmband',im)
-im,d=new(300,74,'#1a8a3a','#12702c');R(d,0,66,300,74,'#f0b020');T(d,150,34,'DAILY MART','dela',36,WH);put('dmlogo',im)
+im,d=new(700,56,WH);R(d,0,0,700,12,'#0a7f86');R(d,0,14,700,17,'#7fd8d2');R(d,0,48,700,56,'#0a7f86');[T(d,120+i*230,33,'minamo','maru',20,'#0a6f76') for i in range(3)];put('dmband',im)
+im,d=new(300,74,'#0a8f96','#07747a');R(d,0,68,300,74,'#8fe0da');T(d,150,33,'minamo','maru',46,WH);put('dmlogo',im)
 for n,t,s,a in(('s_bento','お弁当・おにぎり','LUNCH BOX & RICE BALL','#c84a1c'),('s_drink','ドリンク','SOFT DRINK','#1c6ab8'),('s_alc','お酒','BEER & LIQUOR','#7a5a1c'),('s_dess','デザート','CHILLED DESSERT','#c83a6c'),('s_bread','パン','BAKERY','#a86a24'),('s_ice','アイス','ICE CREAM','#2a8ac8'),('s_daily','日用品','DAILY GOODS','#4a6a7a'),('s_snack','お菓子','SNACKS','#d89010'),('s_noodle','カップ麺','INSTANT NOODLES','#b82c1c')):
     im,d=new(300,50,a,mix(a,(0,0,0),.12));T(d,14,24,t,'maru',26,WH,'lm');T(d,290,38,s.split('&')[0].strip() if len(t)>8 else s,'maru',10,mix(a,WH,.8),'rm');put(n,im)
 im,d=new(300,120,'#28160c');T(d,150,30,'揚げたて・店内調理','maru',22,'#f8c860');
@@ -198,7 +198,7 @@ im,d=new(130,90,'#e8f4f8','#a8d4e4');T(d,65,14,'カップを置いてくださ�
 im,d=new(170,130,'#0c4a98','#0a3570');T(d,85,16,'いらっしゃいませ','maru',14,WH);[(R(d,8+i%2*79,30+i//2*32,83+i%2*79,58+i//2*32,'#f4f8fc',4),T(d,45+i%2*79,44+i//2*32,t,'maru',13,'#0c4a98')) for i,t in enumerate(['お引出し','お預入れ','残高照会','お振込み','通帳記入','その他'])];put('atm',im)
 im,d=new(150,60,'#0c4a98');T(d,75,30,'ATM','dela',40,WH);put('atmh',im)
 im,d=new(170,110,'#f4f8fc','#c8dcec');T(d,85,14,'マルチコピー機','maru',14,'#1c4a7a');[(R(d,8+i%3*54,26+i//3*40,58+i%3*54,62+i//3*40,['#2a8ac8','#48a858','#e87a28','#8a5ab8','#d84a6c','#58646c'][i],4),T(d,33+i%3*54,44+i//3*40,t,'maru',10,WH)) for i,t in enumerate(['コピー','写真','チケット','証明書','スキャン','FAX'])];put('copy',im)
-im,d=new(170,110,'#f0f2f4');R(d,0,0,170,18,'#1a8a3a');T(d,85,9,'DAILY MART レジ','maru',11,WH);[T(d,10,30+i*14,t,'maru',10,INK,'lm') or T(d,160,30+i*14,p,'maru',10,INK,'rm') for i,(t,p) in enumerate([('おにぎり 鮭','158'),('みどり茶','138'),('からあげ','250')])];R(d,0,78,170,110,'#1c2c3c');T(d,10,94,'合計','maru',14,WH,'lm');T(d,160,94,'¥546','dela',20,'#60f080','rm');put('pos',im)
+im,d=new(170,110,'#f0f2f4');R(d,0,0,170,18,'#0a7f86');T(d,85,9,'minamo レジ','maru',11,WH);[T(d,10,30+i*14,t,'maru',10,INK,'lm') or T(d,160,30+i*14,p,'maru',10,INK,'rm') for i,(t,p) in enumerate([('おにぎり 鮭','158'),('みどり茶','138'),('からあげ','250')])];R(d,0,78,170,110,'#1c2c3c');T(d,10,94,'合計','maru',14,WH,'lm');T(d,160,94,'¥546','dela',20,'#60f080','rm');put('pos',im)
 def poster(n,w,h,a,b,L,pic=None):
     im,d=new(w,h,a,b,.4)
     if pic:pic(im,d)
@@ -228,7 +228,7 @@ for i,(no,L) in enumerate([('1',('お菓子','カップ麺')),('2',('調味料',
     im,d=new(170,96,'#ffffff');R(d,0,0,48,96,'#e65100');T(d,24,48,no,'dela',46,WH);[T(d,108,30+j*36,t,'maru',21,INK) for j,t in enumerate(L)];put(f'ais{i}',im)
 for i,(t,p) in enumerate([('バナナ','158'),('トマト','98'),('りんご','128'),('キャベツ','178'),('みかん','298'),('レタス','148'),('にんじん','88'),('なす','198'),('きゅうり','48'),('特売','99'),('本日限り','198'),('お買得','298')]):
     im,d=new(96,64,'#fffbe0' if i<9 else '#ffe020');R(d,0,0,96,20,RED if i>8 else '#2a8a34');T(d,48,10,t,'maru',14,WH);T(d,50,42,p,'dela',34,RED);T(d,86,54,'円','maru',11,RED);put(f'pop{i}',im)
-im,d=new(420,80,'#e65100','#c83c00');T(d,210,34,'スーパーまるやす','dela',38,WH);R(d,0,68,420,80,'#ffd040');put('mylogo',im)
+im,d=new(420,80,'#0c7a4c','#0a6a42');E(d,58,38,22,22,'#ff9a2c');T(d,240,36,'食品館しおみ','maru',40,WH);R(d,0,74,420,80,'#bfe6c8');put('mylogo',im)
 im,d=new(120,60,'#1c2c3c');T(d,60,30,'レジ','dela',30,WH);put('reji',im);[(lambda k:(lambda im,d:(T(d,40,40,str(k),'dela',54,'#fff'),put(f'no{k}',im)))(*new(80,80,'#e65100')))(k) for k in range(1,6)]
 poster('q_tama',160,226,'#fff8d0','#ffd848',[(80,30,'本日の特売','dela',28,RED,0,WH),(80,190,'たまご 10個','maru',22,INK,0,WH),(80,212,'198円','dela',22,RED,0,WH)],lambda im,d:[lump(im,46+j%3*34,88+j//3*42,16,20,'#e8b888',0,.03,j,.4,.7,.02) for j in range(6)])
 poster('q_veg',160,226,'#c8e8a0','#58a838',[(80,30,'旬の野菜','boku',38,'#1c4a14',1.5,WH),(80,208,'産地直送','dela',22,WH,1.5,'#1c4a14')],lambda im,d:[lump(im,36+j%4*30,86+j//4*36,20,17,['#e83020','#5aa02c','#e8842c','#6a2a7a','#f8d030','#78b840'][j%6],j,.05,j,.4,.55,.08) for j in range(12)])

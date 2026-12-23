@@ -1,7 +1,7 @@
 # small numpy modeller, game coordinates (x right, y up, z towards the kitchen's south wall), metres
 import numpy as np,json,math,random,os
 from contextlib import contextmanager
-D=os.path.dirname(os.path.abspath(__file__))+'/';pi=math.pi;SH=os.environ.get('SH','konbini');ATL=dict(konbini='a',super='a').get(SH,'b');PR=json.load(open(D+f'tx/prt_{ATL}.json'));GA=json.load(open(D+'tx/gain.json'))
+D=os.path.dirname(os.path.abspath(__file__))+'/';pi=math.pi;SH=os.environ.get('SH','konbini');ATL=dict(konbini='a',super='a',sta='c',stu='c',ste='c',pla='d',plu='d',ple='d',trn='d').get(SH,'b');PR=json.load(open(D+f'tx/prt_{ATL}.json'));GA=json.load(open(D+'tx/gain.json'))
 TS=dict(wood=1.0,hino=.8,plas=1.2,ston=1.6,qtil=1.2,wtil=.8,stel=.6,tata=.5,clot=.25,flat=.5,prt=1,vinl=1.8,conc=2.4,leat=.5)
 OUT=[];GR=[0];ST=[np.eye(4)]
 def rot(rx=0,ry=0,rz=0):

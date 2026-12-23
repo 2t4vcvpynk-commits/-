@@ -1,7 +1,7 @@
 import bpy,numpy as np,json,struct,gzip,time
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
-t0=time.time();O='/home/user/-/public/onope/shop/';SH=__import__('os').environ['SH'];WD='w/'+SH+'/';import os;os.makedirs(O,exist_ok=True)
+t0=time.time();O='/home/user/-/public/onope/shop/';SH=__import__('os').environ['SH'];SCL=30 if SH[:2] in('pl','tr') else 15;WD='w/'+SH+'/';import os;os.makedirs(O,exist_ok=True)
 Z=np.load(WD+'m.npz');k=np.load(WD+'keep.npz')['k'];lm=np.load(WD+'lm.npy');T=Z['T'][k].astype('f8');N=Z['N'][k];U=Z['U'][k];t=Z['t'][k];q=Z['q'][k];x=Z['x'][k];g=Z['g'][k]
 # sheets closer than 1.6 mm to what is under them flicker on a phone: lift them
 nt=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);ar=np.linalg.norm(nt,axis=1);nt/=np.maximum(ar,1e-12)[:,None];st=np.nonzero(g<3)[0];bv=BVHTree.FromPolygons(T[st].reshape(-1,3).tolist(),np.arange(len(st)*3).reshape(-1,3).tolist());lift=np.zeros(len(T))
@@ -22,7 +22,7 @@ tc=np.repeat(t[:,None],3,1);pr=np.nonzero(q[:,2]==7)[0];o=Z['o'][k];lm=lm.copy()
 for ob in np.unique(o[pr]):
     f=pr[o[pr]==ob];w=np.linalg.norm(np.cross(T[f,1]-T[f,0],T[f,2]-T[f,0]),axis=1);b=f[np.argmax(w*np.clip(nt[f,1],.05,1))];lm[f]=lm[b].mean(0);y=T[f][...,1];h=(y-y.min())/max(np.ptp(y),1e-4)
     sh=(.26+.74*np.clip(.5+.5*N[f][...,1],0,1)**1.4)*(.55+.45*h);j=rn.uniform(.82,1.14)*(1+rn.uniform(-.06,.06,3));tc[f]=t[f][:,None]*j*sh[...,None]
-c=T.mean(1);Mt=json.load(open(WD+'meta.json'));B=Mt['bounds'];ax=0 if B[3]-B[0]>=B[5]-B[2] else 2;NC=max(3,round((B[3+ax]-B[ax])/4.5));ch=np.clip(((c[:,ax]-B[ax])/(B[3+ax]-B[ax])*NC).astype(int),0,NC-1);CN=[str(i) for i in range(NC)]
+c=T.mean(1);Mt=json.load(open(WD+'meta.json'));B=Mt['bounds'];ax=0 if B[3]-B[0]>=B[5]-B[2] else 2;NC=max(3,round((B[3+ax]-B[ax])/(4.5 if SCL==15 else 12)));ch=np.clip(((c[:,ax]-B[ax])/(B[3+ax]-B[ax])*NC).astype(int),0,NC-1);CN=[str(i) for i in range(NC)]
 mat=np.where(q[:,4]>0,99,np.where(q[:,3]>0,20+q[:,2]*2+(x==10),x)).astype(int)   # 20 lamp-flat 21 lamp-print 22 always-flat 23 always-print
 blob=bytearray();out=[];nv=0
 def put(a):
@@ -31,10 +31,10 @@ def put(a):
 for ci in range(len(CN)):
     for m in np.unique(mat[ch==ci]):
         s=np.nonzero((ch==ci)&(mat==m))[0];P=T[s].reshape(-1,3);n=N[s].reshape(-1,3);r=np.repeat(q[s,0],3);me=np.repeat(q[s,1] if m<20 or m==99 else q[s,3]/10,3);ti=tc[s].reshape(-1,3)
-        qp=np.round(np.clip(P/15,-1,1)*32767).astype('<i2');qn=np.round(np.clip(np.c_[n,r],-1,1)*127).astype('i1');ql=np.round(np.clip(lm[s].reshape(-1,2),0,1)*65535).astype('<u2');qt=np.round(np.clip(np.c_[(np.clip(ti,0,8)/8)**(1/2.2),me],0,1)*255).astype('u1');u=U[s]
+        qp=np.round(np.clip(P/SCL,-1,1)*32767).astype('<i2');qn=np.round(np.clip(np.c_[n,r],-1,1)*127).astype('i1');ql=np.round(np.clip(lm[s].reshape(-1,2),0,1)*65535).astype('<u2');qt=np.round(np.clip(np.c_[(np.clip(ti,0,8)/8)**(1/2.2),me],0,1)*255).astype('u1');u=U[s]
         u=(u-np.floor(u.reshape(len(u),-1,2).min(1))[:,None] if m!=10 and m not in(21,23) else u).reshape(-1,2).astype('<f4')
         C=np.concatenate([a.view('u1').reshape(len(P),-1) for a in(qp,qn,ql,qt,np.round(u*4000).astype('<i4'))],1);C=np.ascontiguousarray(C);_,ix,inv=np.unique(C.view([('',C.dtype)]*C.shape[1]).ravel(),return_index=True,return_inverse=True);inv=inv.ravel();_,fi=np.unique(inv,return_index=True);rk=np.argsort(np.argsort(fi));idx=rk[inv];src=np.sort(fi)
         lo,hi=P.min(0),P.max(0);e=dict(c=CN[ci],m=int(m),n=len(src),tri=len(s),s=[round(float(v),3) for v in(*((lo+hi)/2),np.linalg.norm(P-(lo+hi)/2,axis=1).max())])
         e['p']=put(np.c_[qp[src],np.zeros(len(src),'<i2')]);e['q']=put(qn[src]);e['l']=put(ql[src]);e['t']=put(qt[src]);e['u']=put(u[src]);e['i']=put(idx.astype('<u4' if len(src)>65535 else '<u2'));e['w']=len(src)>65535;out.append(e);nv+=len(src)
-h=json.dumps(dict(m=out,b=[float(v) for v in B],p=list(Mt['probe']),o=Mt.get('out')),separators=(',',':')).encode();h+=b' '*(-len(h)%4);d=struct.pack('<I',len(h))+h+blob;gzip.GzipFile(O+SH+'.bin.gz','wb',9,mtime=0).write(d)
+h=json.dumps(dict(m=out,sc=SCL,b=[float(v) for v in B],p=list(Mt['probe']),o=Mt.get('out')),separators=(',',':')).encode();h+=b' '*(-len(h)%4);d=struct.pack('<I',len(h))+h+blob;gzip.GzipFile(O+SH+'.bin.gz','wb',9,mtime=0).write(d)
 print('draws',len(out),'verts',nv,'bytes',len(d)//1024,'gz',os.path.getsize(O+SH+'.bin.gz')//1024,round(time.time()-t0,1))
