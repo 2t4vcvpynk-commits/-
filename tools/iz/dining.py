@@ -31,7 +31,7 @@ with grp('D'):
         with at(x-.05,.77,-3.86,pi):tube([(-.1,.012,-.07),(.12,.008,-.07)],.0035,LT,5,1);box(.02,.01,.035,CERb,-.08,.005,-.07,.003);plates(.0,0,.03,1,.065,[CERg,CERb,CERk,CER][i]);cyl(.018,.018,.12,TOW,.14,.018,.03,10,.006,(pi/2,0,0))
     for i in range(3):tableset(.77,0,0,i) if 0 else None
     for x in(-3.9,-2.1,-1.0,.1,2.75,3.95):pendant(x,-3.95,1.95,HD-.0,M('flat',0x23302a,.38),.085)
-    for i,x in enumerate((-1.17,-1.06,-.02,.09,-3.72)):isho(x,.96,-3.385,i*3+1,[BR,GR_,FRO,BR,GR_][i],pi+.2*(i%2),i if i%2 else None)
+    for i,x in enumerate((-1.17,-1.06,-.02,.09,-3.72)):isho(x,.96,-3.385,i*3+1,[BR,GR_,FRO,BR,GR_][i],pi+.2*(i%2),i if i%2 else None,1)
     # red lanterns along the aisle
     for i in range(9):lantern(-4.0+i*1.0,2.18,-4.98,'choA' if i%2 else 'choB',.6,HD-.05)
     tube([(-4.5,2.42,-4.98),(4.5,2.42,-4.98)],.004,BLK,5,1)

@@ -8,3 +8,7 @@ Looks only: walls, hit boxes and aim blockers live in the game and are the same 
 Also made this way: the three ticket halls (`station.py`, SH=sta|stu|ste), their platforms (`plat.py`, SH=pla|plu|ple), the train (`trn.py`) and the
 town gym (`gym.py`); prints in `prints_c.py`/`prints_d.py`/`prints_e.py`. `hall.py` photographs a baked ticket hall for its glass front seen from the street
 (`town/hall_*`). `tools/signs/ads.html` is the sheet of street posters (`town/ads`).
+
+The interview room (`police.py`), the car park below it (`vbase.py`) and the store room in the back alley (`bpan.py`) are made the same way; prints in
+`prints_g.py`/`prints_h.py`. `prints_f.py` is the supermarket's sheet, `prints_k.py` adds the labels of the convenience store's staff room, `pl.py` holds
+the drawing helpers. `tools/street` makes the trees, signals, poles and paving of the town.

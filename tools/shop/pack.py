@@ -16,5 +16,5 @@ if 'env' in what:
 if 'tile' in what:
     for n in('vinl','conc','leat','flat'):
         for s in'dn':i=Image.open(f'tx/{n}_{s}.png').convert('RGB');i=i.resize((512,512),Image.LANCZOS) if n in('flat','leat','conc') else i;save(f't_{n}_{s}',np.asarray(i)/255.,'8x8' if s=='d' else '6x6',80,512)
-for a in 'abcde':
+for a in 'abcdefgh':
     if 'prt_'+a in what:save('prt_'+a,np.asarray(Image.open(f'tx/prt_{a}.png').convert('RGB'))/255.,'6x6',86,2048)

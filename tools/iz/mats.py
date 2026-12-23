@@ -17,9 +17,10 @@ def wallZ(z0,z1,y0,y1,x,s,m):
     P=[(x,y0,z0),(x,y0,z1),(x,y1,z1),(x,y1,z0)];t=TS[m['tex']];U=[(p[2]/t,p[1]/t) for p in P];quad(P if s<0 else P[::-1],m,U if s<0 else U[::-1])
 def flat(x0,x1,z0,z1,y,s,m,turn=0):
     P=[(x0,y,z1),(x1,y,z1),(x1,y,z0),(x0,y,z0)];t=TS[m['tex']];U=[(p[2]/t,p[0]/t) if turn else (p[0]/t,p[2]/t) for p in P];quad(P if s>0 else P[::-1],m,U if s>0 else U[::-1])
-def isho(x,y,z,k,m,ry=0,tag=None):   # 1.8 l sake bottle
-    r=.052;lathe([(0,0),(r-.004,0),(r,.006),(r,.235),(r*.93,.262),(r*.6,.295),(.0185,.33),(.0165,.375)],m,x,y,z,14);lathe([(.0178,.372),(.0178,.392),(0,.394)],M('flat',[0xb8a04c,0x2a4a90,0x9c2a22,0xd8d4c4][k%4],.4),x,y,z,10)
+def isho(x,y,z,k,m,ry=0,tag=None,back=0):   # 1.8 l sake bottle; back: seen from both sides at arm's length
+    r=.052;lathe([(0,0),(r-.004,0),(r,.006),(r,.235),(r*.93,.262),(r*.6,.295),(.0185,.33),(.0165,.375)] if not back else [(0,0),(r-.004,0),(r,.006),(r,.228),(r*.985,.246),(r*.90,.268),(r*.74,.288),(r*.56,.304),(.0225,.322),(.0185,.340),(.0168,.375)],m,x,y,z,28 if back else 14);lathe([(.0178,.372),(.0178,.392),(0,.394)],M('flat',[0xb8a04c,0x2a4a90,0x9c2a22,0xd8d4c4][k%4],.4),x,y,z,10)
     label('sk%d'%(k%8),r+.0006,x,y+.04,z,.165,2.5,ry);label('sen5' if k%3 else 'mark',.037,x,y+.268,z,.022,2.2,ry,5) if k%2 else None
+    if back:label('sk%d'%((k+3)%8),r+.0006,x,y+.075,z,.10,1.9,ry+pi,12);label('mark' if k%3 else 'sen5',.037,x,y+.268,z,.022,2.2,ry+pi,8);lathe([(.0186,.338),(.0186,.374)],M('flat',[0xb8a04c,0x2a4a90,0x9c2a22,0xd8d4c4][k%4],.4),x,y,z,16)
     if tag:keep(x,y,z,tag,ry,.3,.03)
 def keep(x,y,z,n,ry,h,r):
     with at(x,y,z,ry):pic('tag%d'%(n%15),.042,0,.004,h-.045,r+.024,0,.16,rnd.uniform(-.15,.15));tube([(0,h,r-.012),(.0,h-.006,r+.02)],.0012,RED,4,1)

@@ -1,7 +1,7 @@
 import bpy,numpy as np,json,struct,gzip,time
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
-t0=time.time();O='/home/user/-/public/onope/shop/';SH=__import__('os').environ['SH'];SCL=30 if SH[:2] in('pl','tr') else 15;WD='w/'+SH+'/';import os;os.makedirs(O,exist_ok=True)
+t0=time.time();O='/home/user/-/public/onope/shop/';SH=__import__('os').environ['SH'];SCL=30 if SH[:2] in('pl','tr','vb') else 15;WD='w/'+SH+'/';import os;os.makedirs(O,exist_ok=True)
 Z=np.load(WD+'m.npz');k=np.load(WD+'keep.npz')['k'];lm=np.load(WD+'lm.npy')
 # a print with one of its two triangles culled gets it back (light: mirrored from the other one)
 _o=Z['o'];_p=np.nonzero((Z['x']==10)&(Z['q'][:,4]==0))[0];_k=np.nonzero(k)[0];_r=np.full(len(k),-1);_r[_k]=np.arange(len(_k));_n=np.bincount(_o);_add=[]
@@ -16,22 +16,29 @@ if _add:
     ix=np.r_[_k,[b for b,_ in _add]];_L=np.concatenate([lm.reshape(len(_k),3,2),np.array([u for _,u in _add],lm.dtype)]);od=np.argsort(ix,kind='stable');lm=_L[od].reshape((len(ix),)+lm.shape[1:]);k=k.copy();k[ix]=True
 print('prints completed',len(_add));T=Z['T'][k].astype('f8');N=Z['N'][k];U=Z['U'][k];t=Z['t'][k];q=Z['q'][k];x=Z['x'][k];g=Z['g'][k]
 # sheets closer than 1.6 mm to what is under them flicker on a phone: lift them
-nt=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);ar=np.linalg.norm(nt,axis=1);nt/=np.maximum(ar,1e-12)[:,None];st=np.nonzero(g<3)[0];bv=BVHTree.FromPolygons(T[st].reshape(-1,3).tolist(),np.arange(len(st)*3).reshape(-1,3).tolist());lift=np.zeros(len(T))
+nt=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);ar=np.linalg.norm(nt,axis=1);nt/=np.maximum(ar,1e-12)[:,None];st=np.nonzero(g<3)[0];bv=BVHTree.FromPolygons(T[st].reshape(-1,3).tolist(),np.arange(len(st)*3).reshape(-1,3).tolist());lift=np.zeros(len(T));und={}
 for ii,i in enumerate(st):
     if ar[i]<4e-6:continue
     for w in((1/3,1/3,1/3),(.7,.15,.15),(.15,.7,.15),(.15,.15,.7)):
         p=w[0]*T[i,0]+w[1]*T[i,1]+w[2]*T[i,2];h=bv.ray_cast(Vector(p+nt[i]*2e-6),Vector(nt[i]),.0015)
         if h[0] is None or h[2]==ii:continue
         j=st[h[2]]
-        if nt[j]@nt[i]>.97 and ar[j]>4e-6:lift[j]=max(lift[j],.0018-h[3])
+        if nt[j]@nt[i]>.97 and ar[j]>4e-6:lift[j]=max(lift[j],.0018-h[3]);und.setdefault(i,set()).add(j)
 # the same from the sheet's side (a small print on a large panel), a whole sheet moves together
 GAP=.0032 if SCL==30 else .0020
 for ii,i in enumerate(st):
     if ar[i]<4e-6 or lift[i]>0:continue
     for w in((1/3,1/3,1/3),(.7,.15,.15),(.15,.7,.15),(.15,.15,.7)):
         p=w[0]*T[i,0]+w[1]*T[i,1]+w[2]*T[i,2];h=bv.ray_cast(Vector(p-nt[i]*2e-6),Vector(-nt[i]),GAP)
-        if h[0] is not None and h[2]!=ii and nt[st[h[2]]]@nt[i]>.97:lift[i]=max(lift[i],GAP-h[3])
+        if h[0] is not None and h[2]!=ii and nt[st[h[2]]]@nt[i]>.97:lift[i]=max(lift[i],GAP-h[3]);und.setdefault(st[h[2]],set()).add(i)
 _ob=Z['o'][k]
+# the rim of a face that a print nearly covers was baked in the print's shadow: it takes the light of the print
+lm=lm.copy();_n=0
+for j,I in und.items():
+    I=[i for i in I if x[i]==10 and x[j]!=10]
+    if I and ar[I].sum()>.35*ar[j]:
+        f=np.nonzero((_ob==_ob[j])&(nt@nt[j]>.99))[0];lm[f]=lm[I].reshape(-1,2).mean(0);_n+=len(f)
+print('rims',_n)
 for o_ in np.unique(_ob[lift>0]):
     f=np.nonzero(_ob==o_)[0]
     for i in f[lift[f]>0]:e=f[(nt[f]@nt[i]>.999)&(np.abs((T[f].mean(1)-T[i].mean(0))@nt[i])<2e-4)];lift[e]=lift[e].max()
@@ -42,8 +49,24 @@ if SH=='ramen':   # the boards of the counter meet (what is behind them was cull
     import ramen as _r;f=np.nonzero(((T[...,2]>-.8635)&(T[...,2]<-.8485)&(T[...,1]>.095)&(T[...,1]<.985)).all(1)&(np.ptp(T[...,0],axis=1)<.26))[0];m=np.mod(T[f][...,0]-_r.X0+1e-4,.25);T[f,:,0]-=np.where((m>.009)&(m<.0155),.010,0);print('counter',len(f))
 # produce is too small for the light map: one texel per piece, shaded by its shape
 tc=np.repeat(t[:,None],3,1);pr=np.nonzero(q[:,2]==7)[0];o=Z['o'][k];lm=lm.copy();rn=np.random.RandomState(4)
+# ... taken where the piece is lit; a piece whose own texel sits in the dark borrows the one of a lit neighbour
+if len(pr):
+    z_=np.load(WD+'bk_lamp.npz');_a=z_['a'].astype('f4').mean(2);_m=z_['m'];_h,_w=_a.shape
+    def lum(uv):
+        i=np.clip((uv[:,1]*_h).astype(int),1,_h-2);j=np.clip((uv[:,0]*_w).astype(int),1,_w-2);S_=0;C_=0
+        for d in(-1,0,1):
+            for e in(-1,0,1):w_=_m[i+d,j+e]*1.;S_=S_+_a[i+d,j+e]*w_;C_=C_+w_
+        return S_/np.maximum(C_,1)
+    ob_=np.unique(o[pr]);best=np.zeros((len(ob_),2));L_=np.zeros(len(ob_));C3=np.zeros((len(ob_),3));_od=pr[np.argsort(o[pr],kind='stable')];_sp=np.split(_od,np.nonzero(np.diff(o[_od]))[0]+1);_uv=lm[pr].mean(1);_lu=np.zeros(len(o));_lu[pr]=lum(_uv)
+    for n_,f in enumerate(_sp):u_=f[nt[f,1]>.15];u_=u_ if len(u_) else f;b=u_[np.argsort(_lu[u_])[int(len(u_)*.75)]];best[n_]=lm[b].mean(0);L_[n_]=_lu[b];C3[n_]=T[f].reshape(-1,3).mean(0)
+    from mathutils.kdtree import KDTree
+    kd=KDTree(len(C3));[kd.insert(c_,n_) for n_,c_ in enumerate(C3)];kd.balance();new=best.copy();cnt=0
+    for n_ in range(len(C3)):
+        q_=[i_ for _,i_,_ in kd.find_n(C3[n_],14)];md=np.percentile(L_[q_],65)
+        if L_[n_]<.8*md:new[n_]=best[q_[int(np.argmin(np.abs(L_[q_]-md)))]];cnt+=1
+    BEST=dict(zip(ob_,new));print('produce',len(ob_),'relit',cnt,'lum',np.percentile(L_,[5,50,95]).round(3))
 for ob in np.unique(o[pr]):
-    f=pr[o[pr]==ob];w=np.linalg.norm(np.cross(T[f,1]-T[f,0],T[f,2]-T[f,0]),axis=1);b=f[np.argmax(w*np.clip(nt[f,1],.05,1))];lm[f]=lm[b].mean(0);y=T[f][...,1];h=(y-y.min())/max(np.ptp(y),1e-4)
+    f=pr[o[pr]==ob];w=np.linalg.norm(np.cross(T[f,1]-T[f,0],T[f,2]-T[f,0]),axis=1);b=f[np.argmax(w*np.clip(nt[f,1],.05,1))];lm[f]=BEST[ob];y=T[f][...,1];h=(y-y.min())/max(np.ptp(y),1e-4)
     sh=(.26+.74*np.clip(.5+.5*N[f][...,1],0,1)**1.4)*(.55+.45*h);j=rn.uniform(.82,1.14)*(1+rn.uniform(-.06,.06,3));tc[f]=t[f][:,None]*j*sh[...,None]
 c=T.mean(1);Mt=json.load(open(WD+'meta.json'));B=Mt['bounds'];ax=0 if B[3]-B[0]>=B[5]-B[2] else 2;NC=max(3,round((B[3+ax]-B[ax])/(4.5 if SCL==15 else 12)));ch=np.clip(((c[:,ax]-B[ax])/(B[3+ax]-B[ax])*NC).astype(int),0,NC-1);CN=[str(i) for i in range(NC)]
 mat=np.where(q[:,4]>0,99,np.where(q[:,3]>0,20+q[:,2]*2+(x==10),x)).astype(int)   # 20 lamp-flat 21 lamp-print 22 always-flat 23 always-print
