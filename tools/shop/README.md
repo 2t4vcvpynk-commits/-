@@ -4,3 +4,7 @@ Each shop is a Blender scene written in Python (`konbini.py`, `super.py`, `salon
 light, and writes `public/onope/shop/`. `prints_a.py`/`prints_b.py` draw all labels and posters; `pack.py tile|prt_a|prt_b` packs them.
 All goods, names and prints are invented. `STAND` in each scene must agree with `rect`/`obst` of `STORES` in the game.
 Looks only: walls, hit boxes and aim blockers live in the game and are the same with and without these files (`test_shops.js`).
+
+Also made this way: the three ticket halls (`station.py`, SH=sta|stu|ste), their platforms (`plat.py`, SH=pla|plu|ple), the train (`trn.py`) and the
+town gym (`gym.py`); prints in `prints_c.py`/`prints_d.py`/`prints_e.py`. `hall.py` photographs a baked ticket hall for its glass front seen from the street
+(`town/hall_*`). `tools/signs/ads.html` is the sheet of street posters (`town/ads`).
