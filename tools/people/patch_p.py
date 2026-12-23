@@ -1,0 +1,18 @@
+import sys;f=sys.argv[1];s=open(f).read();J=open('ppl.js').read()
+def r(a,b,n=1):
+    global s;assert s.count(a)==n,(s.count(a),a[:80]);s=s.replace(a,b)
+i=s.index("function buildModel(type,skin){");s=s[:i]+J+s[i:]
+r("  const hips=J(g,0,.93,0),spine=J(hips,0,0,0),S=","  const acc=[];let pmesh=null;const hips=J(g,0,.93,0),spine=J(hips,0,0,0),S=")
+r("pm.position.set(0,.145,.1345);chest.add(pm);}","pm.position.set(0,.145,.1345);chest.add(pm);pmesh=pm;}")
+r("if(T.cap)mesh(capGeoP(F),trimMat(),headJ,0,.11,0);else if(T.workcap)mesh(capGeoW(T.workcap,F),trimMat(),headJ,0,.11,0);","if(T.cap)acc.push(mesh(capGeoP(F),trimMat(),headJ,0,.11,0));else if(T.workcap)acc.push(mesh(capGeoW(T.workcap,F),trimMat(),headJ,0,.11,0));")
+r("if(T.shades||T.glasses)mesh(specGeo(!!T.shades,F),trimMat(),headJ,0,.11,0);","if(T.shades||T.glasses)acc.push(mesh(specGeo(!!T.shades,F),trimMat(),headJ,0,.11,0));")
+r("g.userData.char=1;return{g,body:spine,head:headProxy,legs:[],arms:[],hands:[arms[0].hand,arms[1].hand],phone,fc,tex,rig,face3d};","g.userData.char=1;return pplWant({g,body:spine,head:headProxy,legs:[],arms:[],hands:[arms[0].hand,arms[1].hand],phone,fc,tex,rig,face3d,bones,acc,print:pmesh,kitT:T,kitS:skin,kitL:MAT_LITE});")
+r("function drawFace(c){faceT(c);if(c.face3d)","function drawFace(c){if(c.rig){c.rig.last=c;if(c.rig.kit)return pplFace(c);}faceT(c);if(c.face3d)")
+r("if(p.ctx&&!p.face3d)drawFace(p);}","if(p.ctx&&(!p.face3d||p.rig.kit))drawFace(p);}")
+r("const T=NORMAL_TYPES[FIG_T[vi%FIG_T.length]],skin=SKINS[vi%SKINS.length],m=buildModel(T,skin),r=m.rig,","PPL.off=1;const T=NORMAL_TYPES[FIG_T[vi%FIG_T.length]],skin=SKINS[vi%SKINS.length],m=buildModel(T,skin),r=m.rig,")
+r("Object.assign(m,{type:T,skin,ctx:m.fc.getContext('2d'),expr:'normal'});drawFace(m);","PPL.off=0;Object.assign(m,{type:T,skin,ctx:m.fc.getContext('2d'),expr:'normal'});drawFace(m);")
+r("m.cap=cap;m.rig.chest.add(cap);}","m.cap=cap;m.rig.chest.add(cap);if(m.rig.kit){cap.visible=false;m.rig.kit.head(false);}}")
+r("sb.cap.visible=!hv;","sb.cap.visible=!hv&&!sb.rig.kit;if(sb.rig.kit)sb.rig.kit.head(hv);")
+r("izUpdate();shTick();","izUpdate();shTick();pplTick();")
+r("if(window.__TEST__)window.__G.setCarEye=v=>{CAR_EYE=v;};","if(window.__TEST__){window.__G.setCarEye=v=>{CAR_EYE=v;};window.__G.PPL=PPL;window.__G.WT=[...WOMEN_TYPES,...GARA_TYPES,COP_TYPE,...(typeof STAFF_TYPES!=='undefined'?STAFF_TYPES:[])];window.__G.pplTick=pplTick;}")
+open(f,'w').write(s)
