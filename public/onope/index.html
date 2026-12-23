@@ -96,17 +96,7 @@ body.msgon #guide{opacity:0}#toast.goal{padding:14px 90px;background:radial-grad
 .btn{display:block;width:100%;border:0;background:var(--shu);color:#fff;font-family:var(--f-display);font-size:19px;padding:14px;border-radius:3px;box-shadow:0 4px 0 #7d1e17;cursor:pointer}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #7d1e17}
 .btn:focus-visible{outline:3px solid var(--oil);outline-offset:3px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
-.stats div{background:var(--paper-2);padding:7px 9px;border-radius:2px;min-width:0}
-.stats div.wide{grid-column:span 3}
-.stats small{display:block;font-size:10px;letter-spacing:.08em;opacity:.7}
-.stats strong{font-family:var(--f-display);font-weight:400;font-size:21px;font-variant-numeric:tabular-nums}
-.stats .hot{background:var(--shu);color:#fff}
 .rank{font-size:13px;font-weight:800;color:var(--shu);margin:4px 0 0}
-.log{margin:0 0 14px;padding:0;list-style:none;font-size:12px;display:grid;gap:5px;max-height:180px;overflow:auto}
-.log li{border-left:3px solid #8a7a5a;padding:2px 8px;line-height:1.45}
-.log li.rage{border-left-color:var(--shu)}
-.log li span{opacity:.6;font-size:10px;display:block}
 .ctrl{font-size:11px;opacity:.75;margin:-4px 0 12px;line-height:1.5}
 .tk .dk{font-size:10px;font-weight:800;color:#8a4a10;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hp{display:block;width:56px;height:7px;background:rgba(255,255,255,.18);border-radius:4px;overflow:hidden}
@@ -117,7 +107,6 @@ body.msgon #guide{opacity:0}#toast.goal{padding:14px 90px;background:radial-grad
 .tasks .h{font-weight:800;font-size:12px;letter-spacing:.06em}
 .tasks .t.done{opacity:.45;text-decoration:line-through}
 .tasks .f{font-size:10px;font-weight:500;opacity:.75;margin-top:2px}
-.log li.ok{border-left-color:var(--ok)}
 @keyframes blink{50%{opacity:.55}}
 #hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(200,30,20,0) 38%,rgba(200,30,20,.6));opacity:0}
 /* round controls: the big one in the corner, the small ones on an arc around it. No backdrop blur: it is redrawn every frame over the 3D view */
@@ -198,8 +187,33 @@ body:has(#sleepAsk:not([hidden])) :is(#cross,#prompt,#hand,#act,#actionBtn,#punc
 .dn-r{min-width:230px}.dn-r p{margin:0 0 8px;font:500 15px/1 var(--f-body);color:#d9cdbd}.dn-r h1{margin:0;font:700 clamp(30px,9vh,42px)/1.15 var(--f-body);letter-spacing:-.01em;font-variant-numeric:tabular-nums}.dn-r h1 small{font-size:.5em;font-weight:500;margin-left:.35em}
 .dn-r nav{display:flex;gap:10px;margin-top:clamp(20px,7vh,34px)}
 .dn-w{display:flex;gap:18px;margin-top:18px;font:500 14px/1 var(--f-body);color:#b3a798}.dn-w span{display:flex;align-items:center;gap:7px;transition:color .2s}.dn-w i{width:11px;height:11px;border-radius:50%;border:2px solid currentColor;box-sizing:border-box}.dn-w .ok{color:#fff}.dn-w .ok i{background:#f0b050;border-color:#f0b050}
+/* the end: a register slip on the counter, or what I last saw (crash, arrest, knocked out) */
+#result{padding:0;overflow:hidden;color:#fff;background:none}
+#result.slip{background:radial-gradient(60% 100% at 34% 46%,rgba(255,205,150,.10),rgba(26,15,8,.52) 62%,rgba(10,6,4,.86)),#d08a4e url(iz/t_wood_d.webp?v=2) 0 0/460px;background-blend-mode:normal,multiply}
+#result.scene{animation:rsIn .7s both}@keyframes rsIn{from{opacity:0}}
+.rs-l,.rs-v{position:absolute;inset:0;pointer-events:none}.rs-v{background:linear-gradient(0deg,rgba(6,5,6,.9),rgba(6,5,6,.42) 42%,rgba(6,5,6,.12) 70%,rgba(6,5,6,.4))}.rs-l{display:none}
+#result.slip .rs-v{display:none}
+#result.cop .rs-l{display:block;opacity:0;background:radial-gradient(75% 130% at 0% 30%,rgba(255,24,16,.62),transparent 70%);animation:rsCop 1.15s linear infinite}#result.cop .rs-l+.rs-l{background:radial-gradient(75% 130% at 100% 30%,rgba(255,24,16,.62),transparent 70%);animation-delay:-.575s}
+@keyframes rsCop{0%,62%,100%{opacity:0}14%{opacity:1}34%{opacity:.35}}
+#result.car .rs-l{display:block;background:radial-gradient(90% 60% at 50% 108%,rgba(255,138,20,.5),transparent 72%);animation:rsHaz .9s ease-in-out infinite}#result.car .rs-l+.rs-l{display:none}@keyframes rsHaz{0%,100%{opacity:0}40%,60%{opacity:1}}
+#result.ko::before,#result.ko::after{content:'';position:absolute;left:-20%;right:-20%;height:75%;background:#050304;border-radius:50%;box-shadow:0 0 50px 30px #050304}#result.ko::before{top:0;animation:koA 4.6s ease-in-out both}#result.ko::after{bottom:0;animation:koB 4.6s ease-in-out both}
+@keyframes koA{0%{transform:translateY(-10%)}18%{transform:translateY(-74%)}30%{transform:translateY(-26%)}48%,100%{transform:translateY(-84%)}}@keyframes koB{0%{transform:translateY(10%)}18%{transform:translateY(62%)}30%{transform:translateY(20%)}48%,100%{transform:translateY(66%)}}
+.rs-t{position:absolute;z-index:1;left:calc(max(20px,env(safe-area-inset-left,0px)) + 20px);right:calc(max(20px,env(safe-area-inset-right,0px)) + 20px);bottom:calc(env(safe-area-inset-bottom,0px) + 26px);display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+.rs-t p{margin:0;font:500 15px/1.5 var(--f-body);color:rgba(255,255,255,.74);font-variant-numeric:tabular-nums}.rs-t p:empty{display:none}
+.rs-t h1{margin:2px 0 4px;font:700 clamp(36px,12.5vh,56px)/1.12 var(--f-body);letter-spacing:-.02em;text-wrap:balance}
+.rs-t nav{display:flex;align-items:center;gap:10px;flex:none;animation:rsNav .4s .9s both}@keyframes rsNav{from{opacity:0;visibility:hidden}to{visibility:visible}}
+.rs-t nav #mpRes{color:rgba(255,255,255,.74);font-size:14px;font-weight:500;order:-1;min-height:0;margin-right:8px}
+#result.slip .rs-t{left:50%;right:calc(max(16px,env(safe-area-inset-right,0px)) + 8px);bottom:auto;top:50%;transform:translateY(-50%);flex-direction:column;align-items:flex-start;gap:clamp(18px,7vh,32px)}#result.slip .rs-t h1{font-size:clamp(28px,8.6vh,38px);line-height:1.25}
+#result.slip .rs-t nav{flex-wrap:wrap}
+.rs-p{min-height:300px;position:absolute;right:calc(50% + clamp(26px,5vw,60px));bottom:0;width:236px;padding:20px 18px 26px;box-sizing:border-box;background:linear-gradient(90deg,#e9e6df,#fbfaf6 12%,#fdfcf9 60%,#ece9e2);color:#2b2a33;font:500 12.5px/1.62 var(--f-body);font-variant-numeric:tabular-nums;transform-origin:50% 100%;--k:1;transform:scale(var(--k)) rotate(-1.4deg);clip-path:polygon(var(--z));animation:rsPr 1.15s steps(15) both}
+.rs-w{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}#result:not(.slip) .rs-w{display:none}
+@keyframes rsPr{from{transform:translateY(102%) scale(var(--k)) rotate(-1.4deg)}}
+.rs-p header{text-align:center;font-weight:700;font-size:15px;letter-spacing:.06em}.rs-p header small{display:block;font:500 11px/1.5 var(--f-body);letter-spacing:0;color:#5d5b66}
+.rs-p div{display:flex;justify-content:space-between;gap:10px}.rs-p div span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rs-p .b{font-weight:800;font-size:20px;line-height:1.5}.rs-p hr{border:0;border-top:1px dashed #8d8b95;margin:7px 0}.rs-p .m{color:#b5372a}
+#crk{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+body:has(#result:not([hidden]))>:not(#result,#crk,canvas){visibility:hidden}
 @font-face{font-family:'Marker';src:url(tex/marker.woff2) format('woff2');font-display:block}
-@media (prefers-reduced-motion:reduce){#sleepAsk::before,#sleepAsk::after,#dayEnd.tear .dn-pg.now{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#sleepAsk::before,#sleepAsk::after,#dayEnd.tear .dn-pg.now,#result.ko::before,#result.ko::after,#result .rs-l,.rs-p{animation:none!important}}
 .btn.sub2{background:var(--noren);box-shadow:0 4px 0 #0a1028;margin-top:10px;font-size:16px;padding:11px}
 .btn.sm{font-size:15px;padding:9px 12px;width:auto;flex:none}
 .mp{margin-top:12px;background:var(--paper-2);padding:10px;border-radius:3px;display:grid;gap:8px}
@@ -472,26 +486,9 @@ body.phoning #subs{left:calc(max(12px,env(safe-area-inset-left,0px)) + 4px);tran
 <div class="ov" id="sleepAsk" hidden><div class="sl"><p id="saSub"></p><button class="nb" id="saYes">寝る</button><button class="nb g" id="saNo">まだ起きてる</button></div></div>
 <div id="shiftUI" hidden></div>
 <div id="lookUI" class="lkUI" hidden></div><div id="fxFlash"></div><div id="scopeUI" hidden><i></i></div><div id="gymUI" class="lkUI" hidden></div><div id="gymHud" hidden></div>
-<div class="ov" id="result" hidden>
-  <div class="card">
-    <div class="noren"><span>本</span><span>日</span><span>終</span><span>了</span></div>
-    <h1 id="rTitle">営業終了</h1>
-    <p class="rank" id="rRank"></p>
-    <div class="stats">
-      <div class="wide"><small>売上</small><strong id="rMoney">¥0</strong></div>
-      <div><small>満足</small><strong id="rHappy">0</strong></div>
-      <div><small>困惑させた</small><strong id="rConf">0</strong></div>
-      <div class="hot"><small>ブチギレ</small><strong id="rRage">0</strong></div>
-      <div><small>吐かせた</small><strong id="rVomit">0</strong></div>
-      <div><small>喧嘩</small><strong id="rFight">0</strong></div>
-      <div><small>通報</small><strong id="rCall">0</strong></div>
-    </div>
-    <ul class="log" id="rTasks" hidden></ul>
-    <ul class="log" id="rLog"></ul>
-    <p class="mpm" id="mpRes" hidden></p>
-    <button class="btn" id="again">もう一度営業する</button>
-    <button class="btn sub2" id="toTitle">タイトルに戻る</button>
-  </div>
+<svg id="crk" viewBox="0 0 1000 470" preserveAspectRatio="xMidYMid slice" hidden></svg>
+<div class="ov" id="result" hidden><div class="rs-l"></div><div class="rs-l"></div><div class="rs-v"></div><div class="rs-w"><div class="rs-p" id="rSlip"></div></div>
+  <div class="rs-t"><div><p id="rWhen"></p><h1 id="rTitle"></h1><p id="rRank"></p></div><nav><button class="nb" id="again">最初から</button><button class="nb g" id="toTitle">タイトルへ</button><p class="mpm" id="mpRes" hidden></p></nav></div>
 </div>
 
 <script src="room-shim.js"></script>
@@ -4149,7 +4146,7 @@ function reset(){
     q.bike=Object.assign({vk:i,x:ap.bike[0],z:ap.bike[1],h:0,v:0,riding:false,arrived:false,warned:false},v?v.bikeM:{g:null,front:null,crank:null,rw:null,fw:null,lampM:null});
     q.hm={mode:'start',nap:0,endHow:null,tvOn:false,lightOn:true,fridgeOpen:false,bathOpen:false};q.carM=v?Object.assign({},v.carM):{};});
   if(OUT.built)showVehicles();}
-  players.forEach((q,i)=>{q.P.bac=0;q.P.phone=false;q.pos.x=i?-.55:0;q.pos.z=i?.55:.2;Object.assign(q.P,{emote:null,scope:false,date:null,hp:100,atk:null,atkT:0,cd:0,lastHurt:-99,hitDone:false});q.hand=null;q.handV=(q.handV||0)+1;q.yaw=0;q.pitch=-.08;q.shoutCD=0;q.act=0;q.actT=0;q.pid=0;q.moved=false;});
+  players.forEach((q,i)=>{q.P.bac=0;q.P.phone=false;q.pos.x=i?-.8:0;q.pos.z=-1.95;Object.assign(q.P,{emote:null,scope:false,date:null,hp:100,atk:null,atkT:0,cd:0,lastHurt:-99,hitDone:false});q.hand=null;q.handV=(q.handV||0)+1;q.yaw=0;q.pitch=-.08;q.shoutCD=0;q.act=0;q.actT=0;q.pid=0;q.moved=false;});
   loadPl(cur);view.yaw=0;view.pitch=-.08;input.tap=false;input.atkQ=0;input.shQ=0;
   W.offDay=false;W.commute=startMode==='commute';W.open=!W.commute;W.openAt=W.commute?null:0;W.clockedIn=!W.commute;W.dressed=!W.commute;W.toldDoor=false;W.noOpenEnd=false;
   if(W.commute){W.t=-200;regulars.forEach(r=>scene.remove(r.g));regulars.length=0;W.gasOff=true;gasLamp.material.color.set(0x222222);norenMesh.visible=false;setShopLights(false,true);$('#tickets').hidden=true;}
@@ -4161,7 +4158,7 @@ function startGame(){
   Object.assign(DAY,{n:1,choosing:false,pending:null,shift:players.map(()=>null),base:3,notes:[],wreck:[0,0],gf:[[],[]]});SOCCER.n=SOCCER.s=0;$('#dayEnd').hidden=true;if(PCV.on||PCV.e>0)pcClose(true);
   reset();W.running=true;if(W.commute){W.t=-230;players.forEach((q,i)=>withPlayer(i,startAtHome));}
   players.forEach(q=>{delete q.look;});input.lookQ=0;setTimeout(()=>{if(W.running)input.lookQ=lookCode(OWN.look||defLook(me));},400);
-  $('#start').hidden=true;$('#result').hidden=true;$('#hud').hidden=false;$('#cross').hidden=false;$('#hand').hidden=false;actBtn.hidden=false;$('#punch').hidden=false;$('#actionBtn').hidden=false;$('#voice').hidden=false;
+  crackHide();$('#start').hidden=true;$('#result').hidden=true;$('#hud').hidden=false;$('#cross').hidden=false;$('#hand').hidden=false;actBtn.hidden=false;$('#punch').hidden=false;$('#actionBtn').hidden=false;$('#voice').hidden=false;
   canvas.focus();prebuildOut();
 }
 // draw everything once into a 1×1 target: compiles every shader and uploads every texture/mesh now, not on the first step outside
@@ -4187,49 +4184,48 @@ function endGame(o={}){
   
   if(fryGain)fryGain.gain.value=0;if(waterGain)waterGain.gain.value=0;if(murmur)murmur.gain.value=0;
   $('#hud').hidden=true;$('#cross').hidden=true;$('#hand').hidden=true;actBtn.hidden=true;$('#prompt').textContent='';joyEl.hidden=true;subsEl.innerHTML='';
-  $('#rMoney').textContent='¥'+W.money.toLocaleString();
-  $('#rVomit').textContent=W.vomit;$('#rFight').textContent=W.fights;$('#rCall').textContent=W.calls;
-  $('#rHappy').textContent=W.happy+W.mild;$('#rConf').textContent=W.conf+W.giveup;$('#rRage').textContent=W.rage;
-  const bad=W.rage+W.conf+W.giveup;let title,rank;const mate=MP.on&&o.who!=null&&o.who!==me;
-  if(o.abort){title='営業中断';rank=o.abort;}
-  else if(o.offday){title='のんびりした休日';rank=`${DAY.n}日目(${dayLabel(DAY.n)})でおしまい。口座残高 ${yen(BANK.bal)}`;}
-  else if(o.arrest){title=mate?'相方が現行犯逮捕':'現行犯逮捕';rank=`${mate?'相方が':''}${o.arrest}の疑いで連行された。店はしばらく営業停止`;}
-  else if(o.ko){title=mate?'相方がノックアウト':'ノックアウト';rank=`${mate?'相方が':''}${o.by}に伸された。気づいたら朝だった`;}
-  else if(o.crash){title=o.crash[0];rank=o.crash[1];if(o.car&&mate){title='相方が'+(title||'事故');rank='相方が'+rank;}}
-  else if((W.dine||0)>=2){title='食い逃げされる店';rank=`食い逃げ${W.dine}件。レジを放置しすぎた`;}
-  else if(W.fights>=2){title='喧嘩の絶えない店';rank=`殴り合い${W.fights}件。常連が寄りつかなくなった`;}
-  else if(W.vomit>=3){title='ゲロの臭いがする店';rank=`この夜、${W.vomit}回吐かれた`;}
-  else if(bad>=8){title='口コミ★1.2の店';rank=`困惑${W.conf+W.giveup}件、怒号${W.rage}件。レビュー欄が荒れている`;}
-  else if(W.rage>=3){title='怒鳴り声が響く店';rank='ガラの悪い客に目をつけられた';}
-  else if(W.conf+W.giveup>=4){title='客が首をかしげる店';rank='「なんか惜しい」と言われがち';}
-  else if(W.happy>=8&&bad===0){title='予約の取れない居酒屋';rank='揚げ加減を目で見切った';}
-  else{title='街の居酒屋';rank=`満足して帰った客 ${W.happy}人`;}
-  if(o.arrest&&o.rank)rank=o.rank;
-  const rt=$('#rTasks');rt.innerHTML='';rt.hidden=true;
-  if(!o.arrest&&!o.ko&&(o.clockout||o.missed)){
-    const tasks=W.taskSnap||closingTasks(),miss=tasks.filter(t=>!t.done),clk=W.clockTxt||$('#clock').textContent,biz=title;
-    if(o.missed){title='終電を逃した';rank=`締め作業が終わらないまま24時。営業: ${biz}`;}
-    else if(!miss.length){title='完璧な締め';rank=`${clk}に退勤。お疲れさまでした。営業: ${biz}`;}
-    else if(miss.length<=2){title='ちょっと雑な締め';rank=`${clk}に退勤。翌朝、店長に「${miss[0].label}、忘れてたよ」と言われた。営業: ${biz}`;}
-    else{title='店長から鬼電';rank=`${clk}に退勤。翌朝、店長から着信が${miss.length*6+3}件。営業: ${biz}`;}
-    if(o.home)rank+=o.home==='drive'?' そのあと愛車で無事に帰宅した。':o.home==='bike'?' そのあとママチャリで帰った。':o.home==='ride'?' そのあと相方の車に乗せてもらって帰った。':' そのあと夜道を歩いて帰った。';rank+=carryEndNote();
-    rt.hidden=false;rt.innerHTML=(W.wage?`<li class="ok"><span>給料</span>${yen(W.wage)} 振込済み(残高 ${yen(BANK.bal)})</li>`:'')+'<li class="ok"><span>締め作業</span>'+tasks.filter(t=>t.done).length+' / '+tasks.length+' 完了</li>'+tasks.map(t=>`<li class="${t.done?'ok':'rage'}">${t.done?'済':'未'} ${t.label}</li>`).join('');
-  }
-  $('#rTitle').textContent=title;$('#rRank').textContent=rank+(W.commute&&W.openAt!=null?` (開店 ${clockFmt(W.openAt)})`:'');
-  const log=$('#rLog');log.innerHTML='';
-  if(!W.log.length)log.innerHTML='<li><span>今日の客の声</span>文句を言う客はいなかった</li>';
-  W.log.slice(-10).forEach(r=>{const li=document.createElement('li');if(r.rage)li.className='rage';li.innerHTML=`<span>${r.name}</span>`;li.appendChild(document.createTextNode('「'+r.line+'」'));log.appendChild(li);});
+  const bad=W.rage+W.conf+W.giveup,mate=MP.on&&o.who!==me,who=mate?'相方が':'',clk=W.clockTxt||clockFmt(W.t);let title,rank='',kind='slip';
+  if(o.abort){kind='scene';title='中断';rank=o.abort;}
+  else if(o.arrest){kind='scene cop';title=who+'現行犯逮捕';rank=`${o.arrest}(${o.rank})`;}
+  else if(o.ko){kind='scene ko';title=who+'ノックアウト';rank=`${o.by}に殴られた`;}
+  else if(o.crash){kind='scene car';title=who+o.crash[0];rank=o.crash[1];}
+  else if(o.offday)title='のんびりした休日';
+  else{const miss=(W.taskSnap||closingTasks()).filter(t=>!t.done);
+    title=miss.length>2?'店長から鬼電':(W.dine||0)>=2?'食い逃げされる店':W.fights>=2?'喧嘩の絶えない店':W.vomit>=3?'ゲロの臭いがする店':bad>=8?'口コミ★1.2の店':W.rage>=3?'怒鳴り声が響く店':W.conf+W.giveup>=4?'客が首をかしげる店':W.happy>=8&&bad===0?'予約の取れない居酒屋':miss.length?'ちょっと雑な締め':'完璧な締め';
+    rank=carryEndNote().trim();const k=rank.indexOf('。');if(k>=0)rank=rank.slice(0,k+1);}
+  END.k=o.ko&&!mate?'ko':'';END.t=0;
+  const el=$('#result');el.className='ov '+kind;$('#rTitle').textContent=title;$('#rRank').textContent=rank;$('#rWhen').textContent=o.abort?'':kind==='slip'?`${DAY.n}日目`:`${DAY.n}日目 ${clockFmt(W.t)}`;
+  if(kind==='slip')slipDraw(o,clk);
   const wasMP=MP.on;MP.on=false;MP.starting=false;$('#mpBadge').hidden=true;$('#netWait').hidden=true;
-  const mr=$('#mpRes');mr.hidden=!wasMP;if(wasMP){mr.textContent=MP.role==='host'?'「もう一度営業する」で、同じ相方ともう一回できます':'ホストが再開するのを待っています…';}
+  const mr=$('#mpRes');mr.hidden=!wasMP;if(wasMP){mr.textContent=MP.role==='host'?'':'ホストの再開待ち';}
   $('#again').hidden=wasMP&&MP.role==='guest';
-  $('#result').hidden=false;
+  el.hidden=false;
+  if(kind==='slip'){const q=$('#rSlip'),h=q.offsetHeight;q.style.setProperty('--k',Math.min(1.15,innerHeight*.93/h).toFixed(3));sfx.slip();}
 }
+// the register's slip for the day (only the lines that have something to say), or the bank's on a day off
+function slipDraw(o,clk){const t=dayDate(DAY.n),row=(a,b,c='')=>`<div class="${c}"><span>${a}</span><span>${b}</span></div>`,n=(a,v,u='件')=>v?row(a,v+u):'';let h;
+  if(o.offday)h=`<header>みなと銀行<small>${t.m}月${t.d}日(${t.w})</small></header><hr>${BANK.hist.slice(0,4).reverse().map(x=>row(x.d,(x.amt<0?'−':'')+yen(Math.abs(x.amt)))).join('')}<hr>${row('残高',yen(BANK.bal),'b')}`;
+  else{const miss=(W.taskSnap||closingTasks()).filter(x=>!x.done);
+    h=`<header>居酒屋 呑兵衛<small>${t.m}月${t.d}日(${t.w}) ${clk}</small></header><hr>${row('売上',yen(W.money),'b')}${row('満足',W.happy+W.mild+'人')}${n('不満',W.conf+W.giveup)}${n('ブチギレ',W.rage)}${n('食い逃げ',W.dine)}${n('喧嘩',W.fights)}${n('嘔吐',W.vomit)}${n('通報',W.calls)}`
+      +(miss.length?'<hr>'+row('締め忘れ',miss.length+'件','m')+miss.slice(0,3).map(x=>row(x.label,'')).join('')+(miss.length>3?row(`ほか${miss.length-3}件`,''):''):'')+(W.wage?'<hr>'+row('給料',yen(W.wage))+row('残高',yen(BANK.bal)):'');}
+  const q=$('#rSlip');q.innerHTML=h;const z=[];for(let i=0;i<=30;i++)z.push(`${(i/30*100).toFixed(1)}% ${i%2?0:5}px`);q.style.setProperty('--z',z.join()+',100% 100%,0 100%');}
+sfx.slip=()=>{for(let i=0;i<15;i++)burst(.045,2100+(i%2)*500,.05,'bandpass',i*.077);burst(.06,4200,.12,'highpass',1.2);};
+// how my head lies once it is over
+const END={k:'',t:0};
+function endPose(dt){if(W.running||!END.k)return;END.t+=dt;const k=Math.min(1,END.t/.55),e=k*k,p=players[me]&&players[me].pos||player,g=W.outside?groundY(p.x,p.z):W.home||W.store?0:camFloor;
+  camera.position.y+=(g+1.08-camera.position.y)*e;camera.rotation.z=.34*e+Math.sin(END.t*.8)*.012;camera.rotation.x=.06*e+camera.rotation.x*(1-e);const sb=selfBody();if(sb)sb.g.visible=false;if(heldMesh)heldMesh.visible=false;}
+// a cracked windscreen: rays from where it hit, tied together by broken rings
+function crackShow(){const cx=330+Math.random()*340,cy=170+Math.random()*90,N=17,q=Math.random,ang=[...Array(N)].map((_,i)=>(i+q()*.75)/N*Math.PI*2),rad=[16,34,62,104,165,250,380,560];
+  const P=ang.map(a=>{let w=a;return[[cx,cy],...rad.map(r=>{w+=(q()-.5)*.1;const d=r*(.8+q()*.4);return[cx+Math.cos(w)*d*1.15,cy+Math.sin(w)*d];})];}),f=v=>v[0].toFixed(1)+' '+v[1].toFixed(1);let ray='',ring='',sh='';
+  P.forEach((r,i)=>{const L=q()<.35?6:9;ray+='M'+r.slice(0,L).map(f).join('L');const o=P[(i+1)%N];for(let j=1;j<8;j++){if(q()<[1,.95,.85,.7,.5,.32,.16][j-1])ring+=`M${f(r[j])}L${f(o[j])}`;if(q()<(j<4?.5:.16))sh+=`<path d="M${f(r[j])}L${f(o[j])}L${f(o[j+1])}L${f(r[j+1])}Z" fill="#fff" opacity="${(.05+q()*.13).toFixed(2)}"/>`;}});
+  const e=$('#crk');e.innerHTML=`${sh}<g fill="none" stroke-linejoin="round"><path d="${ray+ring}" stroke="#000" stroke-opacity=".4" stroke-width="2.6" transform="translate(1.4 1.6)"/><path d="${ray}" stroke="#eef6fa" stroke-opacity=".85" stroke-width="1.3"/><path d="${ring}" stroke="#eef6fa" stroke-opacity=".6" stroke-width=".9"/></g><circle cx="${cx}" cy="${cy}" r="9" fill="#f4fafc" opacity=".55"/>`;e.removeAttribute('hidden');}
+const crackHide=()=>{const e=$('#crk');e.setAttribute('hidden','');e.innerHTML='';END.k='';};
 let startMode='quick';
 function toSolo(){MP.on=false;MP.starting=false;players.forEach(p=>{if(p.av){scene.remove(p.av.g);p.av=null;}});players=[PL0];PL0.i=0;me=0;loadPl(0);seedR(Math.random()*4294967296);$('#mpBadge').hidden=true;$('#netBad').hidden=true;$('#netWait').hidden=true;}
 $('#go').addEventListener('click',()=>{toSolo();startMode='commute';startGame();});
 $('#quick').addEventListener('click',()=>{toSolo();startMode='quick';startGame();});
 $('#again').addEventListener('click',()=>{if(MP.room&&MP.partner&&!$('#mpRes').hidden){if(MP.role==='host')mpHostStart();return;}toSolo();startGame();});
-$('#toTitle').addEventListener('click',()=>{toSolo();$('#result').hidden=true;$('#start').hidden=false;$('#mpRes').hidden=true;$('#again').hidden=false;});
+$('#toTitle').addEventListener('click',()=>{crackHide();toSolo();$('#result').hidden=true;$('#start').hidden=false;$('#mpRes').hidden=true;$('#again').hidden=false;});
 
 /* ================= two-player room match (deterministic lockstep over `room`) ================= */
 const TICK=1/30;
@@ -4291,7 +4287,7 @@ function mpPeers(ch){
     if(!W.running){$('#mpStart').hidden=!MP.partner;mpMsg(MP.partner?'相手が入りました! 「2人で営業開始」を押してね':`部屋番号「${MP.code}」を相手に伝えてね。相手を待っています…`);}
   }else if(!W.running){const h=others.find(p=>p.presence.role==='host');mpMsg(h?`部屋「${MP.code}」に入りました。ホストの開始を待っています…`:'まだホストがいません。部屋番号を確かめてね');}
 }
-function mpRestart(){if(MP.role!=='host')return;if(W.running)endGame({abort:'画面のズレを直すため、最初からやり直し'});mpHostStart();}
+function mpRestart(){if(MP.role!=='host')return;if(W.running)endGame({abort:'画面のズレを直しています'});mpHostStart();}
 $('#netFix').addEventListener('click',()=>{if(!MP.room)return;if(MP.role==='host')mpRestart();else{MP.room.emit('rs',{g:MP.curG}).catch(()=>{});$('#netFix').textContent='ホストに伝えました…';}});
 function mpHostStart(){if(MP.role!=='host'||!MP.partner||!MP.room)return;MP.g++;MP.seed=(Math.random()*2147483647)|0;MP.starting=true;MP.goT=0;mpMsg('開始の合図を送っています…');}
 function onGo(m){
@@ -6880,7 +6876,7 @@ function startCommute(){if(!OUT.built)buildOut();if(isRain()&&cur===me&&!W.rainT
   const tx=ctex(128,64,(g,w,h)=>{g.fillStyle='#2a6a3a';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font='bold 26px "Noto Sans JP",sans-serif';g.textAlign='center';g.fillText('通用口',w/2,40);});plane(.36,.16,new THREE.MeshBasicMaterial({map:tx}),9.85,2.25,-10.3);
   hitBox(.9,2.0,.25,9.85,1.0,-10.2,{prompt(){if(W.clockedOut)return'通用口から<b>外に出る</b>';if(W.commute&&!W.open)return'通用口から<b>外に出る</b>';return'通用口(営業中)';},
     press(){if(W.guest){const r=CREW_NOW.find(q=>crewIn(q)&&q.post.role!=='boss');if(r)say(r,'え、裏から帰るの!? …お会計はつけとくね','');if(W.gSeat!=null)guestStand();guestPay();W.guest=false;transit(goOutside);return;}if(W.clockedOut||(W.commute&&!W.open)){transit(goOutside);return;}toast(W.closed?'先にタイムカード':'営業中は出られない');}});}
-function crashEnd(title,rank,arrest){if(CAR.dead)return;CAR.dead=true;CAR.v=0;sfx.crash();if(cur===me)shake=Math.max(shake,.7);laterP(()=>{if(W.running)endGame(arrest?{arrest,rank,who:cur}:{crash:[title,rank],car:true,who:cur});},1600);}
+function crashEnd(title,rank,arrest){if(CAR.dead)return;CAR.dead=true;CAR.v=0;sfx.crash();if(cur===me)shake=Math.max(shake,.7);if(cur===me?!CAR.cam:LW(me).ride===cur){crackShow();shake=Math.max(shake,.7);}laterP(()=>{if(W.running)endGame(arrest?{arrest,rank,who:cur}:{crash:[title,rank],car:true,who:cur});},1600);}
 const ATOPS=[0,10,17,25,33,45];
 function carStep(inp,dt){if((DAY.wreck||[])[cur]){CAR.engine=false;CAR.v=0;CAR.acc=0;CAR.rpm=0;return;}
   const mz=inp.mz,mx=inp.mx;const acc=Math.max(0,-mz),brk=Math.max(0,mz);
@@ -6910,8 +6906,8 @@ function carStep(inp,dt){if((DAY.wreck||[])[cur]){CAR.engine=false;CAR.v=0;CAR.a
   const cs=carCorners();let hit=null;
   const oc=otherCars();for(const [x,z] of cs){const o=obst().find(o=>inR(o.r,x,z));if(o){hit=o.k;break;}if(!onDrive(x,z)){hit='wall';break;}if(oc.some(c=>{const [ax,az]=carLocalOf(c,x,z);return Math.abs(ax)<.85&&Math.abs(az)<2.0;})){hit='car';break;}}
   if(hit){const kmh=Math.abs(v)*3.6;CAR.h=oh;CAR.x=ox;CAR.z=oz;
-    if((hit==='ped'||hit==='cop')&&kmh>6)return crashEnd('',hit==='cop'?'検問中の警察官をはねてしまった':'繁華街で歩行者をはねてしまった','過失運転致傷');
-    if(kmh>35){const pre=!W.open&&!W.closed;return crashEnd(pre?'出勤中に事故':'事故',hit==='wall'?(pre?'出勤途中、繁華街の建物に突っ込んだ。今日の営業は中止':'帰り道に建物へ突っ込んだ。明日、店長にどう説明しよう…'):(pre?'出勤途中に派手にぶつけた。保険屋と警察を待つうちに夜が終わった':'帰り道に派手にぶつけた。保険屋に電話した'));}
+    if((hit==='ped'||hit==='cop')&&kmh>6)return crashEnd('',hit==='cop'?'相手は検問中の警察官':'相手は歩行者','過失運転致傷');
+    if(kmh>35)return crashEnd('事故',`時速${Math.round(kmh)}kmで${hit==='wall'?'建物に':hit==='car'?'車に':''}衝突`);
     if(Math.abs(v)>.6){sfx.thud();shake=Math.max(shake,.18);}CAR.v=0;}
   // parking
   if(!CAR.parked&&!W.clockedOut&&inR([-9.6,12,-24.5,-10.7],CAR.x,CAR.z)&&Math.abs(CAR.v)<.2&&(CAR.gear==='P'||CAR.side)){CAR.parked=true;sfx.clink(1.4);toast('駐車完了');}
@@ -9860,7 +9856,7 @@ function render(dt){
   if(inC){const bf=BASEF+Math.min(16,Math.abs(CAR.v)*.42);if(Math.abs(camera.fov-bf)>.05){camera.fov=bf;camera.updateProjectionMatrix();}}else{const mh=myHand(),sp=players[me]&&players[me].P.scope&&mh&&mh.type==='weapon'&&mh.w==='rifle',tf=sp?14:PCV.e>0?BASEF+(PC_FOV-BASEF)*pcEase():BASEF;if(camera.fov!==tf){camera.fov=tf;camera.updateProjectionMatrix();}if(heldMesh&&hand&&hand.type==='weapon'&&hand.w==='knife'){const k=P.slashT!=null?(W.t-P.slashT)/.3:1,e=k>=0&&k<1?Math.sin(k*Math.PI):0;heldMesh.rotation.set(-1.1*e,1.3*e,.6*e);heldMesh.position.set(-.02-.18*e,-.02+.08*e,-.04-.12*e);}
     const so=$('#scopeUI');if(so&&so.hidden===sp){so.hidden=!sp;document.body.classList.toggle('scoping',sp);if(sp&&menuOpen)openMenu(false);if(sp)resetPtrs();}if(heldMesh)heldMesh.visible=!sp&&PCV.e<=0;}
   if(inC&&Math.abs(CAR.v)>14)shake=Math.max(shake,(Math.abs(CAR.v)-14)*.004);
-  camera.rotation.set((cp[4]!=null?cp[4]:view.pitch)+Math.sin(tt*.8)*dk*.05,cp[3]+Math.sin(tt*.6)*dk*.06,(Rn()-.5)*shake*.05+Math.sin(tt*.75)*dk*.13);
+  camera.rotation.set((cp[4]!=null?cp[4]:view.pitch)+Math.sin(tt*.8)*dk*.05,cp[3]+Math.sin(tt*.6)*dk*.06,(Rn()-.5)*shake*.05+Math.sin(tt*.75)*dk*.13);endPose(dt);
   oilTex.offset.x+=dt*.012;oilTex.offset.y+=dt*.007;
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;
     if(p.kind==='d'){p.vy-=4*dt;p.m.position.x+=p.vx*dt;p.m.position.z+=p.vz*dt;}
