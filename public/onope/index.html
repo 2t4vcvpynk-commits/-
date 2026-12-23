@@ -632,31 +632,33 @@ function freezeStatic(S,live,keepMats,CELL=32,DCELL=16){S.updateMatrixWorld(true
   const tint=(m,k)=>k==='NVC'?new THREE.Color(nightC.get(m)):k.startsWith('VC|')||k.startsWith('VT|')?m.color:null;
   const canon=new Map(),B=new Map(),v3=new THREE.Vector3(),nm=new THREE.Matrix3();
   // per-triangle work is the hot path (≈300k triangles): numeric cell keys, typed-array index maps, normals transformed once per vertex
-  const arr=(A,n)=>A&&!A.isInterleavedBufferAttribute&&A.itemSize===n?A.array:null,BB=new Map();
-  cand.forEach(o=>{const g=o.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,C=g.attributes.color,idx=g.index,M=o.matrixWorld;nm.getNormalMatrix(M);const flip=M.determinant()<0;
+  const arr=(A,n)=>A&&!A.isInterleavedBufferAttribute&&A.itemSize===n?A.array:null,BB=new Map();let _wp=new Float32Array(3e3),_wn=new Float32Array(3e3),RM=new Int32Array(1e3),ST=new Uint32Array(1e3),NX=new Int32Array(1e3),stamp=0;
+  cand.forEach((o,oi)=>{cand[oi]=null;const g=o.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,C=g.attributes.color,idx=g.index,M=o.matrixWorld;nm.getNormalMatrix(M);const flip=M.determinant()<0;
     const ms=[].concat(o.material),tri=idx?idx.count/3:P.count/3,grp=g.groups.length?g.groups:[{start:0,count:tri*3,materialIndex:0}],big=!!o.userData.big,nv=P.count;
-    const wp=new Float32Array(nv*3);for(let i=0;i<nv;i++){v3.fromBufferAttribute(P,i).applyMatrix4(M);wp[i*3]=v3.x;wp[i*3+1]=v3.y;wp[i*3+2]=v3.z;}
-    let wn=null;if(N){wn=new Float32Array(nv*3);for(let i=0;i<nv;i++){v3.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();wn[i*3]=v3.x;wn[i*3+1]=v3.y;wn[i*3+2]=v3.z;}}
-    const ua=arr(U,2),ca=arr(C,3),ia=idx?idx.array:null,remap=new Map();
+    if(_wp.length<nv*3){_wp=new Float32Array(nv*3);_wn=new Float32Array(nv*3);RM=new Int32Array(nv);ST=new Uint32Array(nv);}if(NX.length<tri)NX=new Int32Array(tri);const wp=_wp;for(let i=0;i<nv;i++){v3.fromBufferAttribute(P,i).applyMatrix4(M);wp[i*3]=v3.x;wp[i*3+1]=v3.y;wp[i*3+2]=v3.z;}
+    let wn=null;if(N){wn=_wn;for(let i=0;i<nv;i++){v3.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();wn[i*3]=v3.x;wn[i*3+1]=v3.y;wn[i*3+2]=v3.z;}}
+    const ua=arr(U,2),ca=arr(C,3),ia=idx?idx.array:null;
     grp.forEach(gr=>{const mat=ms[gr.materialIndex||0]||ms[0];if(mat.visible===false)return;const mk=mkey(mat),tc=tint(mat,mk);if(!canon.has(mk))canon.set(mk,tc?vcMat(mk,mat):mat);const vt=tc&&mk[1]==='T',sig=vt?'vt'+(N?'n':''):tc?'vc':(N?'n':'')+(U?'u':'')+(C?'c':'');
-      const bkey=mk+'#'+sig;let cells=BB.get(bkey);if(!cells){cells=new Map();BB.set(bkey,cells);}const tr=tc?tc.r:1,tg=tc?tc.g:1,tb=tc?tc.b:1;
+      const bkey=mk+'#'+sig;let cells=BB.get(bkey);if(!cells){cells=new Map();BB.set(bkey,cells);}const tr=tc?tc.r:1,tg=tc?tc.g:1,tb=tc?tc.b:1,hit=[];
       const t1=Math.min(tri,(gr.start+gr.count)/3);for(let t=gr.start/3;t<t1;t++){const a=ia?ia[t*3]:t*3,b=ia?ia[t*3+1]:t*3+1,c=ia?ia[t*3+2]:t*3+2,a3=a*3,b3=b*3,c3=c*3;
         if(wp[a3+1]<.13&&wp[b3+1]<.13&&wp[c3+1]<.13&&mat.side===0){const ux=wp[b3]-wp[a3],uy=wp[b3+1]-wp[a3+1],uz=wp[b3+2]-wp[a3+2],vx=wp[c3]-wp[a3],vy=wp[c3+1]-wp[a3+1],vz=wp[c3+2]-wp[a3+2],nx=uy*vz-uz*vy,ny=(uz*vx-ux*vz)*(flip?-1:1),nz=ux*vy-uy*vx;if(ny<0&&ny*ny>.8*(nx*nx+ny*ny+nz*nz)){window.__TEST__&&(window.UNDER=(window.UNDER||0)+1);continue;}}
         const cx=(wp[a3]+wp[b3]+wp[c3])/3,cz=(wp[a3+2]+wp[b3+2]+wp[c3+2])/3;let det=false;
         // small parts (sills, frames, AC units, bolts...) go to their own chunks that are only drawn up close
         if(!big){const ab=(wp[a3]-wp[b3])**2+(wp[a3+1]-wp[b3+1])**2+(wp[a3+2]-wp[b3+2])**2,bc=(wp[b3]-wp[c3])**2+(wp[b3+1]-wp[c3+1])**2+(wp[b3+2]-wp[c3+2])**2,ca2=(wp[c3]-wp[a3])**2+(wp[c3+1]-wp[a3+1])**2+(wp[c3+2]-wp[a3+2])**2;det=ab<.5&&bc<.5&&ca2<.5;}
         const cs=det?DCELL:mat.map&&!C&&CELL===32?64:CELL,key=(det?1<<22:0)+((Math.floor(cx/cs)+1024)<<11)+(Math.floor(cz/cs)+1024);
-        let bk=cells.get(key);if(!bk){bk={mat:canon.get(mk),det,p:[],n:tc||N?[]:null,u:tc&&!vt?null:U||vt?[]:null,c:tc||C?[]:null,i:[],vc:0};cells.set(key,bk);B.set(bkey+key,bk);}
-        let rm=remap.get(bk);if(!rm){rm=new Int32Array(nv).fill(-1);remap.set(bk,rm);}
-        for(let q=0;q<3;q++){const v=q===0?a:q===1?(flip?c:b):(flip?b:c);let j2=rm[v];
-          if(j2<0){j2=rm[v]=bk.vc++;const v3i=v*3;bk.p.push(wp[v3i],wp[v3i+1],wp[v3i+2]);
-            if(bk.n){if(wn)bk.n.push(wn[v3i],wn[v3i+1],wn[v3i+2]);else bk.n.push(0,1,0);}
-            if(bk.u){if(!U)bk.u.push(0,0);else if(ua)bk.u.push(ua[v*2],ua[v*2+1]);else bk.u.push(U.getX(v),U.getY(v));}
+        let bk=cells.get(key);if(!bk){bk={mat:canon.get(mk),det,p:new Grow(Float32Array),n:tc||N?new Grow(Int8Array,64):null,u:tc&&!vt?null:U||vt?new Grow(Float32Array,32):null,c:tc||C?new Grow(Float32Array):null,i:new Grow(Uint32Array,36),vc:0,h:-1,e:-1};cells.set(key,bk);B.set(bkey+key,bk);}
+        if(bk.h<0){bk.h=t;hit.push(bk);}else NX[bk.e]=t;bk.e=t;NX[t]=-1;}
+      // one chunk at a time, so a single index map serves them all
+      for(const bk of hit){stamp++;for(let t=bk.h;t>=0;t=NX[t]){const a=ia?ia[t*3]:t*3,b=ia?ia[t*3+1]:t*3+1,c=ia?ia[t*3+2]:t*3+2;
+        for(let q=0;q<3;q++){const v=q===0?a:q===1?(flip?c:b):(flip?b:c);let j2;
+          if(ST[v]===stamp)j2=RM[v];else{ST[v]=stamp;j2=RM[v]=bk.vc++;const v3i=v*3;bk.p.push(wp[v3i],wp[v3i+1],wp[v3i+2]);
+            if(bk.n){bk.n.need(4);const A=bk.n.a,k=bk.n.length;if(wn){A[k]=Math.round(wn[v3i]*127);A[k+1]=Math.round(wn[v3i+1]*127);A[k+2]=Math.round(wn[v3i+2]*127);}else{A[k]=0;A[k+1]=127;A[k+2]=0;}A[k+3]=0;bk.n.length=k+4;}
+            if(bk.u){if(!U)bk.u.push2(0,0);else if(ua)bk.u.push2(ua[v*2],ua[v*2+1]);else bk.u.push2(U.getX(v),U.getY(v));}
             if(bk.c){let r=1,g2=1,b2=1;if(ca){r=ca[v3i];g2=ca[v3i+1];b2=ca[v3i+2];}else if(C){r=C.getX(v);g2=C.getY(v);b2=C.getZ(v);}bk.c.push(r*tr,g2*tg,b2*tb);}}
-          bk.i.push(j2);}}});
+          bk.i.push1(j2);}}bk.h=bk.e=-1;}});
     {let q=o.parent;q.remove(o);while(q&&q!==S&&q.type==='Group'&&!q.children.length&&!live.has(q)&&q.parent){const u=q.parent;u.remove(q);q=u;}}if(window.__TEST__)FROZEN.push(o);});
-  const out=[];B.forEach(bk=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(bk.p,3));if(bk.n){const n=bk.n.length/3,N8=new Int8Array(n*4);for(let i=0;i<n;i++)for(let k=0;k<3;k++)N8[i*4+k]=Math.round(bk.n[i*3+k]*127);g.setAttribute('normal',new THREE.BufferAttribute(N8,4,true));}else g.computeVertexNormals();
-    if(bk.u)g.setAttribute('uv',new THREE.Float32BufferAttribute(bk.u,2));if(bk.c){const c=bk.c,n=c.length/3;let mx=0;for(let i=0;i<c.length;i++)if(c[i]>mx)mx=c[i];if(mx<=1){const C8=new Uint8Array(n*4).fill(255);for(let i=0;i<n;i++)for(let k=0;k<3;k++)C8[i*4+k]=Math.round(c[i*3+k]*255);g.setAttribute('color',new THREE.BufferAttribute(C8,4,true));}else g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));}g.setIndex(bk.vc>65535?new THREE.Uint32BufferAttribute(bk.i,1):new THREE.Uint16BufferAttribute(bk.i,1));
+  const out=[];B.forEach(bk=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(bk.p.done(),3));if(bk.n)g.setAttribute('normal',new THREE.BufferAttribute(bk.n.done(),4,true));else g.computeVertexNormals();
+    if(bk.u)g.setAttribute('uv',new THREE.BufferAttribute(bk.u.done(),2));if(bk.c){const c=bk.c.done(),n=c.length/3;let mx=0;for(let i=0;i<c.length;i++)if(c[i]>mx)mx=c[i];if(mx<=1){const C8=new Uint8Array(n*4).fill(255);for(let i=0;i<n;i++)for(let k=0;k<3;k++)C8[i*4+k]=Math.round(c[i*3+k]*255);g.setAttribute('color',new THREE.BufferAttribute(C8,4,true));}else g.setAttribute('color',new THREE.BufferAttribute(c,3));}{const I=bk.i.done();g.setIndex(new THREE.BufferAttribute(bk.vc>65535?I:new Uint16Array(I),1));}bk.p=bk.n=bk.u=bk.c=bk.i=null;
     g.computeBoundingSphere();const m=new THREE.Mesh(g,bk.mat);m.matrixAutoUpdate=false;m.userData.noOcc=true;S.add(m);out.push(m);if(bk.det)(S.userData.detail=S.userData.detail||[]).push(m);});
   if(window.__TEST__)FROZEN.forEach(o=>{o.userData.snap=[o.position.toArray().join(),o.quaternion.toArray().join(),o.scale.toArray().join(),o.visible,[].concat(o.material).map(m=>m.color&&!nightC.has(m)&&!keepMats.has(m)&&!NIGHT.lamps.some(l=>l[0]===m)?m.color.getHexString():'').join()];});
   return{before:cand.length,after:out.length,out};}
@@ -850,14 +852,21 @@ function prismGeo(){const A=[.5,0,-.5],B=[.5,0,.5],C=[.5,1,0],A2=[-.5,0,-.5],B2=
   T.forEach(t=>{const [a,b,c]=t.map(v=>new THREE.Vector3(...v)),n=b.clone().sub(a).cross(c.clone().sub(a)),cen=a.clone().add(b).add(c).divideScalar(3).sub(new THREE.Vector3(0,.33,0));if(n.dot(cen)<0)t=[t[0],t[2],t[1]];t.forEach(v=>p.push(...v));});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();return g;}
 function batchGeo(k){if(BATCH_G[k])return BATCH_G[k];if(k==='prism')return BATCH_G[k]=prismGeo();let g=k==='box'?new THREE.BoxGeometry(1,1,1):k==='ico'?new THREE.IcosahedronGeometry(.5,0):new THREE.CylinderGeometry(.5,.5,1,+k.slice(3)||8);if(g.index)g=g.toNonIndexed();return BATCH_G[k]=g;}
-const newBatch=()=>({p:[],n:[],c:[]});
+// numbers collected in a typed array that grows: a plain array needs several times the memory, and the phone closes a page that peaks too high
+class Grow{constructor(T,cap=48){this.a=new T(cap);this.length=0;}
+  need(k){const n=this.length+k;if(n>this.a.length){const b=new this.a.constructor(Math.max(n,Math.ceil(this.a.length*1.6)));b.set(this.a.subarray(0,this.length));this.a=b;}}
+  push(x,y,z){this.need(3);const a=this.a,i=this.length;a[i]=x;a[i+1]=y;a[i+2]=z;this.length=i+3;}
+  push2(x,y){this.need(2);const a=this.a,i=this.length;a[i]=x;a[i+1]=y;this.length=i+2;}
+  push1(x){this.need(1);this.a[this.length++]=x;}
+  done(){const r=this.a.length===this.length?this.a:this.a.slice(0,this.length);this.a=null;return r;}}
+const newBatch=()=>({p:new Grow(Float32Array),n:new Grow(Float32Array),c:new Grow(Float32Array)});
 const _bm=new THREE.Matrix4(),_bq=new THREE.Quaternion(),_be=new THREE.Euler(),_bv=new THREE.Vector3(),_bs=new THREE.Vector3(),_bn=new THREE.Matrix3(),_bc=new THREE.Color();
 function bAdd(Bt,k,sx,sy,sz,col,x,y,z,ry=0,rx=0,rz=0,base=null){_be.set(rx,ry,rz);_bq.setFromEuler(_be);_bm.compose(_bv.set(x,y,z),_bq,_bs.set(sx,sy,sz));if(base)_bm.premultiply(base);if(Bt.tx)_bm.premultiply(Bt.tx);_bn.getNormalMatrix(_bm);
   const g=batchGeo(k),P=g.attributes.position,N=g.attributes.normal;_bc.set(col);
   for(let i=0;i<P.count;i++){_bv.set(P.getX(i),P.getY(i),P.getZ(i)).applyMatrix4(_bm);Bt.p.push(_bv.x,_bv.y,_bv.z);_bv.set(N.getX(i),N.getY(i),N.getZ(i)).applyMatrix3(_bn).normalize();Bt.n.push(_bv.x,_bv.y,_bv.z);const f=Bt.shade?.6+.4*Math.max(0,_bv.x*.3+_bv.y*.8+_bv.z*.5):1;Bt.c.push(_bc.r*f,_bc.g*f,_bc.b*f);}}
 const bBox=(Bt,w,h,d,col,x,y,z,ry=0,base=null)=>bAdd(Bt,'box',w,h,d,col,x,y,z,ry,0,0,base),bCyl=(Bt,r,h,col,x,y,z,seg=8,base=null,rx=0,rz=0)=>bAdd(Bt,'cyl'+seg,r*2,h,r*2,col,x,y,z,0,rx,rz,base);
-function flushBatch(Bt,S2,basic){if(!Bt.p.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Bt.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Bt.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Bt.c,3));
-  const m=new THREE.Mesh(g,basic?new THREE.MeshBasicMaterial({vertexColors:true}):new THREE.MeshLambertMaterial({vertexColors:true}));S2.add(m);Bt.p=[];Bt.n=[];Bt.c=[];return m;}
+function flushBatch(Bt,S2,basic){if(!Bt.p.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(Bt.p.done(),3));g.setAttribute('normal',new THREE.BufferAttribute(Bt.n.done(),3));g.setAttribute('color',new THREE.BufferAttribute(Bt.c.done(),3));
+  const m=new THREE.Mesh(g,basic?new THREE.MeshBasicMaterial({vertexColors:true}):new THREE.MeshLambertMaterial({vertexColors:true}));S2.add(m);Object.assign(Bt,newBatch());return m;}
 const PRINT_TEX={};
 // signs are drawn into canvases; the Japanese web fonts arrive in pieces (per glyph range), so any text drawn before its piece loaded
 // falls back to a system font. Note what each canvas wrote, fetch exactly those glyphs, and redraw it once they are in.
