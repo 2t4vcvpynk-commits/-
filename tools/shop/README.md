@@ -12,3 +12,7 @@ town gym (`gym.py`); prints in `prints_c.py`/`prints_d.py`/`prints_e.py`. `hall.
 The interview room (`police.py`), the car park below it (`vbase.py`) and the store room in the back alley (`bpan.py`) are made the same way; prints in
 `prints_g.py`/`prints_h.py`. `prints_f.py` is the supermarket's sheet, `prints_k.py` adds the labels of the convenience store's staff room, `pl.py` holds
 the drawing helpers. `tools/street` makes the trees, signals, poles and paving of the town.
+
+The laboratory in the campus's research tower: `lab.py` (the room), `prints_j.py` (labels, posters, screens), `yago.py` (the dragonfly nymphs),
+`yago_render.sh` (their pictures through the microscope), `lab_pc.js` (the computers' screens close up) and `lab_live.py live|scope|pc`, which writes what
+the game itself moves or shows (`shop/yago*`, `shop/lab_pc*`). The nymphs in the dishes, on the microscope and in the white tray belong to the game (`LABN`).

@@ -34,6 +34,8 @@ C={
 'Business_Male_04':dict(a={M9:1},g=(.6,.5),gray=1,arm=1),
 'Business_Male_06':dict(a={B2:.8,M9:.2},g=(.45,.35)),
 'Business_Male_07':dict(a={M9:.6,B2:.4},g=(.6,.4),gray=1),
+'Medical_Female_02':dict(a={A12:.6,A3:.4},g=(.7,.75),hair=(40,31,28)),
+'Medical_Male_01':dict(a={M9:.4,B2:.6},g=(.65,.6),hair=(40,34,31)),
 'Medical_Male_03':dict(a={M9:.5,B2:.5},g=(.65,.5),hair=(52,46,44)),
 'Police_Male_03':dict(a={B2:.5,M10:.5},g=(.7,.7)),
 'Security_Male_01':dict(a={M9:1},g=(.6,.4),gray=1),

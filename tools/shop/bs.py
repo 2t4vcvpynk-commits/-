@@ -2,7 +2,7 @@ import bpy,numpy as np,math,json,sys,os
 from mathutils import Vector
 D=os.path.dirname(os.path.abspath(__file__))+'/';pi=math.pi
 TX=['flat','wood','hino','plas','ston','qtil','wtil','stel','tata','clot','prt','vinl','conc','leat']
-SH=os.environ.get('SH','konbini');ATL=dict(konbini='a',super='f',police='g',vbase='h',bpan='h',karaoke='i',sta='c',stu='c',ste='c',pla='d',plu='d',ple='d',trn='d',gym='e').get(SH,'b');WD=D+'w/'+SH+'/'
+SH=os.environ.get('SH','konbini');ATL=dict(konbini='a',super='f',police='g',vbase='h',bpan='h',karaoke='i',lab='j',sta='c',stu='c',ste='c',pla='d',plu='d',ple='d',trn='d',gym='e').get(SH,'b');WD=D+'w/'+SH+'/'
 os.makedirs(WD,exist_ok=True)
 def V(x,y,z):return Vector((x,-z,y))
 def mats(glass=True):
