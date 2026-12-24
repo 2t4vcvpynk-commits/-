@@ -2275,10 +2275,10 @@ const PP_X={'':{smile:.12,up:.30},normal:{smile:.12,up:.30},bored:{blink:.22},ha
 function pplFace(c){const K=c.rig.kit,x=PP_X[c.expr]||{};K.want=(K.av?AV.MO:PPL.J.mo).map(m=>x[m]||0);if(c.blinking&&!['happy','eat'].includes(c.expr))K.want[0]=1;K.U.uFl.value=clamp(((c.bac||0)-5)/28,0,1);}
 const PP_LOD=(m,a,b,d0)=>{m.onBeforeRender=(r,s,cam,g_,mat)=>{sunTint(mat,s);const e=m.matrixWorld.elements,c=cam.matrixWorld.elements,d=(e[12]-c[12])**2+(e[14]-c[14])**2;m.geometry=d>d0?b:a;};};
 function pplDress(m,noHd){const T=m.kitT,r=m.rig,J=PPL.J,[bw,bb,bc]=T.build||[1,1,1],hd=(PP_CAST[T.name]||[])[0]||(T.fem?(T.old?'f5':['f2','f3','f4'][(T.hair||0)%3]):T.old?['o1','o2'][(T.hair||0)%2]:['m1','m2','m3','m4'][(T.hair||0)%4]),tex=pplHead(hd);if(!tex)return false;
-  const O=pplOutfit(T),hs=pplHair(T),D=J.p[O.sx],SK={hand:1,arm:1,bare:1,legs:1,feet:1},hat=T.cap||T.workcap,ps=O.p.filter(n=>D[n]),geo=(k,f)=>{let g=PPL.geo.get(k);if(!g){g=f();PPL.geo.set(k,g);}return g;},fit=pplFit(bw,bb,bc),bk=[bw,bb,bc].join(),
+  const O=pplOutfit(T),hs=pplHair(T),D=J.p[O.sx],SK={hand:1,arm:1,bare:1,legs:1,feet:1},hat=T.cap||T.workcap,ps=O.p.filter(n=>D[n]&&!(noHd&&T.fg&&n==='hand')),geo=(k,f)=>{let g=PPL.geo.get(k);if(!g){g=f();PPL.geo.set(k,g);}return g;},fit=pplFit(bw,bb,bc),bk=[bw,bb,bc].join(),
     tag=(n,L)=>{const e=D[n][L]||D[n][0];return Object.assign({},e,{lo:n==='jeans'||n==='slacks'||n==='wide'||n==='sweat'||n==='skirt'||n==='trunks',up:n==='tuck',tr:n==='jeans'||n==='slacks'||n==='wide'||n==='sweat',far:L,sn:n==='sneaker'});},
     ck=O.sx+ps.join()+JSON.stringify(O.c)+O.cut+bk,cg=[0,1].map(L=>geo('c'+L+ck,()=>pplBuild(ps.filter(n=>!SK[n]).map(n=>tag(n,L)),fit,O.c,O.cut,O.tk))),
-    sp=ps.filter(n=>SK[n]),sg=[0,1].map(L=>geo('s'+(noHd?'n':'')+L+O.sx+hd+sp.join()+bk,()=>{const hem=D.skirt&&ps.includes('skirt')?PP_B(D.skirt[0].p,Int16Array).reduce((a,y,i)=>i%3===1&&y<a?y:a,32767)*2.2/32767+.035:0,l=sp.map(n=>hem&&(n==='legs'||n==='bare')?Object.assign({},D[n][L],{cap:hem}):n==='hand'?Object.assign({},D[n][L],{hd:1}):D[n][L]),g=pplBuild(noHd?l:[...l,J.h[hd][L]],fit,null,0,0,L===0&&!noHd);g.userData.body=noHd?g.index.count:g.index.count-pplBuild([J.h[hd][L]],null,null,0,0).index.count;return g;})),
+    sp=ps.filter(n=>SK[n]),cutA=noHd&&T.fg&&ps.includes('bare'),sg=[0,1].map(L=>geo('s'+(cutA?'c':'')+(noHd?'n':'')+L+O.sx+hd+sp.join()+bk,()=>{const hem=D.skirt&&ps.includes('skirt')?PP_B(D.skirt[0].p,Int16Array).reduce((a,y,i)=>i%3===1&&y<a?y:a,32767)*2.2/32767+.035:0,l=sp.map(n=>hem&&(n==='legs'||n==='bare')?Object.assign({},D[n][L],{cap:hem}):n==='hand'?Object.assign({},D[n][L],{hd:1}):D[n][L]),g=pplBuild(noHd?l:[...l,J.h[hd][L]],fit,null,0,0,L===0&&!noHd);if(cutA)g.setIndex(armCut(g,g.attributes.skinIndex.array,pplBind(bw,bc),-.125,0));g.userData.body=noHd?g.index.count:g.index.count-pplBuild([J.h[hd][L]],null,null,0,0).index.count;return g;})),
     M=pplMats(T,O,m.kitS,T.hair||0x1a1410,tex,J.skin[hd],hs==='bald'),inv=pplBind(bw,bc),B=m.bones,far=3.6*3.6;
   const body=pplSkin(m.g,cg[0],M.cl,B,inv),skin=pplSkin(m.g,sg[0],M.sk,B,inv);let hair=null;if(J.s[hs]&&!noHd){const hg=[0,1].map(L=>geo('h'+L+hs+(hat?1:0),()=>pplBuild([Object.assign({},J.s[hs][L],hat?{cap:1.70}:0)],null,null,0,0)));hair=pplSkin(m.g,hg[0],M.hr,B,inv);PP_LOD(hair,hg[0],hg[1],far);}
   skin.morphTargetInfluences=J.mo.map(()=>0);PP_LOD(body,cg[0],cg[1],far);PP_LOD(skin,sg[0],sg[1],far);const K=r.kit={body,skin,hair,U:M.U,want:J.mo.map(()=>0),noHead:false},lod=skin.onBeforeRender;
@@ -2291,9 +2291,67 @@ function pplDress(m,noHd){const T=m.kitT,r=m.rig,J=PPL.J,[bw,bb,bc]=T.build||[1,
   if(noHd)return true;if(!r.headJ.visible)K.head(false);pplFace(r.last||m);m.g.traverse(o=>{if(o.isMesh&&o.castShadow!==undefined&&(o===body||o===skin||o===hair)){o.castShadow=r.bodyM.castShadow;}});return true;}
 function pplWant(m){if(PPL.off)return m;if(PPL.state==='ready'){let ok=false;vis(()=>{ok=pplDress(m);});if(ok)return m;}PPL.q.push(m);return m;}
 function pplTick(){if(PPL.state!=='ready')return PPL.q.length&&pplLoad();let n=2;for(let i=0;i<PPL.q.length&&n;i++){const m=PPL.q[i];const lite=MAT_LITE;MAT_LITE=m.kitL;let ok=false;vis(()=>{ok=pplDress(m);});MAT_LITE=lite;if(ok){PPL.q.splice(i--,1);n--;}}}
+/* ================= hands: every finger of a scanned body has its own joints; what is held is held by the body's own hand =================
+   A hand's own axes: t towards the thumb, f along the fingers, n out of the palm, origin at the wrist (right and left are mirror images).
+   A grip places a thing in those axes, closes each finger until it touches it, then looks for the thumb's place. */
+const FG_MAP=Array.from({length:30},(_,i)=>{const s=i/15|0,f=(i%15)/3|0,j=i%3;return f===0?9+s:j===0?11+s:19+s;});
+const FGQ=[0,1,2,3,4,5].map(()=>new THREE.Quaternion()),FGV=[0,1,2,3,4,5,6,7].map(()=>new THREE.Vector3()),FGX=new THREE.Vector3(1,0,0),FGY=new THREE.Vector3(0,1,0),FGZ=new THREE.Vector3(0,0,1);
+// the shape of one hand of a scanned person, in the space of its hand bone
+function fgHand(J,i){const c=J.fgc||(J.fgc=[]);if(c[i])return c[i];const inv=avBind()[9+i],V=a=>new THREE.Vector3(...a).applyMatrix4(inv),D=a=>new THREE.Vector3(...a).transformDirection(inv),X=(a,b)=>new THREE.Vector3().crossVectors(a,b),Q=(x,y,z)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
+  const f=D(J.fx[i][0]),n=D(J.fx[i][1]);n.addScaledVector(f,-n.dot(f)).normalize();const t=X(f,n).multiplyScalar(i?-1:1),F=J.fj[i].map((q0,k)=>{const q=q0.map(V),d=[0,1,2].map(j=>q[j+1].clone().sub(q[j]).normalize()),l=[0,1,2].map(j=>q[j+1].distanceTo(q[j]));
+    let h=k?X(d[0],n):X(d[0],d[2]);if(h.length()<.1)h=k?t.clone():t.clone().sub(n);h.normalize();const B=d.map(v=>{const x=h.clone().addScaledVector(v,-h.dot(v)).normalize(),y=v.clone().negate();return Q(x,y,X(x,y));}),sg=(a,b)=>{const p=a.clone().addScaledVector(h,-a.dot(h)).normalize(),r=b.clone().addScaledVector(h,-b.dot(h)).normalize();return Math.atan2(X(p,r).dot(h),p.dot(r));};
+    return{o:q[0],l,r:J.fr[i][k],b:[k?sg(f,d[0]):0,sg(d[0],d[1]),sg(d[1],d[2])],q0:B[0],q1:B[0].clone().invert().multiply(B[1]),q2:B[1].clone().invert().multiply(B[2]),L0:q[0].clone().applyMatrix4(new THREE.Matrix4()),B,P:q};});
+  let mf=0,mn=0;for(let k=1;k<5;k++){mf+=F[k].o.dot(f)/4;mn+=F[k].o.dot(n)/4;}return c[i]={f,n,t,F,mf,pn:mn+.0125,i};}
+// one finger's joints from its angles [bend 0, sideways, roll, bend 1, bend 2] (0 = straight on from the palm / as the thumb was scanned)
+const fgLoc=(F,a,q)=>{q[0].copy(F.q0).multiply(FGQ[5].setFromAxisAngle(FGZ,a[1])).multiply(FGQ[5].setFromAxisAngle(FGY,a[2])).multiply(FGQ[5].setFromAxisAngle(FGX,a[0]-F.b[0]));q[1].copy(F.q1).multiply(FGQ[5].setFromAxisAngle(FGX,a[3]-F.b[1]));q[2].copy(F.q2).multiply(FGQ[5].setFromAxisAngle(FGX,a[4]-F.b[2]));return q;};
+// joints and palm sides of a posed finger in the hand's own axes -> [[t,f,n]*4],[[t,f,n]*3]
+const _fgL=[0,1,2].map(()=>new THREE.Quaternion()),_fgW=new THREE.Quaternion();
+function fgFk(H,k,a){const F=H.F[k],L=fgLoc(F,a,_fgL),P=[],S=[],p=FGV[0].copy(F.o),w=_fgW.set(0,0,0,1),put=v=>[v.dot(H.t),v.dot(H.f),v.dot(H.n)];P.push(put(p));for(let j=0;j<3;j++){w.multiply(L[j]);const d=FGV[1].set(0,-1,0).applyQuaternion(w);S.push(put(FGV[2].set(0,0,-1).applyQuaternion(w)));p.addScaledVector(d,F.l[j]);P.push(put(p));}return[P,S];}
+const fgMix=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];
+// close a finger on a shape: of all the ways it can bend, the one that lies closest along it without going in
+function fgClose(H,k,sdf,o){const F=H.F[k],mx=o.mx||[1.45,1.75,1.15],mn=o.mn||[-.25,.05,.03],sp=(o.sp||[0,0,0,0,0])[k],w=o.w||[1,1,1.3],cu=o.cu||0,cost=v=>{const P=fgFk(H,k,[v[0],sp,0,v[1],v[2]])[0];let q=0;for(let j=0;j<3;j++)for(const u of j===2?[.35,.75]:[.3,.65,1]){const d=sdf(...fgMix(P[j],P[j+1],u))-F.r[j]*.93;q+=(d<0?d*d*40000:Math.min(d*d,.0004)*1500*w[j]);}
+    return q+(v[2]-v[1]*.62)**2*.05-cu*(v[0]+v[1])*.01+(v[0]<0?v[0]*v[0]*.3:0);};
+  let b=null,c=1e9;for(let i=0;i<9;i++)for(let j=0;j<9;j++){const x=mn[0]+(mx[0]-mn[0])*i/8,y=mn[1]+(mx[1]-mn[1])*j/8,v=[x,y,clamp(y*.62,mn[2],mx[2])],q=cost(v);if(q<c){c=q;b=v;}}
+  for(let st=.12;st>.004;st*=.6)for(let r=0;r<2;r++)for(let j=0;j<3;j++)for(const g of[-st,st]){const v=b.slice();v[j]=clamp(v[j]+g,mn[j],mx[j]);const q=cost(v);if(q<c){c=q;b=v;}}return[b[0],sp,0,b[1],b[2]];}
+// the thumb: its pad on the wanted spot, flat against the thing, out of the way of the fingers
+function fgThumb(H,sdf,tg,an,o){const F=H.F[0],cp=[];for(let k=1;k<5;k++){const P=fgFk(H,k,an[k])[0];for(let j=0;j<3;j++)for(const u of[.25,.75])cp.push([...fgMix(P[j],P[j+1],u),H.F[k].r[j]]);}
+  const e=.002,gr=p=>{const g=[sdf(p[0]+e,p[1],p[2])-sdf(p[0]-e,p[1],p[2]),sdf(p[0],p[1]+e,p[2])-sdf(p[0],p[1]-e,p[2]),sdf(p[0],p[1],p[2]+e)-sdf(p[0],p[1],p[2]-e)],l=Math.hypot(...g)||1;return g.map(v=>v/l);};
+  const lo=[-.7,-.75,-.9,F.b[1]-.35,F.b[2]-.35],hi=[.9,.75,.9,F.b[1]+.75,F.b[2]+1.0],cost=a=>{const[P,S]=fgFk(H,0,a),c=fgMix(P[2],P[3],.62),pd=[0,1,2].map(i=>c[i]+S[2][i]*F.r[2]);let q=0;q+=((pd[0]-tg[0])**2+(pd[1]-tg[1])**2+(pd[2]-tg[2])**2)*2600;const s=sdf(...pd);q+=s*s*16000;const g=gr(pd);q+=(1+g[0]*S[2][0]+g[1]*S[2][1]+g[2]*S[2][2])*(o.face==null?.25:o.face);
+    for(let j=0;j<3;j++)for(const u of[.35,.7,1]){const m=fgMix(P[j],P[j+1],u),d=sdf(...m)-F.r[j]*.92;if(d<0)q+=d*d*30000;for(const c2 of cp){const v=Math.hypot(m[0]-c2[0],m[1]-c2[1],m[2]-c2[2])-F.r[j]-c2[3]*.9;if(v<0)q+=v*v*16000;}}
+    return q+a[0]*a[0]*.05+a[1]*a[1]*.07+a[2]*a[2]*.12+(a[3]-F.b[1])**2*.03+(a[4]-F.b[2])**2*.03;};
+  let s=7;const rn=()=>{s=(s*16807)%2147483647;return s/2147483647;};let b=[0,0,0,F.b[1],F.b[2]],c=cost(b);for(let i=0;i<260;i++){const a=lo.map((l,j)=>l+(hi[j]-l)*rn()),v=cost(a);if(v<c){c=v;b=a;}}for(let st=.22;st>.004;st*=.62)for(let r=0;r<3;r++)for(let j=0;j<5;j++)for(const g of[-st,st]){const a=b.slice();a[j]=clamp(a[j]+g,lo[j],hi[j]);const v=cost(a);if(v<c){c=v;b=a;}}return b;}
+const sdBox=(x,y,z,a,b,c,r=0)=>{const X=Math.abs(x)-a+r,Y=Math.abs(y)-b+r,Z=Math.abs(z)-c+r;return Math.hypot(Math.max(X,0),Math.max(Y,0),Math.max(Z,0))+Math.min(Math.max(X,Y,Z),0)-r;};
+const v3n=a=>{const l=Math.hypot(...a);return a.map(v=>v/l);},v3x=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],v3d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+// ---- the grips. p: where the thing's own origin sits, y / z (or x): its axes, all as [t,f,n]; th: where the thumb's pad goes
+const GRIPS={
+  // round a can, a bottle, a pole of radius R (its axis is y, held at its origin)
+  cyl(H,R,bt){const a=R<.02?.34:.26,y=[Math.cos(a),Math.sin(a),0],c=[0,H.mf-(R<.02?.004:.010)+R*.10,H.pn+R-.001],b=bt==null?.62:bt,zf=[-Math.sin(a)*Math.cos(b),-Math.cos(a)*Math.cos(b),Math.sin(b)],sdf=(t,f,n)=>{const p=[t-c[0],f-c[1],n-c[2]],h=v3d(p,y);return Math.hypot(p[0]-y[0]*h,p[1]-y[1]*h,p[2]-y[2]*h)-R;};
+    return{sdf,p:c,y,z:zf,th:R<.02?[c[0]+.004,c[1]+.034,c[2]+R+.012]:[c[0]+.024,c[1]-.80*R,c[2]+.60*R],o:{sp:[0,.02,0,-.02,-.05]},face:.4};},
+  // a mug by its handle: four fingers through the loop, the thumb on top of it. Origin: the middle of the handle's upright, the mug towards -x
+  mug(H){const c=[-.004,H.mf+.004,H.pn+.0065],a=.16,y=[Math.cos(a),Math.sin(a),0],m=v3n([0,.42,.9]),x=m.map(v=>-v),k=v3d(x,y);for(let i=0;i<3;i++)x[i]-=y[i]*k;const l=v3n(x),sdf=(t,f,n)=>{const p=[t-c[0],f-c[1],n-c[2]],h=v3d(p,y);return Math.max(Math.hypot(p[0]-y[0]*h,p[1]-y[1]*h,p[2]-y[2]*h)-.0075,Math.abs(h)-.05);},body=(t,f,n)=>{const p=[t-c[0]+l[0]*.0815,f-c[1]+l[1]*.0815,n-c[2]+l[2]*.0815],h=v3d(p,y);return Math.max(Math.hypot(p[0]-y[0]*h,p[1]-y[1]*h,p[2]-y[2]*h)-.045,Math.abs(h)-.075);};
+    return{sdf,sdT:(t,f,n)=>Math.min(sdf(t,f,n),body(t,f,n)),p:c,y,x:l,th:[c[0]+y[0]*.052,c[1]+y[1]*.052+.004,c[2]+.010],o:{mx:[1.35,1.75,1.15]},face:.1};},
+  // the edge of something flat (plate, tray, box of half height hh and half width w): fingers underneath, the thumb on the rim. Origin: its middle at the bottom, z towards me
+  rim(H,w,hh,dp,st){const n0=H.pn+.004,sdf=(t,f,n)=>sdBox(t+.012,f-(H.mf-.012+w),n-(n0+hh),dp||w,w,hh,Math.min(.004,hh*.9)),p=[-.012-(st||0),H.mf-.012+w,n0];return{sdf,p,y:[0,0,1],z:st?[0,-1,0]:v3n([-.80,-.60,0]),th:[.040,H.mf+.030,n0+2*hh],o:{mx:[.6,.7,.5],sp:[0,.10,.02,-.05,-.14]},face:.5};},
+  // something small in the hollow of the hand
+  palm(H,w,h,d){const n0=H.pn+.004,c=[-.004,H.mf-.002,n0+h/2],sdf=(t,f,n)=>sdBox(t-c[0],f-c[1],n-c[2],w/2,d/2,h/2,Math.min(w,h,d)*.35);return{sdf,p:[c[0],c[1],n0],y:[0,0,1],z:v3n([-.35,-.94,0]),th:[c[0]+w/2,c[1]+.006,n0+h*.55],o:{sp:[0,.08,.02,-.03,-.09]},face:.4};},
+  // a ball on the open hand (origin: its middle)
+  ball(H,R){const c=[-.004,H.mf-.004,H.pn+.001+R],sdf=(t,f,n)=>Math.hypot(t-c[0],f-c[1],n-c[2])-R;return{sdf,p:c,y:[0,0,1],z:[0,-1,0],th:[c[0]+R*.75,c[1]-R*.1,c[2]-R*.62],o:{mn:[-.5,.02,.02],sp:[0,.22,.06,-.10,-.26]},face:.5};},
+  // a strap or handle hanging from the bent fingers; the thing hangs below (origin: the middle of the handle)
+  hang(H,R){const c=[0,H.mf+.012,H.pn+R+.002],sdf=(t,f,n)=>Math.hypot(f-c[1],n-c[2])-R;return{sdf,p:c,y:[0,-1,0],x:[1,0,0],th:[.030,c[1]+.006,c[2]+R+.010],o:{mx:[1.35,1.75,1.1]},face:.2};},
+  // the phone: its back on the fingers, their tips round its far edge, the thumb free over the glass. Origin: the middle of the glass, x to its right, y up, z out of the glass
+  phone(H,w,h){const T=.0085,an=.60,y=v3n([Math.cos(an),Math.sin(an),0]),x=[y[1],-y[0],0],n0=H.pn+.004+T,p=[-.004+y[0]*.014,H.mf+.010+y[1]*.014,n0],sdf=(t,f,n)=>{const d=[t-p[0],f-p[1],n-p[2]];return sdBox(v3d(d,x),v3d(d,y),d[2]+T/2,w/2,h/2,T/2,.003);};
+    const g=(u,v)=>[p[0]+x[0]*u+y[0]*v,p[1]+x[1]*u+y[1]*v,p[2]];return{sdf,p,y,z:[0,0,1],th:g(w*.33,-.012),o:{mx:[1.2,1.6,1.1],sp:[0,.10,.03,-.03,-.10]},face:.7};},
+};
+// kind + size -> the finger joints and the place of the thing, worked out once per person, hand and grip
+function gripFor(J,i,kind,...z){const c=J.fgr||(J.fgr={}),k=kind+i+z.map(v=>Math.round(v*2000)).join();if(c[k])return c[k];const H=fgHand(J,i),g=GRIPS[kind](H,...z),an=[0,1,2,3,4].map(f=>f?fgClose(H,f,g.sdf,g.o||{}):null);an[0]=fgThumb(H,g.sdT||g.sdf,g.th,an,g);
+  const q=an.map((a,f)=>fgLoc(H.F[f],a,[0,1,2].map(()=>new THREE.Quaternion()))).reduce((a,b)=>a.concat(b),[]),W=a=>new THREE.Vector3().addScaledVector(H.t,a[0]).addScaledVector(H.f,a[1]).addScaledVector(H.n,a[2]),Y=W(g.y).normalize();let Z,X;if(g.x){X=W(g.x);X.addScaledVector(Y,-X.dot(Y)).normalize();Z=new THREE.Vector3().crossVectors(X,Y);}else{Z=W(g.z);Z.addScaledVector(Y,-Z.dot(Y)).normalize();X=new THREE.Vector3().crossVectors(Y,Z);}
+  const M=new THREE.Matrix4().makeBasis(X,Y,Z).setPosition(W(g.p));return c[k]={q,M,I:M.clone().invert(),an,H,k};}
+// the fingers of a hand at rest: loosely bent, a little more towards the little finger (c: how far, as the simple hands had it)
+function fgRest(H,c){const k=(H.rs||(H.rs={})),n=Math.round(clamp(c,0,1.7)*24);if(k[n])return k[n];c=n/24;const z=Math.max(0,c-1.1);return k[n]=[0,1,2,3,4].map(f=>{const F=H.F[f],a=f?[.10+c*(.52+.035*f)+.5*z,0,0,.16+c*(.62+.03*f)+.6*z,.10+c*.42+.5*z]:[-.05+c*.16,c>.8?-(c-.8)*.25:0,0,F.b[1]+c*.10,F.b[2]+c*.22];return fgLoc(F,a,[0,1,2].map(()=>new THREE.Quaternion()));}).reduce((a,b)=>a.concat(b),[]);}
+
 /* ---- scanned people: a whole person (skin, clothes, hair) is one mesh with one picture. Files: people/av_<id>.bin.gz (shape), people/at_<id> (picture).
    A look is "head+body": either may come from another person. The picture's alpha says what a texel is, so tops, trousers and hair can be dyed. ---- */
-const AVV='?v=1',AV={g:{},q:[],MO:['blink','smile','open','up','down','sad','teeth'],bad:0},AV_K=2.2/32767;
+const AVV='?v=2',AV={g:{},q:[],MO:['blink','smile','open','up','down','sad','teeth'],bad:0},AV_K=2.2/32767;
 // name -> looks to choose from: head[+body][,t<top>][,p<trousers>][,h<hair>][,a<apron>] (hex colours)
 const AV_CAST={'営業マン':['bm2','bm1','bm3','bm3+bm2'],'作業着の兄さん':['m8+gm1,t4a5a72,p46536a','m7+gm1,t5a6252,p555c4e','bm6+gm1,t39424e,p39424e'],'スナック帰りのママ':['f11','bf4+f11,t5a2036','f9,hs3a2a24'],'大学生':['m10','m6','m2','m10+m9','bm2+m6,t3c5a48'],'女子大生':['f12','f8','f12+f8,te8dccb'],'OLさん':['bf4','f5','f2','f14','f7'],'一人飲みのおじさん':['bm7','m13','nm3+bm6','m14+bm7'],'常連のおっちゃん':['m14','m3','bm4','gm1+m13'],
  '金髪の兄ちゃん':['m8+m10,t16161a,p18181c,hd2ad62'],'酔っ払いの男':['m9','m7+m10,t4a2c66,p2c2238'],'強面のおっさん':['bm4','m13+m7'],
@@ -2310,15 +2368,15 @@ function avLook(m){const T=m.kitT,n=T.name,s=Math.floor((m.rig.seed||0)*997);if(
   const b=T.suit?(F?'bf4':'bm3'):T.cop?'pm3':T.hood?(F?'f12':'m10'):T.cardigan?(F?'f14':'m2'):T.zip||T.gara?(F?'f5':'m7'):T.workcap||T.apron?(F?'f8':'m11'):T.tee||T.print||T.stripes||T.top===0xf2f2ee?(F?'f8':'m9'):T.tie?'bm7':T.top===0xb03030?(F?'f8':'m6'):F?'f1':'m8',tc=T.cardigan||T.top;
   return hd+'+'+b+(mine||n==='店員'||T.name==null||!NORMAL_TYPES.includes(T)?',t'+avHex(tc)+',p'+avHex(T.pants):'')+(mine||n==='店員'?',h'+avHex(T.hair):'')+(T.workcap&&!T.cop?',a'+avHex(new THREE.Color(T.top).multiplyScalar(.45).getHex()):'');}
 function avGeo(b,o,e){const B=(k,C)=>new C(b,o+k[0],k[1]),A=(d,s,n)=>new THREE.BufferAttribute(d,s,n),i16=B(e.p,Int16Array),P=new Float32Array(e.n*3);for(let i=0;i<P.length;i++)P[i]=i16[i]*AV_K;
-  const at={position:A(P,3),normal:A(B(e.q,Int8Array),3,true),skinIndex:A(B(e.b,Uint8Array),4),skinWeight:A(B(e.w,Uint8Array),4,true)},ix=A(B(e.i,Uint16Array),1),sp=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.3);if(e.u)at.uv=A(B(e.u,Uint16Array),2,true);
+  const at={position:A(P,3),normal:A(B(e.q,Int8Array),3,true),skinIndex:A(B(e.b,Uint8Array).map(v=>v<21?v:FG_MAP[v-21]),4),skinWeight:A(B(e.w,Uint8Array),4,true)},si=A(B(e.b,Uint8Array),4),ix=A(B(e.i,Uint16Array),1),sp=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.3);if(e.u)at.uv=A(B(e.u,Uint16Array),2,true);
   let mo=null;if(e.m){const m=B(e.m,Int16Array),h=(e.n-e.h0)*3;mo=AV.MO.map((_,j)=>{const a=new Int16Array(e.n*3);a.set(m.subarray(j*h,j*h+h),e.h0*3);return A(a,3,true);});}
-  const mk=(s,n)=>{const g=new THREE.BufferGeometry();for(const k in at)g.setAttribute(k,at[k]);g.setIndex(ix);if(mo&&s!=='b')g.morphAttributes.position=mo;g.morphTargetsRelative=true;g.boundingSphere=sp;if(s==='b')g.setDrawRange(0,n);else if(s==='h')g.setDrawRange(n,Infinity);return g;};
+  const mk=(s,n)=>{const g=new THREE.BufferGeometry();for(const k in at)g.setAttribute(k,at[k]);g.setIndex(ix);if(mo&&s!=='b')g.morphAttributes.position=mo;g.morphTargetsRelative=true;g.boundingSphere=sp;g.userData.si=si;if(s==='b')g.setDrawRange(0,n);else if(s==='h')g.setDrawRange(n,Infinity);return g;};
   return e.nb==null?mk('a'):{a:mk('a'),b:mk('b',e.nb),h:mk('h',e.nb)};}
 function avGet(id){let a=AV.g[id];if(a)return a.ok?a:null;a=AV.g[id]={};
   Promise.all([hkBin('people/av_'+id+'.bin.gz'+AVV).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),hkTex('at_'+id,0,'people/',AVV)]).then(([b,t])=>{const n=new DataView(b).getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),o=4+n;
     vis(()=>{a.L=J.l.map(e=>avGeo(b,o,e));a.ap=J.ap?avGeo(b,o,J.ap):null;});a.J=J;a.t=t;t.anisotropy=2;a.ok=1;AV.bad=0;},e=>{console.warn('person',id,e);AV.bad++;setTimeout(()=>delete AV.g[id],3000);});return null;}
 let AV_INV=null;function avBind(){if(AV_INV)return AV_INV;const v=pplBind(1,1);const f=[11,12].map(i=>{const m=new THREE.Matrix4().copy(v[i]).invert();m.multiply(new THREE.Matrix4().makeTranslation(0,-.034,0));return m.invert();});return AV_INV=[...v,...f];}
-const AV_TINT=new THREE.Color(0xd9d2cb),avSun=(m,s)=>{const u=m.userData,out=s===OUT.scene;if(u.out!==out){u.out=out;m.color.setHex(0xffffff);if(out)m.color.copy(AV_TINT);}};
+const AV_TINT=new THREE.Color(0xd9d2cb),avSun=(m,s)=>{const u=m.userData,out=s===OUT.scene;if(u.out!==out){u.out=out;m.color.setHex(0xffffff);if(out)m.color.copy(AV_TINT);}if(s===HOME.scene)m.color.setScalar(HOME.lightOn?.80:1);};
 function avMat(a,o){const C=h=>new THREE.Color(parseInt(h,16)),v4=(h,k)=>{const c=h?C(h):null;if(c&&!k){const l=c.r*.3+c.g*.59+c.b*.11;['r','g','b'].forEach(q=>c[q]=(c[q]+(l-c[q])*.22)*.9);}return new THREE.Vector4(c?c.r:0,c?c.g:0,c?c.b:0,h?1:0);};
   const U={uTp:{value:v4(o.t)},uPn:{value:v4(o.p)},uHr:{value:v4(o.h,1)},uLm:{value:new THREE.Vector3(...a.J.st)},uFl:{value:0},uDm:{value:o.dummy?1:0},uNk:{value:o.nk?1:0},uSt:{value:new THREE.Vector4(0,0,0,0)}};if(o.st){const c=new THREE.Color(o.st);U.uSt.value.set(c.r,c.g,c.b,1);}
   const m=PP_STD({r:.82,sh:22,sp:0x2a2826,b:{map:a.t,skinning:true,morphTargets:true,side:THREE.DoubleSide,alphaTest:.4}});m.userData.U=U;
@@ -2331,12 +2389,12 @@ function avMat(a,o){const C=h=>new THREE.Color(parseInt(h,16)),v4=(h,k)=>{const 
   m.customProgramCacheKey=()=>'av1';return m;}
 function avDress(m){const T=m.kitT,r=m.rig;let L=m.avk||(m.avk=avLook(m));const o={};let s=L;if(s[0]==='~'){o.dummy=1;s=s.slice(1);}const part=s[0]==='!';if(part){s=s.slice(1);o.nk=1;}
   s.split(',').forEach((x,i)=>{if(!i){const q=x.split('+');o.hd=q[0];o.bd=q[1]||q[0];}else o[x[0]]=x.slice(1);});if(T.stripes&&!T.gara)o.st=T.stripes;
-  const H=avGet(o.hd),B=part?H:avGet(o.bd);if(!H||!B)return false;if(part){if(PPL.state!=='ready'){pplLoad();return false;}if(!pplDress(m,1))return false;}
-  const one=o.hd===o.bd&&!part,inv=avBind(),bones=m.bones2,near=3.4*3.4,far=9.5*9.5,ks=[];const add=(A,pt)=>{const mt=avMat(A,o),me=pplSkin(m.g,A.L[0][pt],mt,bones,inv);me.morphTargetInfluences=AV.MO.map(()=>0);me.castShadow=r.bodyM.castShadow;
-    const K={me,A,pt};me.onBeforeRender=(r_,sc,cam)=>{avSun(mt,sc);const e=me.matrixWorld.elements,c=cam.matrixWorld.elements,d=(e[12]-c[12])**2+(e[13]-c[13]+1)**2*.25+(e[14]-c[14])**2;me.geometry=A.L[d>far?2:d>near?1:0][K.pt];if(K.pt!=='b'){const w=me.morphTargetInfluences,W=r.kit.want;for(let i=0;i<7;i++)w[i]+=(W[i]*.05-w[i])*(i?.22:.6);}};ks.push(K);return K;};
-  if(part)add(H,'h');else if(one)add(B,'a');else{add(B,'b');add(H,'h');}
+  const H=avGet(o.hd),B=part?H:avGet(o.bd);if(!H||!B)return false;const fx=!!T.fg,D=fx?(part?avGet(T.fem?'f8':'m8'):B):null;if(fx&&!D)return false;if(part){if(PPL.state!=='ready'){pplLoad();return false;}if(!pplDress(m,1))return false;}
+  const one=o.hd===o.bd&&!part,pre=fx&&!r.fg?fgRig(m,D.J):0,bones=fx?m.bones3:m.bones2,inv=fx?m.inv3:avBind(),near=3.4*3.4,far=9.5*9.5,ks=[];const add=(A,pt)=>{const mt=avMat(A,pt==='k'?{...o,nk:0}:o),LL=fx?A.L.map(l=>({a:fgFull(l.a),b:fgFull(l.b),h:fgFull(l.h),k:pt==='k'?fgOnly(l.b):null})):A.L,me=pplSkin(m.g,LL[0][pt],mt,bones,inv);me.morphTargetInfluences=AV.MO.map(()=>0);me.castShadow=r.bodyM.castShadow;
+    const K={me,A,pt,L:LL};me.onBeforeRender=(r_,sc,cam)=>{avSun(mt,sc);const e=me.matrixWorld.elements,c=cam.matrixWorld.elements,d=(e[12]-c[12])**2+(e[13]-c[13]+1)**2*.25+(e[14]-c[14])**2;me.geometry=LL[d>far?2:d>near?1:0][K.pt];if(K.pt!=='b'&&K.pt!=='k'){const w=me.morphTargetInfluences,W=r.kit.want;for(let i=0;i<7;i++)w[i]+=(W[i]*.05-w[i])*(i?.22:.6);}};ks.push(K);return K;};
+  if(part){if(fx){r.fgA=D;add(D,'k').me.material.color.setRGB(1.0,.97,.95);}add(H,'h');}else if(one)add(B,'a');else{add(B,'b');add(H,'h');}
   let ap=null;if(o.a&&B.ap){ap=pplSkin(m.g,B.ap,PP_STD({r:.95,sh:4,sp:0x080808,b:{color:parseInt(o.a,16),skinning:true,side:THREE.DoubleSide}}),bones,inv);ap.castShadow=false;}
-  const old=part?r.kit:null,kh=ks[ks.length-1];r.kit={av:1,L,want:AV.MO.map(()=>0),U:{uFl:{get value(){return 0;},set value(v){ks.forEach(k=>{k.me.material.userData.U.uFl.value=v;});}}},ks,body:ks[0].me,skin:kh.me,ap,head(v){if(one)ks[0].pt=v?'a':'b';else kh.me.visible=v;ks[0].me.geometry=ks[0].A.L[0][ks[0].pt];}};
+  const old=part?r.kit:null,kh=ks[ks.length-1];r.kit={av:1,L,want:AV.MO.map(()=>0),U:{uFl:{get value(){return 0;},set value(v){ks.forEach(k=>{k.me.material.userData.U.uFl.value=v;});}}},ks,body:ks[0].me,skin:kh.me,ap,head(v){if(one)ks[0].pt=v?'a':'b';else kh.me.visible=v;ks[0].me.geometry=ks[0].L[0][ks[0].pt];}};if(fx&&!part)r.fgA=B;
   r.f2=!part;r.bodyM.visible=false;r.headJ.children.forEach(q=>{if(!q.userData.keep)q.visible=false;});if(m.cap)m.cap.visible=false;
   const e=H.J.eye;if(T.glasses&&!T.shades&&!o.dummy){const sp=m.acc[m.acc.length-1];if(sp){sp.visible=true;sp.geometry.computeBoundingBox();const b=sp.geometry.boundingBox;sp.scale.x=(e[2]+.003)/b.max.x;sp.position.set(0,e[0]-1.506-(b.max.y+b.min.y)/2,e[1]+.012-b.max.z);sp.updateMatrix();}}
   if(m.print)m.print.position.set(0,.13,B.J.ch+.004);
@@ -2498,7 +2556,7 @@ function rigUpdate(p,dt){if(p.blob)p.blob.visible=!p.rig.veil&&Math.abs(p.g.rota
   // arms
   const free=a=>(!a.set||((a.goal==='counter'||a.goal==='table')&&a.mix==null))&&!a.tgt;let rest=0;
   if(sit&&!drunk&&r.si>.95&&free(r.arms[0])&&free(r.arms[1])){const n=Math.floor(r.t/11+r.seed),h=Math.sin(n*12.9898+r.seed*78.233)*43758.5453,f=h-Math.floor(h);rest=f<.35?0:f<.68?1:f<.79?2:3;r.chin=n&1;}
-  r.arms.forEach((a,i)=>{const s=a.s;
+  r.arms.forEach((a,i)=>{const s=a.s;if(a.sh0)a.shoulder.position.copy(a.sh0);
     let n1=a.set?a.goal:(lp==='stand'||lp==='fight'||lp==='lie'||ww>.3?(lp==='fight'?'guard':'hang'):'counter');
     if(!a.set)a.mix=null;
     const P1=AP[n1]||AP.hang;let tx=P1.t[0]*s,ty=P1.t[1],tz=P1.t[2],curl=P1.curl,wr=P1.wr||0,pole=P1.pole||(P1.dn?DOWN_POLE:null),pr=P1.pr||0;
@@ -2517,7 +2575,7 @@ function rigUpdate(p,dt){if(p.blob)p.blob.visible=!p.rig.veil&&Math.abs(p.g.rota
       armHang(a.shoulder.position,s,-.05+A*co+.12*rn,.27+.13*sty*sty+.17*(.5+.5*Math.cos(w0+(i?0:Math.PI)-.55))*amp+1.15*rn,.040-.008*fem-.05*rn*(.5+.5*co),_h1);X+=(_h1[0]-_h0[0])*sw;Y+=(_h1[1]-_h0[1])*sw;Z+=(_h1[2]-_h0[2])*sw;flop=-.10*Math.sin(w0+(i?0:Math.PI)-.7)*sw;}
     a.curl+=(curl-a.curl)*k;a.wr+=(wr-a.wr)*k;a.pr+=(pr-a.pr)*k6;
     _h1[0]=X;_h1[1]=Y;_h1[2]=Z;solveArm(a,_h1,[a.pl[0]*s,a.pl[1],a.pl[2]]);
-    a.elbow.rotation.y=-s*a.pr*.5;a.hand.rotation.set(a.wr+flop,-s*a.pr*.5,0);{const c=a.curl+.05*Math.sin(r.t*.7+r.seed+i*2);if(r.f2){a.fingers.rotation.x=c*.72-.06;a.fing2.rotation.x=c*.85;}else a.fingers.rotation.x=c;}a.set=false;
+    a.elbow.rotation.y=-s*a.pr*.5;a.hand.rotation.set(a.wr+flop,-s*a.pr*.5,0);{const c=a.curl+.05*Math.sin(r.t*.7+r.seed+i*2);if(r.f2){a.fingers.rotation.x=c*.72-.06;a.fing2.rotation.x=c*.85;}else a.fingers.rotation.x=c;if(r.fg)fgTick(a,a.curl+.05*Math.sin(r.t*.7+r.seed+i*2),dt);}a.set=false;
   });
   // head: split between neck and skull; it stays level and looks ahead while the shoulders turn below it
   const hr=p.head.rotation,cy=r.hips.rotation.y+r.spine.rotation.y+r.chest.rotation.y,cz=r.hips.rotation.z+r.chest.rotation.z;let pit=hr.x-r.chest.rotation.x*.7,yaw=hr.y,rol=hr.z;
@@ -4315,10 +4373,11 @@ function actUp(){input.act=false;}
 
 /* ================= held item ================= */
 const held=new THREE.Group();held.position.set(.22,-.31,-.42);camera.add(held);
-let heldV=-1,heldMesh=null;
+let heldV=-1,heldMesh=null;const HELD0={p:[0,0,0],r:[0,0,0]};
 function refreshHeld(){const same=heldMesh&&heldMesh.userData.mug&&isGlass(hand);
-  if(!same){  if(heldMesh){held.remove(heldMesh);if(GRIP.armR)GRIP.armR.visible=false;heldMesh=null;}
-  if(hand){heldMesh=hand.type==='goods'&&isDrinkGood(hand.g)?new THREE.Group():isGlass(hand)?heldMug(hand):itemMesh(hand);if(hand.type==='bag'){heldMesh.scale.setScalar(.6);heldMesh.position.set(.02,-.22,.05);}else if(hand.type==='basket'||hand.type==='shopbag'){heldMesh.position.set(.08,-.3,.02);heldMesh.rotation.y=.3;}else if(hand.type==='goods'&&isDrinkGood(hand.g)){held.remove(heldMesh);heldMesh=heldDrink(hand);}else if(hand.type==='glass'){}else if(hand.type==='weapon'){heldMesh.scale.setScalar(1.6);heldMesh.rotation.set(0,0,0);heldMesh.position.set(-.02,-.02,-.04);}else heldMesh.rotation.x=.4;held.add(heldMesh);}}
+  if(!same){if(heldMesh){held.remove(heldMesh);heldMesh=null;}
+  if(hand){const G=gripKind(hand);if(G.k==='mug')G.o=[0,0,0];heldMesh=hand.type==='goods'&&isDrinkGood(hand.g)?heldDrink(hand):isGlass(hand)?heldMug(hand):itemMesh(hand);heldMesh.userData.gk=G;
+    if(!heldMesh.userData.sip&&!heldMesh.userData.mug){heldMesh.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};});HELD0.p=G.k==='hang'?[.055,-.02-G.o[1]*heldMesh.scale.x,.02]:G.two?[-.22,.075,-.12]:hand.type==='weapon'?[-.03,.07,.0]:G.k==='rim'?[-.065,.115,-.10]:[-.045,.095,-.05];HELD0.r=G.k==='hang'?[0,Math.PI/2,0]:hand.type==='weapon'?[0,0,0]:G.k==='rim'&&!G.two?[.55,0,0]:G.two?[.30,0,0]:G.k==='palm'||G.k==='ball'?[.28,0,0]:[.12,0,-.10];heldMesh.position.set(...HELD0.p);heldMesh.rotation.set(...HELD0.r);}held.add(heldMesh);}}
   $('#hand').innerHTML=handText(hand).replace(/\s*\(([^()]*)\)/g,'<small>$1</small>');$('#hand').classList.toggle('none',!hand);
 }
 
@@ -4625,30 +4684,25 @@ function updatePred(dt){const t=predictMe();if(!t){PRED.ok=false;return;}
 function ipos(q){if(!MP.on||q.px==null)return q.pos;const k=clamp(MP.acc/TICK,0,1),dx=q.pos.x-q.px,dz=q.pos.z-q.pz;if(dx*dx+dz*dz>1)return q.pos;return{x:q.px+dx*k,z:q.pz+dz*k};}
 function mpFrame(dt){if(MP.starting&&MP.room){MP.goT-=dt;if(MP.goT<=0){MP.goT=.4;MP.room.emit('go',{g:MP.g,seed:MP.seed}).catch(()=>{});}}}
 // a real-size phone with a lit screen in the right hand of a friend, or of my own reflection
-function holdPhone(c,on){let p=c.myPhone;if(!p){if(!on||!c.hands)return;p=c.myPhone=new THREE.Group();const add=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o;},
+function phoneProp(){const p=new THREE.Group(),add=(g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o;},
       ti=bmat('hpTi',()=>new THREE.MeshPhongMaterial({color:0xaebccd,shininess:60,specular:0x606870})),dk=bmat('hpDk',()=>new THREE.MeshPhongMaterial({color:0x101216,shininess:110,specular:0x707078}));
     add(cgeo('hpB',()=>new THREE.BoxGeometry(.074,.152,.0085)),ti,0,0,0);add(cgeo('hpS',()=>new THREE.PlaneGeometry(.069,.147)),bmat('hpS',()=>new THREE.MeshBasicMaterial({color:0xb8c8f0})),0,0,.0045);
-    add(cgeo('hpC',()=>new THREE.BoxGeometry(.034,.036,.003)),ti,-.016,.053,-.005);[[-.024,.061],[-.024,.045],[-.008,.053]].forEach(([x,y])=>{add(cgeo('hpL',()=>new THREE.CylinderGeometry(.0068,.0068,.003,12)),dk,x,y,-.0072).rotation.x=Math.PI/2;});c.hands[0].add(p);}
-  if(p.visible!==on)p.visible=on;if(!on)return;
-  const h=c.hands[0],q=HPQ;h.updateWorldMatrix(true,false);h.getWorldQuaternion(q[0]).invert();c.g.getWorldQuaternion(q[1]);q[2].setFromAxisAngle(HPX,-1.0+Math.PI/2);q[3].setFromAxisAngle(HPY,Math.PI);p.quaternion.copy(q[0]).multiply(q[1]).multiply(q[2]).multiply(q[3]);
-  HPV.set(-.005,.05,.012).applyQuaternion(q[1]).applyQuaternion(q[0]);p.position.set(0,-.06,0).add(HPV);} // upright, glass towards the face
-const HPV=new THREE.Vector3(),HPQ=[0,1,2,3].map(()=>new THREE.Quaternion()),HPX=new THREE.Vector3(1,0,0),HPY=new THREE.Vector3(0,1,0);
+    add(cgeo('hpC',()=>new THREE.BoxGeometry(.034,.036,.003)),ti,-.016,.053,-.005);[[-.024,.061],[-.024,.045],[-.008,.053]].forEach(([x,y])=>{add(cgeo('hpL',()=>new THREE.CylinderGeometry(.0068,.0068,.003,12)),dk,x,y,-.0072).rotation.x=Math.PI/2;});p.traverse(o=>{o.raycast=()=>{};});return p;}
 function updateAvatars(dt){
   players.forEach((q,i)=>{const av=q.av;if(!av||i===me)return;
     {const ok=outfitKey(i);if(av.of!==ok){const ty=outfitType(i),nv=vis(()=>buildModel(ty,'#e2b08a'));Object.assign(nv,{vis:true,type:ty,skin:'#e2b08a',ctx:nv.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,hv:-1,of:ok});
       const tag=av.g.children.find(o=>o.isSprite);if(tag)nv.g.add(tag);const par=av.g.parent;if(par){par.remove(av.g);par.add(nv.g);}vis(()=>setExpr(nv,'normal'));q.av=nv;return;}}
     const lo=locOf(i),rid=lo==='out'&&q.L&&q.L.ride!=null&&players[q.L.ride],show=lo===locOf(me)&&(lo!=='home'||roomOf(i)===roomOf(me));av.g.visible=show;if(!show)return;
-    if(lo==='out'&&q.car&&q.car.inCar){if(av.g.parent!==OUT.scene)OUT.scene.add(av.g);const K=carPose(i),st2=seatOf(K,.38,.05);av.g.position.set(st2.x,-.42,st2.z);av.g.rotation.y=K.h+Math.PI;av.head.rotation.set(-q.pitch*.5,0,0,'YXZ');armTo(av,0,'tray',dt,6);armTo(av,1,'tray',dt,6);vis(()=>rigUpdate(av,dt));return;}
+    if(lo==='out'&&q.car&&q.car.inCar){if(av.g.parent!==OUT.scene)OUT.scene.add(av.g);const K=carPose(i),st2=seatOf(K,.38,.05);av.g.position.set(st2.x,-.42,st2.z);av.g.rotation.y=K.h+Math.PI;av.head.rotation.set(-q.pitch*.5,0,0,'YXZ');armTo(av,0,'tray',dt,6);armTo(av,1,'tray',dt,6);vis(()=>{rigUpdate(av,dt);figDrive(av,q.carM&&q.carM.steer,q.car.st,dt);});return;}
     const brid=lo==='out'&&q.L&&q.L.bride!=null&&players[q.L.bride];if(brid){if(av.g.parent!==OUT.scene)OUT.scene.add(av.g);const ip=ipos(players[q.L.bride]),b=players[q.L.bride].bike||BIKE,h=q.L.bride===cur?BIKE.h:b.h;av.g.position.set(ip.x+Math.sin(h)*.6,.42,ip.z+Math.cos(h)*.6);av.g.rotation.y=h+Math.PI;av.forceLP='chair';vis(()=>rigUpdate(av,dt));return;}else if(av.forceLP==='chair'&&!q.P.sit)av.forceLP=null;
     if(rid){if(av.g.parent!==OUT.scene)OUT.scene.add(av.g);const K=carPose(q.L.ride),st2=seatOf(K);av.g.position.set(st2.x,-.42,st2.z);av.g.rotation.y=K.h+Math.PI;av.head.rotation.set(-q.pitch*.5,0,0,'YXZ');vis(()=>rigUpdate(av,dt));return;}
     {const sc=lo==='out'?OUT.scene:lo==='home'?HOME.scene:lo.startsWith('store:')?STORES[lo.slice(6)].scene:scene;if(sc&&av.g.parent!==sc)sc.add(av.g);}
     {const ip=ipos(q);av.g.position.set(ip.x,lo==='out'&&q.bike&&q.bike.riding?.3:lo==='out'?groundY(ip.x,ip.z):lo==='shop'?floorAt(ip.x,ip.z):0,ip.z);}av.g.rotation.y=q.yaw+Math.PI;if(q.moved)legsWalk(av,dt,true);if(q.P.sit||q.P.kr&&q.P.kr.seat!=null){av.g.position.y=-.36;av.forceLP='chair';}else if(av.forceLP==='chair')av.forceLP=null;
     av.head.rotation.set(-q.pitch*.7,0,0,'YXZ');
-    if(q.P.atk==='punch'||(q.P.slashT!=null&&W.t-q.P.slashT<.3))armTo(av,1,'punch',dt,20);else if(q.hand)armTo(av,1,'tray',dt,8);else armTo(av,1,'hang',dt,6);
-    if(q.hand&&q.hand.type==='bag')armTo(av,0,'hang',dt,6);else armTo(av,0,q.hand?'tray':'hang',dt,6);
-    if(q.P.phone)armTo(av,0,'hold',dt,7);holdPhone(av,!!q.P.phone);const dkOn=q.hand&&q.hand.type==='goods'&&isDrinkGood(q.hand.g);if(dkOn||av.dkM){if(dkOn&&!q.P.phone&&q.P.atk!=='punch')armTo(av,1,'hang',dt,6);holdDrink(av,q.hand,q.P.sip||0,dt);}{const bk=clamp(((q.P.bac||0)-5)/25,0,1);av.lv=(q.P.bac||0)>=14?2:0;av.g.rotation.z=bk*(.13*Math.sin(W.t*1.1+i)+.05*Math.sin(W.t*2.3))*(q.P.sit||q.bike&&q.bike.riding?0:1);if(bk)av.head.rotation.z=bk*.2*Math.sin(W.t*.8+i);}if(q.P.kr||av.krMic)krPose(av,i,dt);
-    if(av.hv!==q.handV){av.hv=q.handV;if(av.item&&av.item.userData.mug&&isGlass(q.hand)&&!dkOn)vis(()=>glassSet(av.item,q.hand,1));else{if(av.item){av.item.parent&&av.item.parent.remove(av.item);av.item=null;}if(q.hand&&!dkOn){av.item=vis(()=>itemMesh(q.hand));av.item.position.set(0,-.09,.06);if(q.hand.type==='glass')av.item.scale.setScalar(1.1);av.hands[1].add(av.item);}}}
-    if(q.P.emote){emoteArms(av,q.P.emote);vis(()=>rigUpdate(av,dt));emoteBody(av,q.P.emote);av.emo=1;}else{if(av.emo){av.emo=0;emoteClear(av);}vis(()=>rigUpdate(av,dt));}});
+    const bz=q.P.atk==='punch'||(q.P.slashT!=null&&W.t-q.P.slashT<.3);if(bz)armTo(av,1,'punch',dt,20);if(q.P.sip>.35)av.head.rotation.x-=q.P.sip*.22;if(q.P.phone)av.head.rotation.x+=.30;
+    {const bk=clamp(((q.P.bac||0)-5)/25,0,1);av.lv=(q.P.bac||0)>=14?2:0;av.g.rotation.z=bk*(.13*Math.sin(W.t*1.1+i)+.05*Math.sin(W.t*2.3))*(q.P.sit||q.bike&&q.bike.riding?0:1);if(bk)av.head.rotation.z=bk*.2*Math.sin(W.t*.8+i);}if(q.P.kr||av.krMic)krPose(av,i,dt);
+    const near=(x,z,d)=>lo==='shop'&&Math.hypot(ip0.x-x,ip0.z-z)<d,ip0=av.g.position,hold=()=>vis(()=>figHands(av,{h:q.hand,v:q.handV,sip:q.P.sip||0,phone:!!q.P.phone,mic:av.micOn,busy:bz||!!q.P.emote||!!(q.car&&q.car.inCar&&lo==='out')||!!(q.bike&&q.bike.riding&&lo==='out'),wash:isPlate(q.hand)&&!q.hand.stack&&!q.hand.food&&!!q.act&&near(-3.25,-.9,1.5)&&!q.P.phone,pour:q.P.prk&&W.t-q.P.prt<.36&&!q.P.phone,pk:q.P.prk,bar:lo==='out'&&q.bike&&q.bike.riding?q.bike.front:null},dt));
+    if(q.P.emote){emoteArms(av,q.P.emote);vis(()=>rigUpdate(av,dt));emoteBody(av,q.P.emote);av.emo=1;}else{if(av.emo){av.emo=0;emoteClear(av);}vis(()=>rigUpdate(av,dt));}hold();});
 }
 $('#mpBtn').addEventListener('click',()=>{const p=$('#mpPanel');p.hidden=!p.hidden;$('#howPanel').hidden=true;$('#mpBtn').classList.toggle('open',!p.hidden);$('#howBtn').classList.remove('open');if(!roomApi)mpMsg('ルームサーバーに接続できません。ページを再読み込みしてね');});
 $('#howBtn').addEventListener('click',()=>{const p=$('#howPanel');p.hidden=!p.hidden;$('#mpPanel').hidden=true;$('#howBtn').classList.toggle('open',!p.hidden);$('#mpBtn').classList.remove('open');});
@@ -4846,43 +4900,10 @@ function saveOwn(){try{localStorage.setItem('onope_items_v1',JSON.stringify(OWN)
 const yen=n=>'¥'+Math.round(n).toLocaleString();
 // hourly ¥1,100, ×1.25 after 22:00 (late-night premium); game minutes are counted from 18:00
 function wageFor(tIn,tOut){const m0=Math.max(tIn,-200)/W.dur*180,m1=tOut/W.dur*180;let y=0;for(let m=Math.floor(m0);m<m1;m++)y+=(m>=240?1375:1100)/60;return Math.round(y/10)*10;}
-/* ================= the phone in my right hand: a real 3D phone and hand in front of the camera; the live screen (#phone) is laid exactly over its glass =================
+/* ================= the phone in my right hand: a real 3D phone in front of the camera, held by my body's own hand (selfHands); the live screen (#phone) is laid exactly over its glass =================
    units of the model: the phone is .64 wide, its glass is the plane z=0 */
 const PHV={g:null,body:null,h:0,e:0,sx:0,sy:0,vx:0,vy:0,tap:0,yaw:0,pitch:0,rect:null,k:.84};
-// one smooth skin over bones: capsules blended together, then meshed (surface nets). Only what sticks out from behind the phone is built
-function handGeo(){const X0=-.5,X1=.92,Y0=-1.22,Y1=.34,Z0=-.52,Z1=.14,S=.0165,nx=Math.ceil((X1-X0)/S)+1,ny=Math.ceil((Y1-Y0)/S)+1,nz=Math.ceil((Z1-Z0)/S)+1;
-  const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25;};
-  const chain=pts=>{const q=[];for(let i=0;i<pts.length-1;i++){const [a,b]=[pts[i],pts[i+1]],d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];q.push([a[0],a[1],a[2],d[0],d[1],d[2],d[0]*d[0]+d[1]*d[1]+d[2]*d[2],a[3],b[3]-a[3]]);}return q;};
-  const cd=(q,x,y,z,k)=>{let r=9;for(const s of q){const ax=x-s[0],ay=y-s[1],az=z-s[2],t=Math.max(0,Math.min(1,(ax*s[3]+ay*s[4]+az*s[5])/s[6])),dx=ax-s[3]*t,dy=ay-s[4]*t,dz=az-s[5]*t,d=Math.sqrt(dx*dx+dy*dy+dz*dz)-s[7]-s[8]*t;r=r===9?d:smin(r,d,k);}return r;};
-  const F=[[.150,.050],[.034,.052],[-.082,.050],[-.190,.043]].map(([y,r],i)=>chain([[.12,y-.10,-.16,r*1.12],[-.2,y-.035,-.15,r*1.08],[-.345,y-.014,-.112,r*1.03],[-.374,y-.004,-.052,r*.98],[-.368,y+.004,-.006,r*.86]]));
-  const thumb=chain([[.31,-.54,-.17,.125],[.372,-.33,-.10,.084],[.396,-.14,-.03,.052],[.394,-.045,.006,.049],[.362,.055,.030,.044],[.314,.135,.0385,.0345]]),palm=chain([[.2,-.2,-.19,.13],[.27,-.48,-.2,.15],[.36,-.70,-.235,.142],[.5,-1.02,-.29,.148],[.62,-1.3,-.33,.155]]);
-  const f=(x,y,z)=>{if(x>-.27&&x<.235&&y>-.42)return .1;let d=9;if(x<.1)for(const q of F)d=smin(d,cd(q,x,y,z,.05),.016);const h=smin(cd(thumb,x,y,z,.045),cd(palm,x,y,z,.09),.12);d=smin(d,h,.03);
-    const bx=Math.abs(x)-.316,bz=y<.03&&x>0?-.053-z:Math.abs(z+.027)-.026;return Math.max(d,-(Math.max(bx,bz)));}; // flesh sits flush against the phone's edge
-  const V=new Float32Array(nx*ny*nz),at=(i,j,k)=>i+nx*(j+ny*k);for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)V[at(i,j,k)]=f(X0+i*S,Y0+j*S,Z0+k*S);
-  const id=new Int32Array(nx*ny*nz).fill(-1),pos=[],nor=[],col=[],ix=[],G=(x,y,z)=>{const e=.006,a=f(x+e,y,z)-f(x-e,y,z),b=f(x,y+e,z)-f(x,y-e,z)+fold(x,y+e*.5,z)-fold(x,y-e*.5,z),c=f(x,y,z+e)-f(x,y,z-e),l=Math.hypot(a,b,c)||1;return[a/l,b/l,c/l];};
-  const E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]],cv=new Float32Array(8),fold=(x,y,z)=>{if(x<.3||y<-.4)return 0;const w=Math.exp(-Math.pow((y+.045)/.032,2));return .0016*w*Math.sin((y+(x-.4)*.12)*330);};
-  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){let m=0;for(let c=0;c<8;c++){cv[c]=V[at(i+(c&1),j+(c>>1&1),k+(c>>2))];if(cv[c]<0)m|=1<<c;}if(m===0||m===255)continue;
-    let x=0,y=0,z=0,n=0;for(const [a,b] of E){if((cv[a]<0)===(cv[b]<0))continue;const t=cv[a]/(cv[a]-cv[b]);x+=(a&1)+((b&1)-(a&1))*t;y+=(a>>1&1)+((b>>1&1)-(a>>1&1))*t;z+=(a>>2)+((b>>2)-(a>>2))*t;n++;}
-    x=X0+(i+x/n)*S;y=Y0+(j+y/n)*S;z=Z0+(k+z/n)*S;id[at(i,j,k)]=pos.length/3;pos.push(x,y,z);nor.push(...G(x,y,z));
-    // fingertips and joints are pinker, the skin darkens where it presses on the phone
-    let red=0;for(const q of [...F,thumb]){const s=q[q.length-1],d=Math.hypot(x-s[0]-s[3],y-s[1]-s[4],z-s[2]-s[5]);red=Math.max(red,Math.exp(-d*d/.0045));}{const d=Math.hypot(x-.400,y+.045,z-.045);red=Math.max(red,.55*Math.exp(-d*d/.003));}
-    const gap=Math.max(Math.abs(x)-.32,Math.abs(z+.027)-.027,0),sh=1-.42*Math.exp(-gap/.02);col.push(sh,sh*(1-.13*red),sh*(1-.15*red));}
-  const quad=(a,b,c,d,fl)=>{if(a<0||b<0||c<0||d<0)return;fl?ix.push(a,b,c,a,c,d):ix.push(a,c,b,a,d,c);};
-  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const o=V[at(i,j,k)]<0;
-    if(o!==(V[at(i+1,j,k)]<0))quad(id[at(i,j-1,k-1)],id[at(i,j,k-1)],id[at(i,j,k)],id[at(i,j-1,k)],o);
-    if(o!==(V[at(i,j+1,k)]<0))quad(id[at(i-1,j,k-1)],id[at(i-1,j,k)],id[at(i,j,k)],id[at(i,j,k-1)],o);
-    if(o!==(V[at(i,j,k+1)]<0))quad(id[at(i-1,j-1,k)],id[at(i,j-1,k)],id[at(i,j,k)],id[at(i-1,j,k)],o);}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ix);return g;}
-function phoneRig(){if(PHV.g)return PHV.g;const g=PHV.g=new THREE.Group();g.visible=false;
-  const sm=skin0(noBump(new THREE.MeshPhongMaterial({color:0xe2b08a,vertexColors:true,shininess:22,specular:0x2a2220,emissive:0x120c08}))),hd=new THREE.Mesh(handGeo(),sm);
-  // the screen's own light on the sides of the fingers that face it
-  PHV.glow={value:new THREE.Color(0xffffff)};{const o0=sm.onBeforeCompile;sm.onBeforeCompile=function(s,r){if(o0)o0.call(this,s,r);s.uniforms.uGlow=PHV.glow;s.vertexShader='varying vec3 vLp;varying vec3 vLn;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLp=position;vLn=normal;');s.fragmentShader='uniform vec3 uGlow;varying vec3 vLp;varying vec3 vLn;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 q=vLp-vec3(clamp(vLp.x,-.3,.3),clamp(vLp.y,-.64,.64),0.);float dl=length(q);vec3 n=normalize(vLn);float fc=max(0.,.45-n.z*.55+(vLp.x>0.?-n.x:n.x)*.55);totalEmissiveRadiance+=uGlow*diffuseColor.rgb*smoothstep(-.012,.012,vLp.z)*fc*exp(-dl/.055)*.55;}');};sm.customProgramCacheKey=()=>'handglow'+(o0?o0.toString().length:0);}hd.onBeforeRender=(r,s,c_,g_,m)=>sunTint(m,s);g.add(hd);
-  // nails: thumb, then the four fingertips curling over the left edge
-  const nm=skin0(noBump(new THREE.MeshPhongMaterial({color:0xeec2aa,shininess:90,specular:0x6a6060,emissive:0x120c08}))),ng=new THREE.SphereGeometry(1,14,10),M=new THREE.Matrix4(),nail=(p,dir,n,w,l)=>{const d=new THREE.Vector3(...dir).normalize(),nn=new THREE.Vector3(...n);nn.addScaledVector(d,-nn.dot(d)).normalize();const m=new THREE.Mesh(ng,nm),s=new THREE.Vector3().crossVectors(d,nn);M.makeBasis(s,d,nn);m.quaternion.setFromRotationMatrix(M);m.position.set(...p).addScaledVector(nn,0);m.scale.set(w,l,.012);m.onBeforeRender=(r,sc,c_,g_,mt)=>sunTint(mt,sc);g.add(m);};
-  nail([.317,.124,.0725],[-.52,.85,-.06],[.10,.10,.98],.0255,.038);
-  [[.150,.050],[.034,.052],[-.082,.050],[-.190,.043]].forEach(([y,r])=>nail([-.371-r*.78,y+.003,-.012],[.12,.1,.98],[-1,0,.1],r*.6,r*.72));
-  const sl=PHV.sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.235,.19,1.3,20,1,true),noBump(new THREE.MeshPhongMaterial({color:0x1f2c55,shininess:6,specular:0x101010,side:2})));sl.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),new THREE.Vector3(-.36,.9,.14).normalize());sl.position.set(.83,-1.78,-.42);g.add(sl);
-  g.traverse(o=>{o.frustumCulled=false;o.userData.noOcc=true;});camera.add(g);return g;}
+function phoneRig(){if(PHV.g)return PHV.g;const g=PHV.g=new THREE.Group();g.visible=false;camera.add(g);return g;}
 // brushed titanium: what a metal edge mirrors, painted once
 function frameCap(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),l=g.createLinearGradient(0,0,128,40);[[0,'#26262a'],[.14,'#8d8b88'],[.22,'#f4efe6'],[.30,'#a09d98'],[.5,'#5e5d60'],[.68,'#8b8a8c'],[.80,'#fffaf0'],[.88,'#8f8c88'],[1,'#222226']].forEach(([o,k])=>l.addColorStop(o,k));g.fillStyle=l;g.fillRect(0,0,128,128);const v=g.createLinearGradient(0,0,0,128);v.addColorStop(0,'rgba(255,250,240,.5)');v.addColorStop(.3,'rgba(255,255,255,0)');v.addColorStop(1,'rgba(10,10,16,.6)');g.fillStyle=v;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);}
 function phoneBody(h){if(PHV.body&&Math.abs(PHV.h-h)<.004)return;const g=phoneRig();if(PHV.body){g.remove(PHV.body);PHV.body.traverse(o=>{if(o.geometry)o.geometry.dispose();});}PHV.h=h;const b=PHV.body=new THREE.Group();
@@ -4892,22 +4913,14 @@ function phoneBody(h){if(PHV.body&&Math.abs(PHV.h-h)<.004)return;const g=phoneRi
   const gl=new THREE.Mesh(new THREE.ShapeGeometry(rr(.630,h-.010,.085),10),gm);gl.position.z=.0004;b.add(gl);
   [[.322,.24,.13],[-.322,.30,.075],[-.322,.205,.075]].forEach(([x,y,l])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.008,l,.018),fm);m.position.set(x,y*h,-.025);b.add(m);});
   b.traverse(o=>{o.frustumCulled=false;o.userData.noOcc=true;});g.add(b);}
-const PHONE_D=.135,PHONE_BZ=4; // metres from the eye (inside the reach of any wall), bezel in px
-// the outline of the thumb as the eye sees it on the glass, in px of the screen: the live screen leaves this open so the real thumb lies on top of it
+const PHONE_K=.122,PHONE_BZ=4; // metres to one unit of the model (a phone 78 mm wide), bezel in px
 const MIRS=[null],MRV=new THREE.Vector3();
 // in front of a mirror the phone is held a little to the left, so my reflection stays in view
 function mirrorAhead(){const s=camera.parent;if(s!==HOME.scene&&!W.store)return false;const fx=-Math.sin(view.yaw),fz=-Math.cos(view.yaw);return MIRS.some(m=>{if(!m)return false;let r=m;while(r.parent)r=r.parent;if(r!==s)return false;m.getWorldPosition(MRV);const dx=MRV.x-camera.position.x,dz=MRV.z-camera.position.z,d=Math.hypot(dx,dz);return d<2.6&&(dx*fx+dz*fz)/(d||1)>.86;});}
-function thumbPath(U,w,h){const m=PHV.g,E=new THREE.Vector3(),inv=new THREE.Matrix4();m.updateMatrix();inv.copy(m.matrix).invert();E.applyMatrix4(inv);
-  const T=[[.394,-.045,.006,.049],[.362,.055,.030,.044],[.314,.135,.0385,.0345]],L=[],pr=(x,y,z)=>{const k=E.z/(E.z-z);return[((E.x+(x-E.x)*k)*U+w/2),(h/2-(E.y+(y-E.y)*k)*U)];};
-  const P=[];for(let i=0;i<=24;i++){const t=i/24*2,j=Math.min(1,Math.floor(t)),f=t-j,a=T[j],b=T[j+1];P.push([0,1,2,3].map(k=>a[k]+(b[k]-a[k])*f));}
-  P.forEach((p,i)=>{const a=P[Math.max(0,i-2)],b=P[Math.min(24,i+2)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),r=p[3]*.985;L.push(pr(p[0]-dy/l*r,p[1]+dx/l*r,p[2]));});
-  {const p=P[24],a=P[21],an=Math.atan2(p[1]-a[1],p[0]-a[0]);for(let i=1;i<=12;i++){const t=an+Math.PI/2-i/12*Math.PI;L.push(pr(p[0]+Math.cos(t)*p[3]*.985,p[1]+Math.sin(t)*p[3]*.985,p[2]));}}
-  for(let i=23;i>=0;i--){const p=P[i];L.push(pr(p[0]+p[3],p[1],p[2]));}
-  return'M'+L.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')+'Z';}
 // every frame: raise / lower, let it lag a little behind the view, sway with the steps and the breath, and lay the screen over the glass in true perspective
 function phoneHold(dt){const el=$('#phone'),on=phoneShown&&W.running&&!PCV.on;if(!on&&PHV.e<=0){if(PHV.g&&PHV.g.visible){PHV.g.visible=false;el.hidden=true;document.body.classList.remove('phoning');}PHV.yaw=view.yaw;PHV.pitch=view.pitch;return;}
   const g=phoneRig();if(!W.running){PHV.e=0;return;}
-  if(!g.visible){g.visible=true;document.body.classList.add('phoning');PHV.rect=null;PHV.sx=PHV.sy=PHV.vx=PHV.vy=0;PHV.yaw=view.yaw;PHV.pitch=view.pitch;const c=clothMat(outfitType(me).top||0x1f2c55);PHV.sleeve.material.color.copy(c.color);c.dispose();}
+  if(!g.visible){g.visible=true;document.body.classList.add('phoning');PHV.rect=null;PHV.sx=PHV.sy=PHV.vx=PHV.vy=0;PHV.yaw=view.yaw;PHV.pitch=view.pitch;}
   const key=lastCW+'x'+lastCH+'x'+innerHeight,fresh=!PHV.rect||PHV.rect.key!==key;if(fresh)PHV.rect={key,x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight},el.style.setProperty('--k',PHV.k=PHV.rect.w/204);
   const R=PHV.rect;PHV.e=clamp(PHV.e+(on?dt/.38:-dt/.24),0,1);const e=PHV.e,k=1-(on?1-Math.pow(1-e,3):e*e*(3-2*e));PHV.t=(PHV.t||0)+dt;const T=PHV.t;
   // sway: a soft spring towards where the view is heading
@@ -4916,9 +4929,9 @@ function phoneHold(dt){const el=$('#phone'),on=phoneShown&&W.running&&!PCV.on;if
   const mv=players[me]&&players[me].moved&&!(W.outside&&(CAR.inCar||W.ride!=null)),wx=mv?Math.sin(bob*.5)*2.6:0,wy=mv?Math.abs(Math.cos(bob*.5))*3:0,kk=Math.min(1,dt*12);PHV.wx=(PHV.wx||0)+(wx-(PHV.wx||0))*kk;PHV.wy=(PHV.wy||0)+(wy-(PHV.wy||0))*kk;
   PHV.mr=(PHV.mr||0)+((mirrorAhead()?1:0)-(PHV.mr||0))*Math.min(1,dt*5);
   const tp=Math.sin(PHV.tap*Math.PI),sh=PHV.shift=PHV.mr*Math.min(R.w*.92,lastCW*.2),ox=PHV.sx+PHV.wx+k*lastCW*.10-sh,oy=PHV.sy+PHV.wy+Math.sin(T*1.5)*.7+tp*1.2+k*(lastCH*1.04+24);
-  const u=(R.w+PHONE_BZ*2)/.64,S=.93;phoneBody((R.h+PHONE_BZ*2)/u);const wpp=2*PHONE_D*Math.tan(camera.fov*Math.PI/360)/lastCH;
+  const u=(R.w+PHONE_BZ*2)/.64,S=.93;phoneBody((R.h+PHONE_BZ*2)/u);const wpp=PHONE_K/(u*S),PHONE_D=wpp*lastCH/(2*Math.tan(camera.fov*Math.PI/360));
   const pose=(a,b,c)=>g.rotation.set(-.15+a,.15+b,.035+c);g.scale.setScalar(u*wpp*S);g.position.set((R.x+R.w/2+ox-lastCW/2)*wpp,-(R.y+R.h/2+oy-lastCH/2-6)*wpp,-PHONE_D);
-  if(fresh||PHV.fov!==camera.fov){PHV.fov=camera.fov;const q=g.position.clone();g.position.set((R.x+R.w/2-lastCW/2)*wpp,-(R.y+R.h/2-lastCH/2-6)*wpp,-PHONE_D);pose(0,0,0);const d=thumbPath(u,R.w,R.h),cp=`path(evenodd,"M0 0H${R.w}V${R.h}H0Z${d}")`;el.style.webkitClipPath=cp;el.style.clipPath=cp;const s=el.querySelector('.ph-gl path');s.setAttribute('d',d);s.setAttribute('transform','translate(-4 5)');g.position.copy(q);}
+  const mk=PHV.gr||0;if(fresh||PHV.fov!==camera.fov||PHV.mg!==mk){PHV.fov=camera.fov;PHV.mg=mk;const q=g.position.clone();g.position.set((R.x+R.w/2-lastCW/2)*wpp,-(R.y+R.h/2-lastCH/2-6)*wpp,-PHONE_D);pose(0,0,0);const d=phoneMask(u,R.w,R.h),cp=`path(evenodd,"M0 0H${R.w}V${R.h}H0Z${d}")`;el.style.webkitClipPath=cp;el.style.clipPath=cp;const s=el.querySelector('.ph-gl path');s.setAttribute('d',d);s.setAttribute('transform','translate(-4 5)');g.position.copy(q);}
   pose(-PHV.sy*.006+Math.sin(T*.9)*.009+PHV.wy*.004-tp*.012-k*.5,PHV.sx*.009+Math.sin(T*.63+1)*.012+PHV.wx*.006+tp*.008,Math.sin(T*.47)*.004-k*.42);
   // the same pose for the live screen: a homography from its px to the px of the view
   const X=PHV.ex||(PHV.ex=new THREE.Vector3()),Y=PHV.ey||(PHV.ey=new THREE.Vector3()),f=lastCH/2/Math.tan(camera.fov*Math.PI/360),m=wpp*S,p=g.position;X.set(1,0,0).applyQuaternion(g.quaternion);Y.set(0,-1,0).applyQuaternion(g.quaternion);
@@ -4927,7 +4940,7 @@ function phoneHold(dt){const el=$('#phone'),on=phoneShown&&W.running&&!PCV.on;if
   // light: the reflection slides over the glass, the frame picks up the room, the screen lights the fingers
   const gl=PHV.gl||(PHV.gl=el.querySelector('.ph-gl i')),a=view.yaw*1.7;gl.style.transform=`translate(${(Math.sin(a)*R.w*.42+PHV.sx*3).toFixed(1)}px,${(Math.sin(view.pitch*2.2+Math.sin(a*.7)*.3)*R.h*.3+PHV.sy*3+Math.sin(T*.9)*3).toFixed(1)}px)`;
   const sk=skyMode(),am=W.outside||W.home&&!HOME.lightOn?(sk==='day'?1:sk==='dusk'?.6:.36):.88;if(PHV.am!==am){PHV.am=am;PHV.fm.color.setScalar(am);}
-  const gc=phoneTab==='home'?0xb87898:sk==='night'&&phoneTab!=='map'?0x5a6478:0xe8f0ff;if(PHV.gc!==gc){PHV.gc=gc;PHV.glow.value.set(gc);}}
+  const gc=phoneTab==='home'?0xb87898:sk==='night'&&phoneTab!=='map'?0x5a6478:0xe8f0ff;PHV.gc=gc;}
 $('#phone').addEventListener('pointerdown',()=>{PHV.tap=1;});
 
 /* ---- the phone (local UI) ---- */
@@ -6221,8 +6234,8 @@ Object.assign(sfx,{kickBall(p=.5){burst(.07,420+p*300,.22+p*.2,'lowpass');tone(1
 const SELF={m:null,k:-1,kickT:0};
 // clothes: the uniform once I've changed at the locker, otherwise my own hoodie and jeans (2P: a grey hoodie)
 const lookNow=i=>(i===me&&PREVIEW)||lookOf(i);
-function outfitType(i){const base=STAFF_TYPES[i]||STAFF_TYPE,L=lookNow(i),hair={hs:HAIRS[L.h][0],hair:HCOLS[L.c][0]};if(LW(i).dressed)return{...base,...hair};
-  const t={...base,...hair,hood:0,zip:0,stripes:0,cardigan:0,suit:0,tie:0,shirt:0,print:0,...TOPS_W[L.t].t,pants:BOTS_W[L.b].c,boxer:BOTS_W[L.b].boxer?1:0,sweat:BOTS_W[L.b].wide?1:0,shoe:BOTS_W[L.b].boxer?0xe2b08a:(TOPS_W[L.t].t.shoe||0xeeeeee)};/* in boxers: barefoot too */delete t.workcap;return t;}
+function outfitType(i){const base=STAFF_TYPES[i]||STAFF_TYPE,L=lookNow(i),hair={hs:HAIRS[L.h][0],hair:HCOLS[L.c][0]};if(LW(i).dressed)return{...base,...hair,fg:1};
+  const t={...base,...hair,fg:1,hood:0,zip:0,stripes:0,cardigan:0,suit:0,tie:0,shirt:0,print:0,...TOPS_W[L.t].t,pants:BOTS_W[L.b].c,boxer:BOTS_W[L.b].boxer?1:0,sweat:BOTS_W[L.b].wide?1:0,shoe:BOTS_W[L.b].boxer?0xe2b08a:(TOPS_W[L.t].t.shoe||0xeeeeee)};/* in boxers: barefoot too */delete t.workcap;return t;}
 const outfitKey=i=>{const L=lookNow(i);return(LW(i).dressed?'u':'c')+i+'-'+L.h+'.'+L.c+'.'+L.t+'.'+L.b;};
 function selfBody(){const ok=outfitKey(me);if(SELF.m&&SELF.k===ok)return SELF.m;if(SELF.m&&SELF.m.g.parent)SELF.m.g.parent.remove(SELF.m.g);
   const ty=outfitType(me),m=vis(()=>buildModel(ty,'#e2b08a'));m.rig.headJ.visible=false;{const b=m.rig.bodyM;m.geoAll=b.geometry;b.onBeforeRender=(r,s,c_,g_,mat)=>sunTint(mat,s);b.geometry=m.geoSelf=bodyGeo({...ty,noNeck:1});}
@@ -6249,7 +6262,7 @@ function emoteBody(p,e){const r=p.rig,t=e.t,in_=Math.min(1,t/.25,(EMOTE_T-t)/.25
   else if(e.k===4){const b=Math.sin(Math.min(1,t/1.2)*Math.PI*.5)*(t>1.8?Math.max(0,(EMOTE_T-t)/(EMOTE_T-1.8)):1);r.spine.rotation.x=.75*b;r.hips.rotation.x=.2*b;}}
 function emoteClear(p){p.rig.arms.forEach(a=>{a.tgt=null;});p.rig.hips.position.z=0;p.rig.hips.rotation.set(0,0,0);p.rig.spine.rotation.x=0;p.rig.spine.rotation.z=0;}
 const _sv=new THREE.Vector3();
-function updateSelf(dt,cp){const sb=selfBody(),sc=camera.parent;if(!sc)return;if(sb.g.parent!==sc)sc.add(sb.g);
+function updateSelf(dt,cp){const sb=selfBody(),sc=camera.parent;SELF.cp=cp;if(!sc)return;if(sb.g.parent!==sc)sc.add(sb.g);
   const inC=W.outside&&CAR.inCar,rideP=W.outside&&W.ride!=null,bike=W.outside&&BIKE.riding;
   sb.g.visible=!(PCV.e>.02||W.slept||W.napUntil!=null||(inC&&CAR.cam)||W.transit);if(!sb.g.visible)return;
   const seated=inC||rideP||bike,by=inC||rideP?cp[3]-view.yaw:cp[3],fx=-Math.sin(by),fz=-Math.cos(by),back=seated?.06:.17; // the eyes sit in front of the body's axis, so looking down shows the chest, legs and feet
@@ -6265,9 +6278,7 @@ function updateSelf(dt,cp){const sb=selfBody(),sc=camera.parent;if(!sc)return;if
   if(P.atk==='punch'){const e=Math.min(1,P.atkT/.13);R0.tgt=[-.04,.32,.25+.35*e];R0.tgtCurl=1.6;}
   else if(CARRY.c){R0.tgt=[-.2,.36,.02];L0.tgt=[.2,.36,.02];R0.tgtCurl=L0.tgtCurl=1.3;}
   else if(inC||bike){R0.tgt=[-.17,.1,.4];L0.tgt=[.17,.1,.4];R0.tgtCurl=L0.tgtCurl=1.4;} // hands on the wheel / handlebar
-  else if(hand&&heldMesh){const lf=held.position.x<0;if(heldMesh.userData.sip||heldMesh.userData.mug)tgt(lf?L0:R0,camera.localToWorld(_sv.set(lf?-.27:.27,-.40,-.24)),1.3);else tgt(lf?L0:R0,held.localToWorld(_sv.set(lf?-.07:.07,.0,.02)),1.3);}
-  if(PHV.g&&PHV.g.visible&&P.atk!=='punch'&&!CARRY.c)tgt(R0,camera.localToWorld(_sv.set(.03-(PHV.shift||0)*.66*Math.tan(camera.fov*Math.PI/360)/lastCH,-.13,-.33)),1);
-  if(P.kr&&P.kr.mic&&KRK.st==='song'&&!P.phone)tgt(R0,camera.localToWorld(_sv.set(.12,-.27,-.27)),1.3);
+  if(!sb.rig.fg&&PHV.g&&PHV.g.visible&&P.atk!=='punch'&&!CARRY.c)tgt(R0,camera.localToWorld(_sv.set(.03-(PHV.shift||0)*.66*Math.tan(camera.fov*Math.PI/360)/lastCH,-.13,-.33)),1);
   // kick (attack kick or a soccer shot): swing the right leg
   if(P.atk==='kick')SELF.kickT=Math.max(SELF.kickT,.2);
   sb.kickE=SELF.kickT>0?Math.sin(Math.min(1,1-SELF.kickT/.35)*Math.PI):null;SELF.kickT=Math.max(0,SELF.kickT-dt);sb.kickLeg=0;
@@ -6276,6 +6287,116 @@ function updateSelf(dt,cp){const sb=selfBody(),sc=camera.parent;if(!sc)return;if
   if(em){if(!sb.ctx)sb.ctx=sb.fc.getContext('2d');if(sb.expr!=='happy')vis(()=>setExpr(sb,'happy'));const q2=players[me],pp=q2.pos;sb.g.position.set(pp.x,W.outside?groundY(pp.x,pp.z):0,pp.z);sb.g.rotation.set(0,view.yaw+Math.PI,0);sb.walkFlag=false;sb.kickE=null;emoteArms(sb,em);vis(()=>rigUpdate(sb,dt));emoteBody(sb,em);sb.emo=1;return;}
   if(sb.emo){sb.emo=0;emoteClear(sb);}
   vis(()=>rigUpdate(sb,dt));}
+// ---- the joints themselves, on a figure that has them (the players): 15 a hand, hung on the hand bone, after the 21 bones of the rig
+function fgRig(m,J){const r=m.rig,inv=avBind();r.fg=J;m.bones3=m.bones2.slice();m.inv3=inv.slice();r.arms.forEach((a,i)=>{const H=fgHand(J,i),HB=inv[9+i].clone().invert(),q=fgRest(H,.4);a.H=H;a.fj=[];a.gr=null;a.sh0=a.shoulder.position.clone();for(let f=0;f<5;f++){let p=a.hand;for(let j=0;j<3;j++){const F=H.F[f],o=new THREE.Object3D();if(j)o.position.set(0,-F.l[j-1],0);else o.position.copy(F.o);p.add(o);o.quaternion.copy(q[a.fj.length]);a.fj.push(o);p=o;m.bones3.push(o);m.inv3.push(HB.clone().multiply(new THREE.Matrix4().compose(F.P[j],F.B[j],FGV[7].set(1,1,1))).invert());}}});
+  // the forearm turns along its whole length, not at one joint: two more bones that take half and all of the wrist's roll
+  r.arms.forEach((a,i)=>{a.tw=[0,1].map(()=>{const o=new THREE.Object3D();a.elbow.add(o);m.bones3.push(o);m.inv3.push(inv[7+i]);return o;});});}
+function fgTwist(a){const q=a.hand.quaternion;let t=2*Math.atan2(q.y,q.w);if(t>4.0)t-=6.2832;else if(t<-4.0)t+=6.2832;a.tw[0].rotation.y=t*.5;a.tw[1].rotation.y=t;}
+function fgTick(a,c,dt){const q=a.gr?a.gr.q:fgRest(a.H,c),k=1-Math.exp(-dt*(a.gr?16:11));for(let i=0;i<15;i++)a.fj[i].quaternion.slerp(q[i],k);fgTwist(a);}
+// the bones of every vertex for a figure with finger joints; the forearm's share goes on to its two turning bones by how far along it lies
+function fgWeights(g){const si=g.userData.si;if(si.fg)return si.fg;const I=si.array,W=g.attributes.skinWeight.array,P=g.attributes.position.array,A=new Uint8Array(I.length),B=new Uint8Array(I.length),v=new THREE.Vector3(),iv=avBind();for(let n=0;n<I.length;n+=4){let L=null;for(let k=0;k<4;k++){const b=I[n+k],w=W[n+k];if(!w||b!==7&&b!==8)continue;v.set(P[n/4*3],P[n/4*3+1],P[n/4*3+2]).applyMatrix4(iv[b]);const u=clamp((-v.y-.045)/.185,0,1)*2,i=b-7;if(u<=0)continue;L=L||[];L.push([k,b,w,u,i]);}
+    if(!L){for(let k=0;k<4;k++){A[n+k]=I[n+k];B[n+k]=W[n+k];}continue;}const M={};for(let k=0;k<4;k++)if(W[n+k]&&!L.some(l=>l[0]===k))M[I[n+k]]=(M[I[n+k]]||0)+W[n+k];for(const[,b,w,u,i]of L){const a=51+i*2;if(u<1){M[b]=(M[b]||0)+w*(1-u);M[a]=(M[a]||0)+w*u;}else{M[a]=(M[a]||0)+w*(2-u);M[a+1]=(M[a+1]||0)+w*(u-1);}}
+    const E=Object.entries(M).sort((a,b)=>b[1]-a[1]).slice(0,4),s=E.reduce((a,e)=>a+e[1],0);let left=255;E.forEach((e,k)=>{const q=k===E.length-1?left:Math.min(left,Math.round(e[1]/s*255));A[n+k]=+e[0];B[n+k]=q;left-=q;});}
+  return si.fg=[new THREE.BufferAttribute(A,4),new THREE.BufferAttribute(B,4,true)];}
+const fgFull=g=>{const u=g.userData;if(!u.x){const x=u.x=new THREE.BufferGeometry();const[sI,sW]=fgWeights(g);for(const k in g.attributes)x.setAttribute(k,k==='skinIndex'?sI:k==='skinWeight'?sW:g.attributes[k]);x.setIndex(g.index);x.morphAttributes=g.morphAttributes;x.morphTargetsRelative=true;x.boundingSphere=g.boundingSphere;x.drawRange=g.drawRange;}return u.x;};
+// bring a hand to a wanted place and turn (world matrix of the hand bone): the arm follows from the shoulder, the forearm rolls with the wrist. e: how far from the pose the arm has now
+const _aM=[0,1,2].map(()=>new THREE.Matrix4()),_aQ=[0,1,2,3,4,5].map(()=>new THREE.Quaternion()),_aP=[0,1,2,3,4].map(()=>new THREE.Vector3());
+function armReach(c,i,W,e,free,pole){const r=c.rig,a=r.arms[i],s=a.s;r.chest.updateWorldMatrix(true,false);const C=_aM[0].copy(r.chest.matrixWorld).invert().multiply(W),p=_aP[0],q=_aQ[0];C.decompose(p,q,_aP[1]);
+  if(e<.999){a.shoulder.updateMatrix();a.elbow.updateMatrix();a.hand.updateMatrix();_aM[1].multiplyMatrices(a.shoulder.matrix,a.elbow.matrix).multiply(a.hand.matrix).decompose(_aP[2],_aQ[1],_aP[1]);p.lerpVectors(_aP[2],p,e);q.slerpQuaternions(_aQ[1],_aQ[0].clone(),e);}
+  const S0=a.sh0,S1=a.shoulder.position.copy(S0),d=p.distanceTo(S0),mx=.541;if(d>mx)S1.lerp(p,Math.min((d-mx)/d,(free||.09)/d));
+  const b=a.b;a.b=.255;_h1[0]=p.x;_h1[1]=p.y;_h1[2]=p.z;solveArm(a,_h1,pole||[.45*s,-1,-.22]);a.b=b;
+  const E=_aQ[2].copy(a.shoulder.quaternion).multiply(a.elbow.quaternion),R=E.invert().multiply(q);a.hand.quaternion.copy(R);fgTwist(a);}
+
+/* ---- what is held, and how: the grip for a thing, and where on the thing the grip has its origin (o: offset, r: turn) */
+const GRW={pistol:[0,-.035,.025],rifle:[0,-.06,.02],knife:[0,0,0]};
+function gripKind(h){if(!h)return null;if(h.type==='glass')return{k:'mug',z:[],o:[.0815,.0720,0]};if(h.type==='plate')return{k:'rim',z:[.160,.0055],o:[0,.0050,0],round:1};
+  if(h.type==='basket'||h.type==='shopbag')return{k:'hang',z:[.0075],o:[0,h.type==='basket'?.31:.292,0]};if(h.type==='bag')return{k:'hang',z:[.022],o:[0,.375,0]};if(h.type==='raw'||h.item&&!h.type)return{k:'rim',z:[.13,.012,.15,.065],o:[0,-.013,0],two:1};
+  if(h.type==='weapon')return h.w==='c4'?{k:'palm',z:[.13,.05,.08],o:[0,-.025,0]}:h.w==='det'?{k:'cyl',z:[.020],o:[0,-.01,0]}:{k:'cyl',z:[.0165,.12],o:GRW[h.w]||[0,0,0],r:h.w==='knife'?[-Math.PI/2,0,0]:null};
+  if(h.type==='lost')return h.kind==='傘'?{k:'cyl',z:[.014],o:[.085,.62,0],r:[0,0,.25]}:h.kind==='スマホ'?{k:'palm',z:[.075,.01,.15],o:[0,0,0]}:h.kind==='財布'?{k:'palm',z:[.11,.02,.08],o:[0,0,0]}:{k:'palm',z:[.06,.016,.04],o:[0,0,0]};
+  if(h.type==='goods'){const k=GOODS[h.g].k;if(isDrinkGood(h.g))return{k:'cyl',z:[gripR(k)*.1],o:[0,k==='bottle'||k==='big'?-.012:0,0]};if(k==='onigiri')return{k:'palm',z:[.078,.075,.032],o:[0,-.036,0]};if(k==='stick')return{k:'cyl',z:[.0065],o:[0,-.082,0]};if(k==='banana')return{k:'cyl',z:[.0165],o:[-.047,.052,0],r:[0,0,-.84]};if(k==='ball')return{k:'ball',z:[.11],o:[0,0,0]};return{k:'palm',z:[.16,.045,.11],o:[0,-.02,0]};}
+  return{k:'rim',z:[.12,.01],o:[0,0,0]};}
+const _gE=new THREE.Euler(),gripT=G=>G.T||(G.T=new THREE.Matrix4().compose(new THREE.Vector3(...G.o),new THREE.Quaternion().setFromEuler(new THREE.Euler(...(G.r||[0,0,0]))),new THREE.Vector3(1,1,1)));
+// the frame of the grip in the world, from the mesh of the thing (its scale left out)
+const _gM=[0,1,2,3].map(()=>new THREE.Matrix4()),_gV=[0,1,2,3].map(()=>new THREE.Vector3()),_gQ=[0,1,2].map(()=>new THREE.Quaternion());
+function gripWorld(ob,G,out,eye){ob.updateWorldMatrix(true,false);out.copy(ob.matrixWorld).multiply(gripT(G)).decompose(_gV[0],_gQ[0],_gV[1]);if(G.round&&eye){const y=_gV[2].set(0,1,0).applyQuaternion(_gQ[0]),z=_gV[3].copy(eye).sub(_gV[0]);z.addScaledVector(y,-z.dot(y)).normalize();out.makeBasis(_gV[1].crossVectors(y,z),y,z).setPosition(_gV[0]);return out;}return out.compose(_gV[0],_gQ[0],_gV[1].set(1,1,1));}
+// an arm of a figure takes hold (O: world frame of the grip) or, with O null, goes back to the rest of the body
+function armGrip(c,i,g,O,dt,free,rate=5.5){const a=c.rig.arms[i];if(O){a.gr=g;(a.gW||(a.gW=new THREE.Matrix4())).multiplyMatrices(O,g.I);}a.ge=clamp((a.ge||0)+(O?dt*rate:-dt*4.5),0,1);if(!O)a.gr=null;if(a.ge>0&&a.gW)armReach(c,i,a.gW,a.ge*a.ge*(3-2*a.ge),free);}
+// only the hands of a scanned body (for a figure whose own body is the drawn one)
+const fgOnly=g=>{const u=g.userData;if(!u.k){const x=fgFull(g).clone();x.setIndex(armCut(g,u.si.array,avBind(),-.105,1));x.setDrawRange(0,Infinity);x.morphAttributes={};u.k=x;}return u.k;};
+// the triangles of the two forearms and hands past `y` along the forearm (keep 1), or all the others (keep 0)
+function armCut(g,B,inv,y,keep){const W=g.attributes.skinWeight.array,P=g.attributes.position.array,ix=g.index.array,v=new THREE.Vector3(),n=P.length/3,F=new Uint8Array(n);for(let i=0;i<n;i++){let q=0,e=0;for(let k=0;k<4;k++){const b=B[i*4+k],w=W[i*4+k];if(b>4&&b<13||b>18){q+=w;}if(b>6&&b<13||b>18)e+=w;}if(q<128||e<100)continue;v.set(P[i*3],P[i*3+1],P[i*3+2]).applyMatrix4(inv[P[i*3]<0?7:8]);if(v.y<y)F[i]=1;}
+  const L=[];for(let i=0;i<ix.length;i+=3)if(!!(F[ix[i]]&&F[ix[i+1]]&&F[ix[i+2]])===!!keep)L.push(ix[i],ix[i+1],ix[i+2]);return L;}
+const c_g=(c,i,k,...z)=>gripFor(c.rig.fg,i,k,...z);
+
+/* ---- a whole figure holding things (my friend, me in a mirror): the thing hangs on the hand bone, the arm brings it where it belongs.
+   Places are given as its bearer sees them (x to the right, y up from the floor, -z ahead), for the right hand */
+const GPOS={cyl:[.165,1.12,-.33,.08,0,-.08],mug:[.165,1.13,-.34,0,-.12,0],rim:[.055,1.06,-.42,0,0,0],raw:[0,1.02,-.40,0,0,0],palm:[.12,1.07,-.37,0,0,0],ball:[.12,1.10,-.37,0,0,0],hang:[.29,.80,-.02,0,Math.PI/2,0],weapon:[.15,1.16,-.42,0,0,0],phone:[.045,1.345,-.33,-.62,0,0],mic:[.035,1.495,-.185,.75,0,.35]};
+const _fM=[0,1,2,3].map(()=>new THREE.Matrix4()),_fR=new THREE.Matrix4().makeRotationY(Math.PI),_fMir=new THREE.Matrix4().makeScale(-1,1,1),_fMz=new THREE.Matrix4().makeScale(1,1,-1),_f1=new THREE.Vector3(1,1,1);
+// a place seen by the bearer -> world; lf: for the left hand, in mirror image
+function figPlace(c,p,lf,xk,out){const y=c.rig.chest.getWorldPosition(_gV[0]).y-c.g.position.y-1.15;out.compose(_gV[1].set(p[0],p[1]+y,p[2]),_gQ[1].setFromEuler(_gE.set(p[3]||0,p[4]||0,p[5]||0,'YXZ')),_f1);if(lf)out.premultiply(_fMir).multiply(xk?_fMz:_fMir);return out.premultiply(_fR).premultiply(c.g.matrixWorld);}
+function figPhone(c){if(!c.myPhone){c.myPhone=vis(phoneProp);c.rig.arms[0].hand.add(c.myPhone);}return c.myPhone;}
+function figSet(ob,g,G){const M=_fM[3].copy(gripT(G)),s=ob.scale.x;M.elements[12]*=s;M.elements[13]*=s;M.elements[14]*=s;M.invert().premultiply(g.M).decompose(ob.position,ob.quaternion,_gV[1]);}
+// o: {h: what is in the hand, v: its version, sip, phone, mic, wash, pour}
+function figHands(c,o,dt){const r=c.rig;if(!r.fg)return false;const h=o.h,A=r.arms,dk=h&&h.type==='goods'&&isDrinkGood(h.g);c.g.updateMatrixWorld(true);
+  if(c.hv!==o.v){c.hv=o.v;const mug=c.item&&c.item.userData.mug;if(mug&&isGlass(h))vis(()=>glassSet(c.item,h,1));else{if(c.item&&c.item.parent)c.item.parent.remove(c.item);c.item=null;c.gk=gripKind(h);if(h){c.item=vis(()=>itemMesh(h));c.item.traverse(q=>{q.raycast=()=>{};q.userData.noFX=1;q.frustumCulled=false;});}}}
+  const busy=o.busy,s=o.phone||o.mic?1:0,G=c.gk,it=c.item;let L=null,Rr=null,gl=null,gr=null;const put=(i,g,O)=>{if(i){L=O;gl=g;}else{Rr=O;gr=g;}};
+  if(it){it.visible=!busy||h.type!=='weapon';if(dk)drinkState(it,h);const g=c_g(c,s,G.k,...G.z),ph=A[s].hand;if(it.parent!==ph)ph.add(it);figSet(it,g,G);const sp=dk||h.type==='glass'?o.sip||0:0;
+    if(!busy){const kd=h.type==='weapon'?'weapon':G.two?'raw':G.k,O=figPlace(c,GPOS[kd],s,G.k==='mug'||G.k==='hang',_fM[0]);
+      if(sp>0){ // to the mouth, tipped until the drink reaches the lip
+        const e=sp*sp*(3-2*sp),lf=h.type==='glass'?clamp(gSum(h)/6,0,1):h.left==null?1:h.left,an=(h.type==='glass'?.35+1.0*(1-lf):.95+.70*(1-lf))*e,hj=r.headJ,m=hj.localToWorld(_gV[2].set(0,.052,.112)),up=_gV[3].set(0,Math.cos(an),-Math.sin(an)),q=_gQ[2].setFromEuler(_gE.set(an,0,0));
+        const M=_fM[1].compose(_gV[1].set(0,0,0),q,_f1);if(s)M.premultiply(_fMir).multiply(G.k==='mug'?_fMz:_fMir);M.premultiply(_fR).premultiply(_fM[2].extractRotation(c.g.matrixWorld));_gQ[1].setFromRotationMatrix(M);
+        const off=G.k==='mug'?_gV[0].set(-.0815,.073,-.040):_gV[0].set(0,h.type==='goods'?({can:.060,small:.055,cup:.055,bottle:.10,big:.15}[GOODS[h.g].k]||.06):.06,-.018);off.applyQuaternion(_gQ[1]).negate().add(m);O.decompose(_gV[1],_gQ[0],_gV[3]);_gV[1].lerp(off,e);_gQ[0].slerp(_gQ[1],e);O.compose(_gV[1],_gQ[0],_f1);}
+      put(s,g,O);if(G.two&&!s)put(1,c_g(c,1,G.k,...G.z),figPlace(c,GPOS.raw,1,0,new THREE.Matrix4()));
+      if(o.wash&&h.type==='plate'){const M=new THREE.Matrix4().compose(new THREE.Vector3(-3.252,1.055,-.952),new THREE.Quaternion().setFromEuler(new THREE.Euler(-.5,0,0)),_f1),eye=r.headJ.getWorldPosition(new THREE.Vector3()),y=new THREE.Vector3(0,1,0).transformDirection(M),z=eye.sub(_gV[0].setFromMatrixPosition(M));z.addScaledVector(y,-z.dot(y)).normalize();M.makeBasis(new THREE.Vector3().crossVectors(y,z),y,z).setPosition(-3.252,1.055,-.952);
+        const g1=c_g(c,1,G.k,...G.z);if(it.parent!==A[1].hand)A[1].hand.add(it);figSet(it,g1,G);put(1,g1,M);const sw=spongeFor(M,glNow(),1,new THREE.Matrix4());if(!c.spg){c.spg=vis(sponge);A[0].hand.add(c.spg);}const g0=c_g(c,0,'palm',.092,.018,.060);c.spg.position.setFromMatrixPosition(g0.M);c.spg.quaternion.setFromRotationMatrix(g0.M);c.spg.visible=true;put(0,g0,sw);}else if(c.spg)c.spg.visible=false;}}
+  else if(c.spg)c.spg.visible=false;
+  const pn=!!o.phone;if(pn||c.myPhone){const p=figPhone(c);p.visible=pn;if(pn&&!busy){const g=c_g(c,0,'phone',.074,.152);p.position.setFromMatrixPosition(g.M);p.quaternion.setFromRotationMatrix(g.M);p.translateZ(-.0045);put(0,g,figPlace(c,GPOS.phone,0,0,_fM[2]));}}
+  if(o.mic||c.krMic){if(!c.krMic){c.krMic=vis(krMic);A[0].hand.add(c.krMic);}c.krMic.visible=!!o.mic;if(o.mic&&!pn){const g=c_g(c,0,'cyl',.0145);c.krMic.position.setFromMatrixPosition(g.M);c.krMic.quaternion.setFromRotationMatrix(g.M);c.krMic.translateY(.085);const O=figPlace(c,GPOS.mic,0,0,_fM[2]);O.multiply(_fM[1].makeTranslation(0,-.085,0));put(0,g,O);}}
+  if(o.pour&&h&&h.type==='glass'&&!L){const B=figPour(c,o.pour,o.pk,dt);if(B){put(1,c_g(c,1,'cyl',B.R),B.O);}}else if(c.pb)figPour(c,0,null,dt);
+  if(o.bar){if(it)it.visible=false;for(const i of[0,1]){if(i?gl:gr)continue;const d=driveGrip(c,i,null,o.bar);if(d)put(i,d.g,d.O);}}
+  armGrip(c,0,gr,Rr,dt);armGrip(c,1,gl,L,dt);return true;}
+// a pole can be held from any side: turn the grip so that the wrist is on the side of the shoulder
+function armSide(M,a){const o=new THREE.Vector3().setFromMatrixPosition(M),q=a.shoulder.getWorldPosition(new THREE.Vector3());q.y-=.22;q.sub(o);const y=new THREE.Vector3(0,1,0).transformDirection(M);q.addScaledVector(y,-q.dot(y)).normalize();return M.makeBasis(new THREE.Vector3().crossVectors(y,q),y,q).setPosition(o);}
+// both hands on the wheel (they go round with it as far as arms can) or on the grips of the handlebar. out: where hand i goes, in the world
+const _dG=[new THREE.Matrix4(),new THREE.Matrix4()],_dV=[0,1,2].map(()=>new THREE.Vector3());
+function driveGrip(c,i,steer,front,st){const s=i?-1:1,O=_dG[i],y=_dV[0],a=c.rig.arms[i];let R=.0145;
+  if(steer){const an=s>0?.26:Math.PI-.26,t=an+clamp(-(st||0)*5,-.95,.95);steer.parent.updateWorldMatrix(true,false);y.set(-Math.sin(t)*s,Math.cos(t)*s,0);O.makeBasis(_dV[1].set(Math.cos(t),Math.sin(t),0),y,_dV[2].set(0,0,1)).setPosition(Math.cos(t)*.182,Math.sin(t)*.182,0).premultiply(steer.parent.matrixWorld);}
+  else{const p=front&&front.children[0];if(VK.state!=='ready'||!p)return null;R=.0165;p.updateWorldMatrix(true,false);y.set(-.25*s,.08,-1).normalize();_dV[1].set(1,0,0).addScaledVector(y,.25*s).normalize();O.makeBasis(_dV[1],y,_dV[2].crossVectors(_dV[1],y)).setPosition(.276*s,.291,.185).premultiply(p.matrixWorld);}
+  armSide(O,a);return{g:c_g(c,i,'cyl',R),O};}
+function figDrive(c,steer,st,dt){if(!c.rig.fg||!steer)return;if(c.item)c.item.visible=false;if(c.myPhone)c.myPhone.visible=false;c.g.updateMatrixWorld(true);for(const i of[0,1]){const d=driveGrip(c,i,steer,null,st);armGrip(c,i,d.g,d.O,dt);}}
+// my friend pours: the bottle itself leaves the counter for their left hand and comes back
+function figPour(c,on,k,dt){const st=PSTN[k||c.pb],B=PV.bt[k||c.pb];if(!on||!st||!B||st.n||PV.bk===k){if(c.pb&&PV.bk!==c.pb){const b=PV.bt[c.pb],s=PSTN[c.pb];if(b){b.position.set(...s.b);b.quaternion.set(0,0,0,1);if(b.userData.cap)b.userData.cap.visible=true;}}c.pb=null;return null;}
+  c.pb=k;if(B.userData.cap)B.userData.cap.visible=false;const O=figPlace(c,[.055-st.h*.96,1.245+st.h*.28,-.36,0,0,-1.85],0,0,new THREE.Matrix4());const m=O.clone();m.decompose(B.position,B.quaternion,_gV[1]);_gV[0].set(0,st.h*.36,0);O.multiply(_fM[1].makeTranslation(0,st.h*.36,0));return{R:gripR(st.g)*.1*st.gs,O:armSide(O,c.rig.arms[1])};}
+// a sponge, and where it is on a plate that is being washed (M: the plate, its y the upper side)
+function sponge(){const sp=new Bld(),bx=(w,H,d,c,y)=>{const g=fdPan([[w*.95,d*.95,y],[w,d,y+.002],[w,d,y+H-.002],[w*.95,d*.95,y+H]],.006,LC(c),[5,.9,1]);return g.add(fdPan([[w*.95,d*.95,y+.0003]],.006,LC(c),[5,.9,1]));};sp.add(bx(.046,.0135,.030,0xe8c93a,0)).add(bx(.046,.0045,.030,0x2f7f49,.0135));const m=sp.mesh(0);m.raycast=()=>{};m.frustumCulled=false;m.userData.noOcc=true;return m;}
+function spongeFor(M,t,k,out){const a=t*7.2,rx=.058*k,x=Math.cos(a)*rx+Math.sin(a*.31)*.018+.018,z=Math.sin(a)*rx*.85+.030+Math.cos(a*.23)*.012;out.makeBasis(_gV[0].set(-.94,0,.342),_gV[1].set(0,-1,0),_gV[2].set(.342,0,.94));out.setPosition(x,.0118+.0185+.05*(1-k),z);return out.premultiply(M);}
+
+/* ---- my own hands under the camera: they go to the things that are already in the view (held, the phone, a bottle, the plate in the sink) */
+function selfHands(dt){const m=SELF.m;if(!m||!m.g.visible||!m.rig.fg||!m.g.parent)return;const r=m.rig,A=r.arms;const drv=W.outside&&(CAR.inCar||BIKE.riding),off=!!P.emote||P.atk==='punch'||!!CARRY.c;camera.updateMatrixWorld();const eye=_aP[4].copy(camera.position);
+  // leaning over the sink or a mug: the shoulders go along with the head
+  if(SELF.cp&&(KV.e>0||PV.e>0)){m.g.position.x+=eye.x-SELF.cp[0];m.g.position.y+=(eye.y-SELF.cp[1])*.9;m.g.position.z+=eye.z-SELF.cp[2];}m.g.updateMatrixWorld(true);
+  const T=[null,null],g=[null,null],mic=W.store==='karaoke'&&STORES.karaoke.krMy&&STORES.karaoke.krMy.visible,ph=PHV.g&&PHV.g.visible,s=ph?1:0,it=heldMesh&&heldMesh.visible&&!off&&!(drv&&!W.bride)?heldMesh:null,G=it&&it.userData.gk;let rate=6;
+  if(G){const w=KV.e>0&&KV.spg&&G.round,i=w?0:s;g[i]=c_g(m,i,G.k,...G.z);T[i]=gripWorld(it,G,_gM[0],eye);
+    if(G.two&&!ph){g[1]=c_g(m,1,G.k,...G.z);T[1]=gripWorld(it,G,_gM[1],eye);}
+    if(w){const e=KV.e*KV.e*(3-2*KV.e);g[1]=c_g(m,1,G.k,...G.z);T[1]=_gM[1].copy(T[0]);if(e>.25){g[0]=c_g(m,0,'palm',.092,.018,.060);KV.spg.updateWorldMatrix(true,false);T[0]=_gM[0].copy(KV.spg.matrixWorld);}}}
+  if(PV.bk&&PV.be>0&&!ph&&!off){const st=PSTN[PV.bk],B=PV.bt[PV.bk];if(st&&B){g[1]=c_g(m,1,'cyl',gripR(st.g)*.1*st.gs);T[1]=gripWorld(B,PV.gG&&PV.gG.b===PV.bk?PV.gG:(PV.gG={b:PV.bk,o:[0,st.h*.36,0]}),_gM[1]);armSide(T[1],A[1]);}}
+  if(mic&&!ph){g[0]=c_g(m,0,'cyl',.0145);T[0]=gripWorld(STORES.karaoke.krMy,GMIC,_gM[0]);}
+  if(ph&&!off){g[0]=PHV.gr=c_g(m,0,'phone',...phoneSize());const q=PHV.g;q.updateWorldMatrix(true,false);q.matrixWorld.decompose(_gV[0],_gQ[0],_gV[1]);T[0]=_gM[2].compose(_gV[0],_gQ[0],_f1);rate=14;}
+  if(drv&&!W.bride&&!off&&!CAR.cam)for(const i of[0,1])if(!g[i]){const d=driveGrip(m,i,CAR.inCar?OUT.steer:null,BIKE.front,CAR.st);if(d){g[i]=d.g;T[i]=d.O;}}
+  for(const i of[0,1]){armGrip(m,i,g[i],T[i],dt,.6,rate);}m.g.updateMatrixWorld(true);}
+const GMIC={k:'cyl',o:[0,-.085,0]};
+// everything that hangs on the camera stays out of a mirror: there my reflection holds it
+const camHeld=()=>[held,PHV.g,W.store==='karaoke'&&STORES.karaoke.krMy].filter(o=>o&&o.visible);
+const phoneSize=()=>[.64*PHV.g.scale.x,PHV.h*PHV.g.scale.x];
+// the part of the glass my thumb covers, as a path in px of the screen: the real skin of the thumb, seen from the eye, traced round
+function phoneMask(U,w,h){const g=PHV.g,r=SELF.m&&SELF.m.rig,G=PHV.gr;if(!r||!r.fg||!G||!G.H)return'';const A=r.fgA,ge=(q=>q.b||q.a||q)(A.L[0]),at=ge.attributes,P=at.position.array,B=ge.userData.si.array,Wt=at.skinWeight.array,ix=ge.index.array,H=G.H,h0=avBind()[9],M=[],q1=FGV[6].set(1,1,1),K=1/g.scale.x,I=new THREE.Matrix4().makeScale(K,K,K).multiply(G.I);
+  for(let b=0;b<51;b++)M[b]=null;M[9]=I.clone().multiply(h0);for(let f=0;f<5;f++){const F=H.F[f],W=new THREE.Matrix4();for(let j=0;j<3;j++){W.multiply(new THREE.Matrix4().compose(j?FGV[5].set(0,-F.l[j-1],0):F.o,G.q[f*3+j],q1));M[21+f*3+j]=I.clone().multiply(W).multiply(new THREE.Matrix4().compose(F.P[j],F.B[j],q1).invert()).multiply(h0);}}M[7]=M[9];
+  g.updateMatrix();const E=new THREE.Vector3().applyMatrix4(new THREE.Matrix4().copy(g.matrix).invert()),v=new THREE.Vector3(),t=new THREE.Vector3(),C=new Map(),pt=i=>{let p=C.get(i);if(p!==undefined)return p;v.set(0,0,0);let s=0;for(let k=0;k<4;k++){const m=M[B[i*4+k]],wt=Wt[i*4+k]/255;if(!wt)continue;if(!m){C.set(i,null);return null;}t.set(P[i*3],P[i*3+1],P[i*3+2]).applyMatrix4(m);v.addScaledVector(t,wt);s+=wt;}const k=E.z/(E.z-v.z);p=[(E.x+(v.x-E.x)*k)*U+w/2,h/2-(E.y+(v.y-E.y)*k)*U,v.z];C.set(i,p);return p;};
+  const s=.5,cw=Math.ceil(w*s)+4,ch=Math.ceil(h*s)+4,c=PHV.mc||(PHV.mc=document.createElement('canvas'));c.width=cw;c.height=ch;const x=c.getContext('2d');x.fillStyle=x.strokeStyle='#000';x.lineWidth=.6;const lim=Math.min(ge.drawRange.count===Infinity?1e9:ge.drawRange.start+ge.drawRange.count,ix.length);
+  for(let i=ge.drawRange.start;i<lim;i+=3){const a=pt(ix[i]),b=a&&pt(ix[i+1]),d=b&&pt(ix[i+2]);if(!d)continue;const T=[a,b,d],q=[],z0=.006;for(let e=0;e<3;e++){const m=T[e],n=T[(e+1)%3];if(m[2]>z0)q.push(m);if((m[2]>z0)!==(n[2]>z0))q.push(fgMix(m,n,(z0-m[2])/(n[2]-m[2])));}if(q.length<3)continue;x.beginPath();q.forEach((m,e)=>e?x.lineTo(m[0]*s+2,m[1]*s+2):x.moveTo(m[0]*s+2,m[1]*s+2));x.closePath();x.fill();x.stroke();}
+  const im=x.getImageData(0,0,cw,ch).data,on=(i,j)=>i>=0&&j>=0&&i<cw&&j<ch&&im[(j*cw+i)*4+3]>127,ed=new Map(),k=(i,j)=>j*(cw+1)+i,put=(a,b)=>ed.set(a,b);
+  for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){if(!on(i,j))continue;if(!on(i,j-1))put(k(i,j),k(i+1,j));if(!on(i+1,j))put(k(i+1,j),k(i+1,j+1));if(!on(i,j+1))put(k(i+1,j+1),k(i,j+1));if(!on(i-1,j))put(k(i,j+1),k(i,j));}
+  let out='';while(ed.size){const s0=ed.keys().next().value;let L=[],a=s0;while(ed.has(a)){const b=ed.get(a);ed.delete(a);L.push([a%(cw+1),a/(cw+1)|0]);a=b;}if(L.length<60)continue;for(let r_=0;r_<3;r_++)L=L.map((p,i)=>{const a=L[(i+L.length-1)%L.length],b=L[(i+1)%L.length],a2=L[(i+L.length-2)%L.length],b2=L[(i+2)%L.length];return[(p[0]*2+a[0]+b[0]+a2[0]+b2[0])/6,(p[1]*2+a[1]+b[1]+a2[1]+b2[1])/6];});out+='M'+L.filter((_,i)=>i%3===0).map(p=>((p[0]-2)/s).toFixed(1)+' '+((p[1]-2)/s).toFixed(1)).join('L')+'Z';}return out;}
 /* ================= days: next day / quit after sleeping, days off, the shift PC, the crew ================= */
 // shared (synced) day state. A week of shifts is handed in on day 2 (and every 8 days after), covering the 7 days that follow.
 const DAY={n:1,choosing:false,pending:null,shift:[null,null],base:3};
@@ -8408,13 +8529,13 @@ function makeMirror(w,h){const rt=new THREE.WebGLRenderTarget(640,360),DB=new TH
     Q.x=(Math.sign(CP.x)+pm.elements[8])/pm.elements[0];Q.y=(Math.sign(CP.y)+pm.elements[9])/pm.elements[5];Q.z=-1;Q.w=(1+pm.elements[10])/pm.elements[14];CP.multiplyScalar(2/CP.dot(Q));
     pm.elements[2]=CP.x;pm.elements[6]=CP.y;pm.elements[10]=CP.z+1;pm.elements[14]=CP.w;
     r.getDrawingBufferSize(DB);{const k=Math.min(1,1600/Math.max(DB.x,1),900/Math.max(DB.y,1))*(m.userData.res||.6),rw=Math.max(256,Math.round(DB.x*k)),rh=Math.max(144,Math.round(DB.y*k));if(rt.width!==rw||rt.height!==rh)rt.setSize(rw,rh);}
-    busy=true;m.visible=false;const pv=PHV.g&&PHV.g.visible;if(pv)PHV.g.visible=false;if(m.userData.pre)m.userData.pre();const crt=r.getRenderTarget();r.setRenderTarget(rt);r.clear();r.render(sc,vc);r.setRenderTarget(crt);if(pv)PHV.g.visible=true;if(m.userData.post)m.userData.post();m.visible=true;busy=false;};
+    busy=true;m.visible=false;const ch=camHeld();ch.forEach(o=>o.visible=false);if(m.userData.pre)m.userData.pre();const crt=r.getRenderTarget();r.setRenderTarget(rt);r.clear();r.render(sc,vc);r.setRenderTarget(crt);ch.forEach(o=>o.visible=true);if(m.userData.post)m.userData.post();m.visible=true;busy=false;};
   return m;}
 // my whole body, only drawn into the mirror (the first-person body has no head)
 function mirrorTwin(dt){if(!HOME.mirror)return;const ok=outfitKey(me);if(!HOME.twin||HOME.twin.of!==ok){if(HOME.twin)HOME.scene.remove(HOME.twin.g);const ty=outfitType(me),t=vis(()=>buildModel(ty,'#e2b08a'));Object.assign(t,{type:ty,skin:'#e2b08a',ctx:t.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,lv:0,of:ok});vis(()=>setExpr(t,'normal'));t.g.visible=false;HOME.scene.add(t.g);HOME.twin=t;}
   const t=HOME.twin,q=players[me];t.g.position.set(q.pos.x,0,q.pos.z);t.g.rotation.y=view.yaw+Math.PI;t.head.rotation.set(-view.pitch*.7,0,0,'YXZ');if(q.moved)legsWalk(t,dt,true);
   twinArms(t,dt);}
-function twinArms(t,dt){const ph=!!players[me].P.phone;armTo(t,0,ph?'hold':'hang',dt,ph?7:6);const dk=hand&&hand.type==='goods'&&isDrinkGood(hand.g);armTo(t,1,hand&&!dk?'tray':'hang',dt,6);if(dk||t.dkM)holdDrink(t,ph?null:hand,P.sip||0,dt);vis(()=>rigUpdate(t,dt));holdPhone(t,ph);}
+function twinArms(t,dt){const q=players[me],P=q.P,ph=!!P.phone;if(P.sip>.35)t.head.rotation.x-=P.sip*.22;if(ph)t.head.rotation.x+=.30;t.head.rotation.x=Math.max(-.6,t.head.rotation.x);if(P.atk==='punch')armTo(t,1,'punch',dt,20);vis(()=>{rigUpdate(t,dt);figHands(t,{h:hand,v:handV,sip:P.sip||0,phone:ph,mic:!!(P.kr&&P.kr.mic&&KRK.st==='song'),busy:P.atk==='punch'||!!P.emote},dt);});}
 // 腰ヒット at home works up a sweat: a clear puddle at your feet (like the shop's vomit: hold "use" to wipe it). Both flats share one
 // interior scene, so each puddle remembers its room and only shows / answers in that room.
 const sweatMat=new THREE.MeshPhongMaterial({color:0xcfe8f4,transparent:true,opacity:.42,shininess:160,specular:0xffffff,depthWrite:false});
@@ -9038,9 +9159,7 @@ function krTv(S){const V=S.tv,now=performance.now()/1000,k=Math.floor(now*(KRK.s
     else{tx('人気の曲',60,64,28,'#ffd84a','left');KRS.forEach((G2,i)=>{const y=126+i*70,a=clamp(q*3-i*.5,0,1);g.globalAlpha=a;tx(String(i+1),60,y,42,G2.col[0],'left');tx(G2.n,112,y,34,'#fff','left');tx(G2.by,112,y+24,16,'rgba(255,255,255,.7)','left',500);g.globalAlpha=1;});}}
   V.t.needsUpdate=true;}
 function krMic(){const o=new THREE.Group(),a=(g,m,y)=>{const e=new THREE.Mesh(g,m);e.position.y=y;e.raycast=()=>{};e.userData.noFX=1;o.add(e);};a(new THREE.CylinderGeometry(.0165,.0115,.17,14),phong(0x17181c,60),-.085);a(new THREE.CylinderGeometry(.0205,.0175,.012,16),phong(0xc9a45c,90),.004);a(new THREE.SphereGeometry(.0265,16,12),phong(0xaab0ba,110,0xffffff),.030);return o;}
-const KRMQ=[0,1,2].map(()=>new THREE.Quaternion());
-function holdMic(c,on){let p=c.krMic;if(!p){if(!on||!c.hands)return;p=c.krMic=vis(krMic);c.hands[0].add(p);}if(p.visible!==on)p.visible=on;if(!on)return;const h=c.hands[0],q=KRMQ;h.updateWorldMatrix(true,false);h.getWorldQuaternion(q[0]).invert();c.g.getWorldQuaternion(q[1]);q[2].setFromAxisAngle(HPX,-.95);p.quaternion.copy(q[0]).multiply(q[1]).multiply(q[2]);HPV.set(.0,.02,-.01).applyQuaternion(q[1]).applyQuaternion(q[0]);p.position.set(0,-.06,0).add(HPV);}
-function krPose(av,i,dt){const k=krP(i).kr,on=!!(k&&k.mic&&KRK.st==='song'&&krHere(i));if(on){armTo(av,0,'mic',dt,8);const b=Math.sin(krT()/KRS[KRK.s].bar*Math.PI*4);av.head.rotation.x+=b*.05;av.head.rotation.z=b*.04;}else if(k&&k.tap&&W.t-k.tap<.5&&krHere(i)){const u=W.t-k.tap<.12;armTo(av,0,u?'clapIn':'clapOut',dt,24);armTo(av,1,u?'clapIn':'clapOut',dt,24);}if(on||av.krMic)holdMic(av,on);}
+function krPose(av,i,dt){const k=krP(i).kr,on=!!(k&&k.mic&&KRK.st==='song'&&krHere(i));if(on){armTo(av,0,'mic',dt,8);const b=Math.sin(krT()/KRS[KRK.s].bar*Math.PI*4);av.head.rotation.x+=b*.05;av.head.rotation.z=b*.04;}else if(k&&k.tap&&W.t-k.tap<.5&&krHere(i)){const u=W.t-k.tap<.12;armTo(av,0,u?'clapIn':'clapOut',dt,24);armTo(av,1,u?'clapIn':'clapOut',dt,24);}av.micOn=on;}
 function drawKaraoke(S,dt){const inR=krIn(me),sg=KRK.st==='song',k=krP(me).kr;S.krDoor.rotation.y+=((KRK.door?-1.5:0)-S.krDoor.rotation.y)*Math.min(1,dt*7);
   S.krDim=(S.krDim==null?1:S.krDim)+((sg&&inR?.62:1)-(S.krDim==null?1:S.krDim))*Math.min(1,dt*1.6);if(S.kU)S.kU.uExp.value=SHK.karaoke.ex*S.krDim;
   if(S.krH){const z=player.z,a=clamp((z-.2)/1.4,0,1);S.krH.intensity=(.34+.5*a)*S.krDim;S.krH.color.setRGB(.74+.26*a,.66+.34*a,1);S.krL.intensity=sg?.55+.25*Math.sin(performance.now()/210):.4;}
@@ -9176,31 +9295,9 @@ function drinkMesh(key){const it=GOODS[key],k=it.k,G=new THREE.Group(),lathe=(id
   else{liq('cpL',.0282,-.044,.034,0xe9eef0,.4).renderOrder=1;add(lathe('cpG',[[0,-.047],[.027,-.049],[.0295,-.045],[.0312,.046],[.0318,.049],[.0300,.049],[.0286,-.043]]),glass(.30,0xf4faff),0,2);sleeve('cpS',.0312,-.028,.022);const cap=add(dkGeo('cpC',()=>new THREE.CylinderGeometry(.0326,.0326,.007,28)),metal,.0505);G.userData.cap=cap;}
   G.userData.drink=key;return G;}
 function drinkState(o,h){const u=o.userData,lf=h.left==null?1:h.left;if(u.hole&&u.hole.visible!==!!h.open)u.hole.visible=!!h.open;if(u.cap&&u.cap.visible===!!h.open)u.cap.visible=!h.open;if(u.lq){u.lq[0].visible=lf>.01;u.lq[0].scale.y=Math.max(.001,u.lq[1]*lf);}}
-// a right hand round a cylinder of radius R (1 = 10 cm): four fingers round the far side, the thumb across the near side, the wrist running back towards me
-const GRIP={g:{}};
-function gripGeo(R,mug){const X0=-.62,X1=1.16,Y0=-1.3,Y1=.56,Z0=-.62,Z1=.66,S=.0215,nx=Math.ceil((X1-X0)/S)+1,ny=Math.ceil((Y1-Y0)/S)+1,nz=Math.ceil((Z1-Z0)/S)+1,smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25;};
-  const chain=p=>p.slice(1).map((b,i)=>{const a=p[i],d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];return[a[0],a[1],a[2],d[0],d[1],d[2],d[0]*d[0]+d[1]*d[1]+d[2]*d[2],a[3],b[3]-a[3]];}),cd=(q,x,y,z,k)=>{let r=9;for(const s of q){const ax=x-s[0],ay=y-s[1],az=z-s[2],t=Math.max(0,Math.min(1,(ax*s[3]+ay*s[4]+az*s[5])/s[6])),dx=ax-s[3]*t,dy=ay-s[4]*t,dz=az-s[5]*t,d=Math.sqrt(dx*dx+dy*dy+dz*dz)-s[7]-s[8]*t;r=r===9?d:smin(r,d,k);}return r;};
-  const pol=(deg,g,y,r)=>{const a=deg*Math.PI/180,q=R+g;return[Math.cos(a)*q,y,-Math.sin(a)*q,r];},K=.33/R; // round the far side: angle from +x through -z
-  const F=[[.285,.080,1],[.115,.084,1.06],[-.058,.081,1],[-.215,.070,.86]].map(([y,r,l])=>mug?chain([pol(4,.165,y-.03,r*1.12),pol(52,.125,y-.01,r*1.08),pol(104,.104,y,r),pol(160,.098,y+.004,r*.95),pol(214,.096,y+.006,r*.84)]):chain([pol(22,.15,y-.05,r*1.12),pol(22+38*K*l,.125,y-.02,r*1.1),pol(22+82*K*l,r*.93,y,r*1.02),pol(22+122*K*l,r*.9,y+.004,r*.96),pol(22+158*K*l,r*.80,y+.008,r*.84)]));
-  const th=mug?chain([[R+.22,-.34,.10,.135],[R+.155,-.10,.175,.112],[R+.085,.13,.205,.092],[-.03,.355,.185,.080],[-.175,.462,.175,.062]]):chain([[R+.20,-.34,.10,.135],[R*.86+.13,-.14,R*.66+.10,.110],[R*.42+.03,.075,R*.90+.095,.088],[-R*.10,.215,R*.99+.068,.080],[-R*.42,.285,R*.90+.052,.066]]);
-  const pm=chain([[R+.115,.12,-.10,.125],[R+.135,-.14,-.05,.142],[R+.19,-.40,.02,.146],[R+.30,-.68,.10,.132],[R+.46,-1.02,.18,.142],[R+.62,-1.36,.27,.155]]),pa=chain([[R+.115,.18,-.02,.095],[R+.15,-.20,.07,.12]]);
-  const can=(x,y,z)=>Math.max(Math.hypot(x,z)-R,Math.abs(y)-.62),f=(x,y,z)=>{let d=9;for(const q of F)d=smin(d,cd(q,x,y,z,.05),.018);let h=smin(cd(pm,x,y,z,.10),cd(pa,x,y,z,.05),.10);h=smin(h,cd(th,x,y,z,.05),.12);d=smin(d,h,.045);return Math.max(d,-can(x,y,z)-.003);};
-  const V=new Float32Array(nx*ny*nz),at=(i,j,k)=>i+nx*(j+ny*k);for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=X0+i*S,y=Y0+j*S,z=Z0+k*S,r=Math.hypot(x,z);V[at(i,j,k)]=r<R-.05&&y>-.6?.1:(y<-.5&&x<R)||(r>R+.36&&x<R*.6)?.1:f(x,y,z);}
-  const id=new Int32Array(nx*ny*nz).fill(-1),pos=[],nor=[],col=[],ix=[],cv=new Float32Array(8),E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]],tips=[...F,th].map(q=>{const s=q[q.length-1];return[s[0]+s[3],s[1]+s[4],s[2]+s[5]];});
-  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){let m=0;for(let c=0;c<8;c++){cv[c]=V[at(i+(c&1),j+(c>>1&1),k+(c>>2))];if(cv[c]<0)m|=1<<c;}if(m===0||m===255)continue;let x=0,y=0,z=0,n=0;for(const[a,b]of E){if((cv[a]<0)===(cv[b]<0))continue;const t=cv[a]/(cv[a]-cv[b]);x+=(a&1)+((b&1)-(a&1))*t;y+=(a>>1&1)+((b>>1&1)-(a>>1&1))*t;z+=(a>>2)+((b>>2)-(a>>2))*t;n++;}
-    x=X0+(i+x/n)*S;y=Y0+(j+y/n)*S;z=Z0+(k+z/n)*S;id[at(i,j,k)]=pos.length/3;pos.push(x,y,z);const e=.007,a=f(x+e,y,z)-f(x-e,y,z),b=f(x,y+e,z)-f(x,y-e,z),c=f(x,y,z+e)-f(x,y,z-e),l=Math.hypot(a,b,c)||1;nor.push(a/l,b/l,c/l);
-    let red=0;for(const p of tips){const d=Math.hypot(x-p[0],y-p[1],z-p[2]);red=Math.max(red,Math.exp(-d*d/.006));}const sh=(1-.45*Math.exp(-Math.max(0,can(x,y,z))/.028));col.push(sh,sh*(1-.13*red),sh*(1-.15*red));}
-  const quad=(a,b,c,d,fl)=>{if(a<0||b<0||c<0||d<0)return;fl?ix.push(a,b,c,a,c,d):ix.push(a,c,b,a,d,c);};
-  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const o=V[at(i,j,k)]<0;if(o!==(V[at(i+1,j,k)]<0))quad(id[at(i,j-1,k-1)],id[at(i,j,k-1)],id[at(i,j,k)],id[at(i,j-1,k)],o);if(o!==(V[at(i,j+1,k)]<0))quad(id[at(i-1,j,k-1)],id[at(i-1,j,k)],id[at(i,j,k)],id[at(i,j,k-1)],o);if(o!==(V[at(i,j,k+1)]<0))quad(id[at(i-1,j-1,k)],id[at(i,j-1,k)],id[at(i,j,k)],id[at(i-1,j,k)],o);}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(ix);return g;}
 const gripR=k=>k==='small'?.241:k==='cup'?.312:k==='big'?.46:.331;
-function gripHand(k){const R=gripR(k);if(GRIP.g[R])return GRIP.g[R];const g=GRIP.g[R]=new THREE.Group(),sm=GRIP.sm||(GRIP.sm=skin0(noBump(new THREE.MeshPhongMaterial({color:0xe2b08a,vertexColors:true,shininess:22,specular:0x2a2220,emissive:0x120c08})))),hd=new THREE.Mesh(gripGeo(R),sm);hd.onBeforeRender=(r,s,c,g_,m)=>sunTint(m,s);g.add(hd);
-  {const nm=GRIP.nm||(GRIP.nm=skin0(noBump(new THREE.MeshPhongMaterial({color:0xeec2aa,shininess:90,specular:0x6a6060,emissive:0x120c08})))),n=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),nm),d=new THREE.Vector3(-.80,.52,-.22).normalize(),o=new THREE.Vector3(-.30,.10,.95);o.addScaledVector(d,-o.dot(d)).normalize();const M=new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(d,o),d,o);n.quaternion.setFromRotationMatrix(M);n.position.set(-R*.40,.278,R*.90+.052).addScaledVector(o,.0585);n.scale.set(.042,.056,.014);n.onBeforeRender=(r,s,c,g_,m)=>sunTint(m,s);g.add(n);}
-  {const a=new THREE.Vector3(R+.47,-1.05,.185),b=new THREE.Vector3(R+1.25,-2.75,.95),d=b.clone().sub(a),L=d.length(),sl=new THREE.Mesh(new THREE.CylinderGeometry(.215,.30,L,22,1,true),GRIP.sl||(GRIP.sl=noBump(new THREE.MeshPhongMaterial({color:0x1f2c55,shininess:6,specular:0x101010,side:2}))));sl.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),d.normalize());sl.position.copy(a).add(b).multiplyScalar(.5);g.add(sl);}
-  g.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};o.userData.noOcc=true;});g.scale.setScalar(.1);return g;}
-propsWhen(()=>setTimeout(()=>vis(()=>{gripHand('can');}),2600));
 // first person: what refreshHeld puts in front of the camera
-function heldDrink(h){const o=new THREE.Group(),d=drinkMesh(h.g),g=gripHand(GOODS[h.g].k);o.add(d);o.add(g);if(GOODS[h.g].k==='bottle'||GOODS[h.g].k==='big')d.position.y=.012;o.userData.sip=d;const c=clothMat(outfitType(me).top||0x1f2c55);GRIP.sl.color.copy(c.color);c.dispose();o.traverse(m=>{m.frustumCulled=false;m.raycast=()=>{};});return o;}
+function heldDrink(h){const o=new THREE.Group(),d=drinkMesh(h.g);o.add(d);if(GOODS[h.g].k==='bottle'||GOODS[h.g].k==='big')d.position.y=.012;o.userData.sip=d;o.traverse(m=>{m.frustumCulled=false;m.raycast=()=>{};});return o;}
 const HDP={e:0,sx:0,sy:0,yaw:0,pitch:0,am:0};
 // a mug: carried by its handle, tipped until the drink reaches the lip
 function mugPose(dt,e,lf,mr,gu,w,t,k){const D=HDP,a=.05+(.62+.92*(1-lf)+.10)*e,c=Math.cos(a),s=Math.sin(a),x=(.195+(.0815-.195)*e)*mr,mx=-.128+.004*Math.sin(t*1.4),my=-.082;
@@ -9211,11 +9308,8 @@ function heldPose(dt){const sip=heldMesh&&heldMesh.userData.sip,gl=!sip&&heldMes
   const mv=players[me]&&players[me].moved,t=performance.now()/1000,w=mv?1:.12,k=DRK.k,gu=e>.98&&(P.sipG||0)<.2?Math.sin((P.sipG||0)/.2*Math.PI)*.004:0;
   if(gl){mugPose(dt,e,lf,mr,gu,w,t,k);return;}const x0=.165*mr,y0=sip?-.170:-.235,z0=-.37;held.position.set(x0+(-.006-x0)*e+D.sx+Math.sin(bob*.5)*.007*w+Math.sin(t*.8)*.012*k*(1-e),y0+(-.112-y0)*e+D.sy*(1-e)+Math.abs(Math.cos(bob*.5))*.007*w+Math.sin(t*1.4)*.002+gu,z0+(-.168-z0)*e);
   held.rotation.set((.12+(1.16+.78*(1-lf)-.12)*e),(.10*mr)*(1-e),(-.10*mr)*(1-e)+Math.sin(t*1.1)*.10*k*(1-e));
-  if(sip){sip.rotation.y=-.34*mr*(1-e);drinkState(sip,hand);const g=heldMesh.children[1];if(Math.sign(g.scale.x)!==mr)g.scale.x=.1*mr;
+  if(sip){sip.rotation.y=-.34*mr*(1-e);drinkState(sip,hand);
     const s=skyMode(),am=W.outside||W.home&&!HOME.lightOn?(s==='day'?1:s==='dusk'?.86:.74):1;if(D.am!==am||D.n!==DKA.length){D.am=am;D.n=DKA.length;DKA.forEach(m=>{if(m.isMeshMatcapMaterial)m.color.copy(m.userData.c0).multiplyScalar(am);});}}}
-// the same drink in a figure's right hand (my friend, me in a mirror)
-function holdDrink(c,h,sip,dt){const on=isSipGood(h)||!!(h&&h.type==='goods'&&isDrinkGood(h.g)),key=on?h.g:null;if(c.dkK!==key){c.dkK=key;if(c.dkM){c.dkM.parent&&c.dkM.parent.remove(c.dkM);c.dkM=null;}if(key&&c.hands){c.dkM=vis(()=>drinkMesh(key));c.dkM.traverse(o=>{o.raycast=()=>{};o.userData.noFX=1;});c.hands[0].add(c.dkM);}}
-  if(!on||!c.dkM)return false;armTo(c,0,sip>.35?'can2':'can1',dt,sip>.35?7:6);const p=c.dkM,hd=c.hands[0],q=KRMQ;drinkState(p,h);hd.updateWorldMatrix(true,false);hd.getWorldQuaternion(q[0]).invert();c.g.getWorldQuaternion(q[1]);q[2].setFromAxisAngle(HPX,-(sip||0)*(1.15+.5*(1-(h.left==null?1:h.left))));p.quaternion.copy(q[0]).multiply(q[1]).multiply(q[2]);HPV.set(-.012,.004,.026).applyQuaternion(q[1]).applyQuaternion(q[0]);p.position.set(0,-.075,0).add(HPV);if(sip>.35)c.head.rotation.x-=sip*.22;return true;}
 // ---- the button: a ring that empties with the can
 function sipBtn(){const b=$('#sip'),k=W.running&&!W.slept&&!menuOpen?sipKind():'',on=!!k&&!(k==='g'&&hand.left<=0&&!(P.sip>0));if(b.hidden===on){b.hidden=!on;if(!on){input.drk=false;b.classList.remove('down');}}if(!on)return;
   const lf=k==='g'?(hand.left==null?1:hand.left):clamp(gSum(hand)/6,0,1),s=(lf*100).toFixed(1);if(b.dataset.l!==s){b.dataset.l=s;b.style.setProperty('--l',s+'%');}const i=!(W.outside||W.home||W.store)||soccerMode();if(b.classList.contains('in')!==i)b.classList.toggle('in',i);}
@@ -9242,15 +9336,8 @@ function pourParts(G){const L=[];for(const k of['whisky','shochu','lemon']){cons
   // the racked mugs again, in the same glass as the one in my hand
   const src=mugGeo(24),P=src.attributes.position,N=src.attributes.normal,T=src.attributes.th,p=[],n=[],t=[],ix=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++){const a=(i*2+j)*.8+2,c=Math.cos(a),s=Math.sin(a),o=p.length/3;for(let v=0;v<P.count;v++){const x=P.getX(v),y=-P.getY(v),z=P.getZ(v),q=N.getX(v),w=-N.getY(v),r=N.getZ(v);p.push(2.95-.115+i*.115+x*c+z*s,.96+.012+.1455+y,-3.06-.11+j*.11-x*s+z*c);n.push(q*c+r*s,w,-q*s+r*c);t.push(T.getX(v));}for(let v=0;v<src.index.count;v++)ix.push(o+src.index.getX(v));}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('th',new THREE.Float32BufferAttribute(t,1));g.setIndex(ix);const m=new THREE.Mesh(g,glSh('mug',{uCold:{value:0},uLv:{value:0},uS:{value:1}},Object.assign({side:2,depthWrite:false},GLB)));m.renderOrder=5;m.raycast=()=>{};m.userData.noOcc=1;G.add(m);}
-// ---- a fist through the handle (right) and a hand round a bottle (left)
-function mugHand(){const k='mug';if(GRIP.g[k])return GRIP.g[k];gripHand('can');const g=GRIP.g[k]=new THREE.Group(),h=new THREE.Mesh(gripGeo(.075,1),GRIP.sm);h.onBeforeRender=(r,s,c,g_,m)=>sunTint(m,s);g.add(h);
-  {const n=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),GRIP.nm),d=new THREE.Vector3(-.42,.62,.66).normalize(),o=new THREE.Vector3(-.80,.18,-.35);o.addScaledVector(d,-o.dot(d)).normalize();n.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(d,o),d,o));n.position.set(-.175,.462,.175).addScaledVector(d,.050).addScaledVector(o,.010);n.scale.set(.040,.014,.052);n.onBeforeRender=(r,s,c,g_,m)=>sunTint(m,s);g.add(n);}
-  g.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};o.userData.noOcc=true;});g.scale.setScalar(.1);return g;}
-function armMesh(k){return GRIP[k]||(GRIP[k]=(()=>{const g=new THREE.CylinderGeometry(.0225,.040,1,22,1,true);g.translate(0,-.5,0);const m=new THREE.Mesh(g,GRIP.sl);m.frustumCulled=false;m.raycast=()=>{};m.userData.noOcc=true;return m;})());}
 const _a1=new THREE.Vector3(),_a2=new THREE.Vector3(),_a3=new THREE.Vector3(0,-1,0),_qa=new THREE.Quaternion(),_qb=new THREE.Quaternion(),_qc=new THREE.Quaternion(),_ea=new THREE.Euler();
-// from the wrist (local point of the hand) to a shoulder given in the camera's own frame; the mesh hangs on the camera
-function armTo2(m,hd,wr,sh){hd.updateWorldMatrix(true,false);_a1.set(...wr);hd.localToWorld(_a1);camera.worldToLocal(_a1);_a2.set(...sh).sub(_a1);m.position.copy(_a1);m.scale.set(1,_a2.length(),1);m.quaternion.setFromUnitVectors(_a3,_a2.normalize());}
-function heldMug(h){const o=new THREE.Group(),m=mugBase(48),D=m.userData.mug;D.hold=1;m.position.set(-.0815,-.0720,0);o.add(m);o.userData.mug=m;const g=mugHand();o.add(g);o.add(armMesh('armR'));o.userData.arm=GRIP.armR;const c=clothMat(outfitType(me).top||0x1f2c55);GRIP.sl.color.copy(c.color);c.dispose();o.traverse(q=>{q.frustumCulled=false;q.raycast=()=>{};});glassSet(m,h,1);PV.c=null;return o;}
+function heldMug(h){const o=new THREE.Group(),m=mugBase(48),D=m.userData.mug;D.hold=1;m.position.set(-.0815,-.0720,0);o.add(m);o.userData.mug=m;o.traverse(q=>{q.frustumCulled=false;q.raycast=()=>{};});glassSet(m,h,1);PV.c=null;return o;}
 // ---- the stream: a tube along a path that is worked out again every frame
 const JET={n:18,k:8};function jet(){if(JET.m)return JET;const g=new THREE.BufferGeometry(),{n,k}=JET;JET.p=new Float32Array(n*k*3);JET.q=new Float32Array(n*k*3);JET.h=new Float32Array(n*k);const I=[];for(let i=0;i<n-1;i++)for(let j=0;j<k;j++){const a=i*k+j,b=i*k+(j+1)%k;I.push(a,a+k,b,b,a+k,b+k);}
   g.setAttribute('position',new THREE.BufferAttribute(JET.p,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('normal',new THREE.BufferAttribute(JET.q,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('th',new THREE.BufferAttribute(JET.h,1).setUsage(THREE.DynamicDrawUsage));g.setIndex(I);
@@ -9260,7 +9347,7 @@ function jetDraw(pts,rad,s0,s1){const J=jet(),{n,k}=J,L=[0];for(let i=1;i<pts.le
     let r=rad(s,s/T)*(1+.08*Math.sin(s*210-tm*52)+.07*Math.sin(s*95-tm*31));if(i===0&&s0>0||i===n-1)r*=.35;for(let c=0;c<k;c++){const A=c/k*Math.PI*2,w=Math.cos(A),v=Math.sin(A),q=(i*k+c)*3,nx=x.x*w+y.x*v,ny=x.y*w+y.y*v,nz=x.z*w+y.z*v;J.p[q]=p.x+nx*r;J.p[q+1]=p.y+ny*r;J.p[q+2]=p.z+nz*r;J.q[q]=nx;J.q[q+1]=ny;J.q[q+2]=nz;J.h[i*k+c]=s;}}
   const g=J.m.geometry.attributes;g.position.needsUpdate=g.normal.needsUpdate=g.th.needsUpdate=true;return true;}
 // ---- every frame while a mug is in my hand (from heldPose, after its resting pose is set)
-function pourPose(dt){const V=PV,o=heldMesh&&heldMesh.userData.mug?heldMesh:null,m=o&&o.userData.mug,D=m&&m.userData.mug;if(!m||!isGlass(hand)){if(V.c||V.e||V.be){V.c=null;V.e=0;V.k=null;V.fl=0;V.be=0;V.s1=0;pourBtl(0);if(JET.m)JET.m.visible=false;if(GRIP.armL)GRIP.armL.visible=false;}return;}
+function pourPose(dt){const V=PV,o=heldMesh&&heldMesh.userData.mug?heldMesh:null,m=o&&o.userData.mug,D=m&&m.userData.mug;if(!m||!isGlass(hand)){if(V.c||V.e||V.be){V.c=null;V.e=0;V.k=null;V.fl=0;V.be=0;V.s1=0;pourBtl(0);if(JET.m)JET.m.visible=false;}return;}
   const C=hand.comp;if(!V.c||V.h!==hand){V.h=hand;V.c={...C};D.vol=clamp(gSum(hand)/POUR_MAX,0,1);}
   const on=P.prk&&W.t-P.prt<.36&&!W.outside&&!W.home&&!W.store;if(on&&V.k!==P.prk&&!V.fl){if(V.k&&V.k!==P.prk){V.be=0;pourBtl(0);}V.k=P.prk;}
   let need=null;for(const k in C){const d=C[k]-(V.c[k]||0);if(d<-.001)V.c[k]=C[k]+Math.max(0,-d-dt*12)*1;else if(d>.004){if(V.k&&PSTN[k]&&(k===V.k||V.e>.3))need=k;else V.c[k]=C[k];}}
@@ -9286,12 +9373,12 @@ function pourPose(dt){const V=PV,o=heldMesh&&heldMesh.userData.mug?heldMesh:null
       jetDraw(pts,(s,u)=>R0*(1-.28*Math.min(1,s*6))*(wall&&u>.55?1.5:1)*gl,V.s0,V.s1);D.hit=(D.hit||new THREE.Vector3()).copy(p);}else if(JET.m)JET.m.visible=false;
   }else{if(JET.m)JET.m.visible=false;if(V.be>0||V.bk)pourBtl(0);if(e===0){V.s0=V.s1=0;if(!on)V.k=null;}}
   for(const k in V.lev){const l=V.lev[k],a=V.k===k?e*(V.fl?1:.0):0;l.rotation.x+=((a?.62:0)-l.rotation.x)*Math.min(1,dt*14);}
-  const g=o.children[1],mr=phoneShown?-1:1;if(Math.sign(o.scale.x)!==mr)o.scale.x=mr;armTo2(o.userData.arm,g,[.56,-1.18,.24],[.27*mr,-.50,-.03]);if(o.userData.arm.parent!==camera)camera.add(o.userData.arm);o.userData.arm.visible=heldMesh.visible;}
+  o.rotation.y=phoneShown?Math.PI:0;}
 // a bottle in my left hand: lifted off the counter, tipped over the mug; returns where its mouth is
-function pourBtl(e,k,mouth,st){const V=PV;if(V.bk&&(V.bk!==k||!e)){const B=V.bt[V.bk],s=PSTN[V.bk];if(B){B.position.set(...s.b);B.quaternion.set(0,0,0,1);if(B.userData.cap)B.userData.cap.visible=true;if(V.lh)B.remove(V.lh);}if(GRIP.armL)GRIP.armL.visible=false;V.bk=null;}if(!e||!k)return null;const B=V.bt[k];if(!B)return mouth?new THREE.Vector3(mouth.x-.03,mouth.y+.05,mouth.z):null;
-  if(V.bk!==k){V.bk=k;gripHand('can');const R=st.g==='can'?.331:.46;if(!GRIP['L'+R]){const h=new THREE.Group(),q=new THREE.Mesh(gripHand(st.g).children[0].geometry,GRIP.sm);q.onBeforeRender=(r,s,c,g_,m)=>sunTint(m,s);h.add(q);h.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};});GRIP['L'+R]=h;}V.lh=GRIP['L'+R];V.lh.scale.set(-.1*st.gs,.1,.1*st.gs);V.lh.rotation.y=1.45;V.lh.position.y=st.h*.36;B.add(V.lh);if(B.userData.cap)B.userData.cap.visible=false;camera.add(armMesh('armL'));}
+function pourBtl(e,k,mouth,st){const V=PV;if(V.bk&&(V.bk!==k||!e)){const B=V.bt[V.bk],s=PSTN[V.bk];if(B){B.position.set(...s.b);B.quaternion.set(0,0,0,1);if(B.userData.cap)B.userData.cap.visible=true;}V.bk=null;}if(!e||!k)return null;const B=V.bt[k];if(!B)return mouth?new THREE.Vector3(mouth.x-.03,mouth.y+.05,mouth.z):null;
+  if(V.bk!==k){V.bk=k;if(B.userData.cap)B.userData.cap.visible=false;}
   const E=e*e*(3-2*e),f=PV.c?clamp((10-PV.c[k])/10,0,1):1,q=_qb.setFromEuler(_ea.set(.10,0,-(1.72+.16*(1-f)+(PV.fl?.03*Math.sin(glNow()*30):0)),'YXZ')),tip=new THREE.Vector3(0,st.h,0).applyQuaternion(q),bp=new THREE.Vector3(mouth.x-.030,mouth.y+.040,mouth.z).sub(tip);
-  B.position.set(...st.b).lerp(bp,E);B.position.y+=.05*Math.sin(E*Math.PI);B.quaternion.set(0,0,0,1).slerp(q,E);B.updateWorldMatrix(true,true);armTo2(GRIP.armL,V.lh,[.56*(st.g==='can'?.9:1.1),-1.16,.22],[-.34,-.44,-.02]);GRIP.armL.visible=true;return new THREE.Vector3(0,st.h,0).applyMatrix4(B.matrixWorld);}
+  B.position.set(...st.b).lerp(bp,E);B.position.y+=.05*Math.sin(E*Math.PI);B.quaternion.set(0,0,0,1).slerp(q,E);B.updateWorldMatrix(true,true);return new THREE.Vector3(0,st.h,0).applyMatrix4(B.matrixWorld);}
 // lean in a little to watch the glass
 function pourEye(){const e=PV.e*PV.e*(3-2*PV.e);if(e<=0||!PV.k)return;const s=PSTN[PV.k],b=!s.n,t=b?[s.b[0]+.075,s.b[1]+.155,s.b[2]+.165]:[s.n[0]+.015,s.n[1]-.085,s.n[2]],w=s.yaw?-1:1,p=camera.position,k=e*.92;p.x+=(t[0]-.02*w-p.x)*k;p.y+=(t[1]+.165-p.y)*k;p.z+=(t[2]+(b?.42:.36)*w-p.z)*k;camera.fov*=1-.36*e;camera.updateProjectionMatrix();
   _ea.set(Math.atan2(t[1]-p.y,Math.hypot(t[0]-p.x,t[2]-p.z)),Math.atan2(-(t[0]-p.x),-(t[2]-p.z)),0,'YXZ');_qb.setFromEuler(_ea);camera.quaternion.slerp(_qb,k);}
@@ -9330,13 +9417,12 @@ function pourSound(dt){if(!AC||!MIX.bus)return;pourMake();
 // one short pour (a helper at the taps, a splash)
 function pourSnip(k,dur,vol,f0=.25,f1=.6){if(!AC||!MIX.bus)return;const s=AC.createBufferSource(),pk=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime,F=f=>343/(4*(.026+.112*(1-f)));s.buffer=pourBuf(k);pk.type='peaking';pk.Q.value=4;pk.gain.value=9;pk.frequency.setValueAtTime(F(f0),t);pk.frequency.exponentialRampToValueAtTime(F(f1),t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.setValueAtTime(vol,t+Math.max(.04,dur-.08));g.gain.linearRampToValueAtTime(0,t+dur);s.connect(pk).connect(g).connect(MIX.bus);s.loop=true;s.start(t,Math.random()*2);s.stop(t+dur+.05);}
 Object.assign(sfx,{pour(k){pourSnip(k==='beer'?'beer':k==='water'?'water':'soda',.42,.34);},crewPour(k,x,z,dur){const p=players[me].pos,d=Math.hypot(x-p.x,z-p.z);pourSnip(k,dur,POURV[k]*.8/(1+d*.55),.05,.9);},ice(){[0,.055,.13].forEach((t,i)=>{tone(1900+Math.random()*900,.07,'sine',.035,null,t);tone(3900+Math.random()*1500,.045,'triangle',.022,null,t+.003);burst(.02,3000,.06,'bandpass',t);});}});
-propsWhen(()=>setTimeout(()=>vis(()=>{mugHand();gripHand('big');}),4200));
 /* ================= the kitchen at work, as it is seen: oil boiling round the food, water in the sink, my hands washing a plate =================
    Follows f.food / f.up / washing from the simulation and never writes back. */
 const KV={on:0,wk:0,q:0,su:0,dt:0,e:0,W:null,P:null,sp:[],st:[],t:0};
 const dropVS='varying vec3 vP,vN,vL,vC,vX;varying float vH;void main(){vec4 p=vec4(position,1.);vec3 n=normal;\n#ifdef USE_INSTANCING\np=instanceMatrix*p;n=mat3(instanceMatrix)*n;\n#endif\nvec4 w=modelMatrix*p;vP=w.xyz;vN=n;vL=position;vC=vX=vec3(0.);vH=0.;gl_Position=projectionMatrix*viewMatrix*w;}';
 function dropSet(n,ti){const m=new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,5),glSh('drop',{uTi:{value:new THREE.Vector3(...ti)}},{vertexShader:dropVS,depthWrite:false}),n);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;m.raycast=()=>{};m.renderOrder=4;m.userData.noOcc=1;m.count=0;scene.add(m);return{m,L:[],n};}
-const _a3v=new THREE.Vector3(),_km=new THREE.Matrix4(),_kq=new THREE.Quaternion(),_kv=new THREE.Vector3(),_ks=new THREE.Vector3(),_kp=new THREE.Vector3(),_ku=new THREE.Vector3(0,1,0);
+const _km=new THREE.Matrix4(),_kq=new THREE.Quaternion(),_kv=new THREE.Vector3(),_ks=new THREE.Vector3(),_kp=new THREE.Vector3(),_ku=new THREE.Vector3(0,1,0);
 function dropAdd(D,x,y,z,vx,vy,vz,s,fl){if(D.L.length<D.n)D.L.push({x,y,z,vx,vy,vz,s,fl,t:0});}
 function dropRun(D,dt){let k=0;D.L=D.L.filter(d=>{d.t+=dt;d.vy-=9.8*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;return d.y>d.fl&&d.t<1.2;});for(const d of D.L){const v=Math.hypot(d.vx,d.vy,d.vz),st=1+Math.min(1.6,v*.55);_kv.set(d.vx,d.vy,d.vz).divideScalar(v||1);_kq.setFromUnitVectors(_ku,_kv);D.m.setMatrixAt(k++,_km.compose(_kp.set(d.x,d.y,d.z),_kq,_ks.set(d.s,d.s*st,d.s)));}D.m.count=k;D.m.visible=k>0;if(k)D.m.instanceMatrix.needsUpdate=true;}
 const vapTex=()=>KV.vt||(KV.vt=ctex(128,128,(g,w)=>{g.clearRect(0,0,w,w);const r=seedRand(4);for(let i=0;i<26;i++){const x=64+(r()-.5)*60,y=64+(r()-.5)*60,q=14+r()*24,G=g.createRadialGradient(x,y,0,x,y,q);G.addColorStop(0,'rgba(255,255,255,.10)');G.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=G;g.fillRect(0,0,w,w);}}));
@@ -9351,24 +9437,16 @@ function kitBuild(){KV.on=1;KV.pre=[1,2,3,4,5].map(i=>()=>karaB(i,9)).concat([0,
   const g=fdLathe([[.001,.0116],[.05,.0116],[.10,.0116],[.128,.0118],[.142,.0128],[.155,.0152],[.167,.0186]],40,[1,1,1],[0,0,0]).geo();KV.F=new THREE.Mesh(g,glSh('wash',KV.wu,Object.assign({depthWrite:false,side:2},GLB)));KV.F.renderOrder=3;KV.F.raycast=()=>{};KV.F.frustumCulled=false;
   // have every shader ready before it is first needed
   {const t=new THREE.Scene();[KV.F,p,KV.W.m,KV.O.m,stream].forEach(m=>t.add(m));renderer.compile(t,camera);[p,KV.W.m,KV.O.m,stream].forEach(m=>scene.add(m));t.remove(KV.F);}}
-// the sponge in my right hand, the plate held at its edge by the left
-function washHands(){if(KV.hs)return;gripHand('can');mugHand();const h=KV.hs=new THREE.Group(),q=new THREE.Mesh(gripHand('small').children[0].geometry,GRIP.sm);q.scale.setScalar(.1);h.add(q);const sp=new Bld(),bx=(w,H,d,c,y)=>{const g=fdPan([[w*.90,d*.90,y],[w,d,y+.003],[w,d,y+H-.003],[w*.9,d*.9,y+H]],.006,LC(c),[5,.9,1]);const m=fdPan([[w*.9,d*.9,y+.0005]],.006,LC(c),[5,.9,1]);return g.add(m);};sp.add(bx(.030,.085,.012,0xe8c93a,0),[0,-.012,-.006]).add(bx(.030,.085,.005,0x2f7f49,0),[0,-.012,.012]);const m=sp.mesh(0);m.position.y=.0;h.add(m);
-  const l=KV.hl=new THREE.Group(),k=new THREE.Mesh(gripGeo(.075,1),GRIP.sm);k.scale.set(-.1,.1,.1);l.add(k);[q,k].forEach(m=>m.onBeforeRender=(r,s,c,g_,mm)=>sunTint(mm,s));[h,l].forEach(o=>{o.traverse(m=>{m.frustumCulled=false;m.raycast=()=>{};m.userData.noOcc=true;});o.visible=false;scene.add(o);});}
 function washPose(dt){const near=Math.hypot(players[me].pos.x+3.25,players[me].pos.z+.9)<1.5,pl=isPlate(hand)&&!hand.stack&&!hand.food&&heldMesh&&heldMesh.userData.stain,on=pl&&washing>0&&near&&!W.outside&&!W.home&&!W.store&&!phoneShown;
   if(!isPlate(hand)){if(KV.e){KV.e=0;}KV.kp=0;}KV.kp=on?.5:Math.max(0,(KV.kp||0)-dt);const want=KV.kp>0&&pl&&near&&!phoneShown;KV.e=clamp(KV.e+(want?dt/.30:-dt/.34),0,1);const e=KV.e*KV.e*(3-2*KV.e);
-  if(isPlate(hand)&&heldMesh&&!heldMesh.userData.mug){heldMesh.position.set(0,0,0);heldMesh.rotation.set(.4,0,0);if(!hand.stack){heldMesh.position.set(-.065,.115,-.10);heldMesh.rotation.x=.55;}}
-  if(e<=0||!pl){if(KV.hs){KV.hs.visible=KV.hl.visible=false;if(KV.ar){GRIP.armR.visible=false;if(GRIP.armL)GRIP.armL.visible=false;KV.ar=0;}}if(KV.F&&KV.F.parent)KV.F.parent.remove(KV.F);return 0;}
-  washHands();camera.updateMatrixWorld();const t=glNow(),wb=on?1:0;KV.wb=(KV.wb||0)+(wb-(KV.wb||0))*Math.min(1,dt*6);const a=t*7.2,rx=.062*KV.wb,sx=Math.cos(a)*rx+Math.sin(a*.31)*.022-.030,sz=Math.sin(a)*rx*.85-.028+Math.cos(a*.23)*.018;
+  if(isPlate(hand)&&heldMesh&&!heldMesh.userData.mug){heldMesh.position.set(...HELD0.p);heldMesh.rotation.set(...HELD0.r);}
+  if(e<=0||!pl){if(KV.spg)KV.spg.visible=false;if(KV.F&&KV.F.parent)KV.F.parent.remove(KV.F);return 0;}
+  if(!KV.spg)KV.spg=vis(sponge);camera.updateMatrixWorld();const t=glNow(),wb=on?1:0;KV.wb=(KV.wb||0)+(wb-(KV.wb||0))*Math.min(1,dt*6);const a=t*7.2;
   // the plate leans towards me under the tap, the water strikes its upper half
   const tl=.52+.03*Math.sin(t*2.1),C=_kv.set(-3.252+.006*Math.sin(t*3.3),1.055+.004*Math.sin(a),-.952+.006*Math.sin(t*2.7));_qa.setFromEuler(_ea.set(-tl,.10*Math.sin(t*1.3),.05*Math.sin(t*2.2),'YXZ'));
   held.updateWorldMatrix(true,false);const p=held.worldToLocal(C.clone());held.getWorldQuaternion(_qc).invert().multiply(_qa);heldMesh.position.lerp(p,e);heldMesh.quaternion.slerp(_qc,e);heldMesh.updateWorldMatrix(true,true);
-  if(KV.F.parent!==heldMesh)heldMesh.add(KV.F);const M=heldMesh.matrixWorld,inv=_km.copy(M).invert(),top=_kp.set(-3.25,1.42,-.9).applyMatrix4(inv),dir=_ks.set(0,-1,0).transformDirection(inv),q=(.0116-top.y)/dir.y;KV.wu.uH.value.set(top.x+dir.x*q,0,top.z+dir.z*q);const hit=KV.wu.uH.value.clone();hit.y=.0116;hit.applyMatrix4(M);KV.hit=e>.85&&washing>0?hit:null;KV.wu.uSp.value.set(sx,sz,0);
-  const H=KV.hs,L=KV.hl;[H,L].forEach(o=>{o.visible=e>.3;if(o.parent!==heldMesh)heldMesh.add(o);});
-  // sponge: its end on the plate, wrist up and towards me on the right
-  _a1.set(.44,-.60,.56).normalize();H.quaternion.setFromUnitVectors(_ku,_a1);H.rotateY(-.6);H.position.set(sx,.0135,sz).addScaledVector(_a1,-.074);H.position.y+=.05*(1-KV.wb);
-  L.position.set(.158,.012,-.02);L.quaternion.setFromRotationMatrix(_km.makeBasis(_a1.set(-1,0,0),_a2.set(0,0,1),_a3v.set(0,1,0)));L.rotateY(4.7124);
-  armMesh('armL');armMesh('armR');KV.ar=1;[GRIP.armL,GRIP.armR].forEach(o=>{if(o.parent!==camera)camera.add(o);o.visible=e>.3;});GRIP.sl.color.copy(KV.slc||(KV.slc=(()=>{const c=clothMat(outfitType(me).top||0x1f2c55),k=c.color.clone();c.dispose();return k;})()));
-  H.updateWorldMatrix(true,true);L.updateWorldMatrix(true,true);armTo2(GRIP.armR,H.children[0],[.80,-1.2,.24],[.36,-.42,.02]);armTo2(GRIP.armL,L.children[0],[.56,-1.18,.24],[-.34,-.44,.0]);return e;}
+  if(KV.F.parent!==heldMesh)heldMesh.add(KV.F);const M=heldMesh.matrixWorld,inv=_km.copy(M).invert(),top=_kp.set(-3.25,1.42,-.9).applyMatrix4(inv),dir=_ks.set(0,-1,0).transformDirection(inv),q=(.0116-top.y)/dir.y;KV.wu.uH.value.set(top.x+dir.x*q,0,top.z+dir.z*q);const hit=KV.wu.uH.value.clone();hit.y=.0116;hit.applyMatrix4(M);KV.hit=e>.85&&washing>0?hit:null;
+  KV.spg.visible=e>.25;if(KV.spg.parent!==heldMesh)heldMesh.add(KV.spg);spongeFor(_gM[3].identity().makeRotationY(Math.PI),t,KV.wb,_fM[1]).decompose(KV.spg.position,KV.spg.quaternion,_gV[1]);KV.wu.uSp.value.set(KV.spg.position.x,KV.spg.position.z,0);return e;}
 // lean over the sink
 function washEye(){const e=KV.e*KV.e*(3-2*KV.e)*.94;if(e<=0||!isPlate(hand))return;const p=camera.position,t=[-3.25,1.055,-.93];p.x+=(t[0]+.02-p.x)*e;p.y+=(t[1]+.47-p.y)*e;p.z+=(t[2]-.40-p.z)*e;_ea.set(Math.atan2(t[1]-p.y,Math.hypot(t[0]-p.x,t[2]-p.z)),Math.atan2(-(t[0]-p.x),-(t[2]-p.z)),0,'YXZ');_qb.setFromEuler(_ea);camera.quaternion.slerp(_qb,e);camera.fov*=1-.25*e;camera.updateProjectionMatrix();}
 const _fw=new THREE.Vector3();
@@ -10771,10 +10849,10 @@ function viewUpdate(dt){
 function render(dt){
   shake=Math.max(0,shake-dt*1.2);const Rn=Math.random,cp=camPose(),inC=W.outside&&(CAR.inCar||W.ride!=null);
   camera.position.set(cp[0]+(Rn()-.5)*shake*.12,cp[1]+(inC?0:Math.sin(bob)*(.02+.022*DRK.k))+(Rn()-.5)*shake*.12,cp[2]);
-  if(inC){const bf=BASEF+Math.min(16,Math.abs(CAR.v)*.42)+DRK.fov*.6;if(heldMesh)heldMesh.visible=W.ride!=null;if(Math.abs(camera.fov-bf)>.05){camera.fov=bf;camera.updateProjectionMatrix();}}else{const mh=myHand(),sp=players[me]&&players[me].P.scope&&mh&&mh.type==='weapon'&&mh.w==='rifle',tf=sp?14:PCV.e>0?BASEF+(PC_FOV-BASEF)*pcEase():BASEF+DRK.fov;if(camera.fov!==tf){camera.fov=tf;camera.updateProjectionMatrix();}if(heldMesh&&hand&&hand.type==='weapon'&&hand.w==='knife'){const k=P.slashT!=null?(W.t-P.slashT)/.3:1,e=k>=0&&k<1?Math.sin(k*Math.PI):0;heldMesh.rotation.set(-1.1*e,1.3*e,.6*e);heldMesh.position.set(-.02-.18*e,-.02+.08*e,-.04-.12*e);}
+  if(inC){const bf=BASEF+Math.min(16,Math.abs(CAR.v)*.42)+DRK.fov*.6;if(heldMesh)heldMesh.visible=W.ride!=null;if(Math.abs(camera.fov-bf)>.05){camera.fov=bf;camera.updateProjectionMatrix();}}else{const mh=myHand(),sp=players[me]&&players[me].P.scope&&mh&&mh.type==='weapon'&&mh.w==='rifle',tf=sp?14:PCV.e>0?BASEF+(PC_FOV-BASEF)*pcEase():BASEF+DRK.fov;if(camera.fov!==tf){camera.fov=tf;camera.updateProjectionMatrix();}if(heldMesh&&hand&&hand.type==='weapon'&&hand.w==='knife'){const k=P.slashT!=null?(W.t-P.slashT)/.3:1,e=k>=0&&k<1?Math.sin(k*Math.PI):0;heldMesh.rotation.set(-1.1*e,1.3*e,.6*e);heldMesh.position.set(-.03-.18*e,.07+.08*e,-.12*e);}
     const so=$('#scopeUI');if(so&&so.hidden===sp){so.hidden=!sp;document.body.classList.toggle('scoping',sp);if(sp&&menuOpen)openMenu(false);if(sp)resetPtrs();}if(heldMesh)heldMesh.visible=!sp&&PCV.e<=0;}
   if(inC&&Math.abs(CAR.v)>14)shake=Math.max(shake,(Math.abs(CAR.v)-14)*.004);
-  camera.rotation.set((cp[4]!=null?cp[4]:view.pitch),cp[3],(Rn()-.5)*shake*.05);drunkEye();pourEye();washEye();heldPose(dt);pourPose(dt);kitVis(dt);pourSound(dt);endPose(dt);
+  camera.rotation.set((cp[4]!=null?cp[4]:view.pitch),cp[3],(Rn()-.5)*shake*.05);drunkEye();pourEye();washEye();heldPose(dt);pourPose(dt);kitVis(dt);pourSound(dt);
   
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;
     if(p.kind==='d'){p.vy-=4*dt;p.m.position.x+=p.vx*dt;p.m.position.z+=p.vz*dt;}
@@ -10782,11 +10860,11 @@ function render(dt){
     if(p.kind==='s'){const k=1-p.life/p.max;p.m.scale.setScalar(.2+k*p.grow);p.m.material.opacity=p.op*(1-k);}
     if(p.life<=0){scene.remove(p.m);p.m.material.dispose();parts.splice(i,1);}}
   const sc=W.store&&STORES[W.store].scene?STORES[W.store].scene:W.home&&HOME.scene?HOME.scene:(W.outside&&OUT.scene?OUT.scene:scene);if(HOME.sweat&&sc===HOME.scene){const r=roomOf(me);HOME.sweat.forEach(S=>{S.m.visible=S.room===r;});}footsteps();fxStep(dt);rainStep(dt,sc);wreckSmoke(dt);gfFollow(dt);detailCull(sc,camera);if(sc===OUT.scene){lightCap(sc,camera);walkersOut(dt);}else if(W.store==='vbase'||W.store==='bpan')lightCap(sc,camera,3);if(camera.parent!==sc){sc.add(camera);camera.far=sc===scene?40:sc===OUT.scene?170:(sc.userData.far||30);camera.updateProjectionMatrix();}
-  if(!HDP.on){const hx=phoneShown?-.22:.22;held.position.x+=(hx-held.position.x)*Math.min(1,dt*12);}phoneHold(dt);pcHold(dt);if(IZK.on&&sc===scene)izUpdate();shTick();avTick(dt);pplTick();drawScene(sc,dt);drunkPost(dt);drunkEar();
+  if(!HDP.on){const hx=phoneShown?-.22:.22;held.position.x+=(hx-held.position.x)*Math.min(1,dt*12);}phoneHold(dt);vis(()=>selfHands(dt));endPose(dt);pcHold(dt);if(IZK.on&&sc===scene)izUpdate();shTick();avTick(dt);pplTick();drawScene(sc,dt);drunkPost(dt);drunkEar();
 }
 propsWhen(()=>setTimeout(()=>vis(()=>{phoneRig();}),1200));
 setTimeout(mpResumeBoot,0);
-if(window.__TEST__)window.__G={KV,FDG,fdMat,TREL,PV,PSN,pourBuf,pourSnip,mugTick,pm_:()=>predictMe(),fig_:{buildModel,rigUpdate,holdDrink,outfitType,OUT,armTo,vis},DRK,DPP,GRIP,drunkWalk,sipStep,setHand,heldO:()=>heldMesh,input_:input,krT_:()=>krT(),KRK,KRS,KRA,krStart,krIn,krP,krHud,krTv,krWalk,openKrUI,player_:()=>player,withPlayer,tlFrame,SHK,occluders,skyMode,carHolder,vkDress,VK,startCommute,sfx,toast,sub,popMoney,SMP,goalFlash,playerShout,stTrain,trainSeg,nextDeps,gmNow,rushNow,arrest,R_,rTurn,rBuy,rGacha,noOpenShame,GLINE,RAMEN,health,TOPS_W,GYM,gymStart,gymStop,gymRelease,gymPress,gymMember,STORES,enterStore,applyLook,lookOf,lookCode,openLookUI,wearItem,outfitKey,OWN,forceSleep,dayWrap,get gOrd(){return W.gOrd;},leaveHome,enterCar,get trays(){return trays;},CARRYDAY,openGuestShop,enterAsGuest,guestSit,guestOrder,guestKeys,startPassout,sleepNow,exitHome,enterHome,crewReact,PARTIES,SLOTS,spawnParty,trySpawnParty,staffN,tgtKeys,partyServeDrink,partyServeFood,groupCards,PASS,putPass,sgServeBeer,sgServeFood,setJob,SEKKYO,GLINE,meddle,fryers,get rack(){return rack;},lineThreads,LW,JOB_NAME,setSky,NIGHT,buildOut,CREW_NOW,crewToday,MAKA,DAY,CREW,isWorkDay,OWN,SOCCER,get player(){return player;},faceUpdate,buildModel,NORMAL_TYPES,setExpr,renderer,THREE,occluders,walkHome,storeWalk,buildStore,W,P,get customers(){return customers;},regulars,cops,seats,player,messes,S,doors,setHand,getHand:()=>hand,newGlass,serveDrink,drinkLabel,spawn,hitPerson,playerAttack,findPath,persons,setYaw:v=>{yaw=v;view.yaw=v;},BIKE,render,canvas,camera,CARRY,pickUp,carryUse,startPassout,goOutsideFront,drawTownMap,HOME,DRV,goHome,leaveHome,openingTasks,RETA,get startMode(){return startMode;},CAR,OUT,goOutside,doAction,get view(){return view;},openMenu,setPitch:v=>{pitch=v;view.pitch=v;},MP,get players(){return players;},get me(){return me;},walkOut,otherCars,OOBST,walkable,floorAt,BANK,STORES,GOODS,storeOpen,gameClock,actionItems,locOf,VEH,aptOf,seedR,simStep,sampleInput,input,hashState,quantize,startMulti,hits,get later(){return LATER;},withPlayer,toSolo,update,startGame,get toiletUser(){return toiletUser;},trays,shout:playerShout,regQueue,SG,SGT,startStudents,returners,lostItems,dropLost,startClosing,closingTasks,get returns(){return returns;},setShopLights,endGame};
+if(window.__TEST__)window.__G={gripKind,armGrip,phoneMask,KV,FDG,fdMat,TREL,PV,PSN,pourBuf,pourSnip,mugTick,pm_:()=>predictMe(),fig_:{buildModel,rigUpdate,outfitType,OUT,armTo,vis},DRK,DPP,SELF,figHands,gripFor,players_:()=>players,drunkWalk,sipStep,setHand,heldO:()=>heldMesh,input_:input,krT_:()=>krT(),KRK,KRS,KRA,krStart,krIn,krP,krHud,krTv,krWalk,openKrUI,player_:()=>player,withPlayer,tlFrame,SHK,occluders,skyMode,carHolder,vkDress,VK,startCommute,sfx,toast,sub,popMoney,SMP,goalFlash,playerShout,stTrain,trainSeg,nextDeps,gmNow,rushNow,arrest,R_,rTurn,rBuy,rGacha,noOpenShame,GLINE,RAMEN,health,TOPS_W,GYM,gymStart,gymStop,gymRelease,gymPress,gymMember,STORES,enterStore,applyLook,lookOf,lookCode,openLookUI,wearItem,outfitKey,OWN,forceSleep,dayWrap,get gOrd(){return W.gOrd;},leaveHome,enterCar,get trays(){return trays;},CARRYDAY,openGuestShop,enterAsGuest,guestSit,guestOrder,guestKeys,startPassout,sleepNow,exitHome,enterHome,crewReact,PARTIES,SLOTS,spawnParty,trySpawnParty,staffN,tgtKeys,partyServeDrink,partyServeFood,groupCards,PASS,putPass,sgServeBeer,sgServeFood,setJob,SEKKYO,GLINE,meddle,fryers,get rack(){return rack;},lineThreads,LW,JOB_NAME,setSky,NIGHT,buildOut,CREW_NOW,crewToday,MAKA,DAY,CREW,isWorkDay,OWN,SOCCER,get player(){return player;},faceUpdate,buildModel,NORMAL_TYPES,setExpr,renderer,THREE,occluders,walkHome,storeWalk,buildStore,W,P,get customers(){return customers;},regulars,cops,seats,player,messes,S,doors,setHand,getHand:()=>hand,newGlass,serveDrink,drinkLabel,spawn,hitPerson,playerAttack,findPath,persons,setYaw:v=>{yaw=v;view.yaw=v;},BIKE,render,canvas,camera,CARRY,pickUp,carryUse,startPassout,goOutsideFront,drawTownMap,HOME,DRV,goHome,leaveHome,openingTasks,RETA,get startMode(){return startMode;},CAR,OUT,goOutside,doAction,get view(){return view;},openMenu,setPitch:v=>{pitch=v;view.pitch=v;},MP,get players(){return players;},get me(){return me;},walkOut,otherCars,OOBST,walkable,floorAt,BANK,STORES,GOODS,storeOpen,gameClock,actionItems,locOf,VEH,aptOf,seedR,simStep,sampleInput,input,hashState,quantize,startMulti,hits,get later(){return LATER;},withPlayer,toSolo,update,startGame,get toiletUser(){return toiletUser;},trays,shout:playerShout,regQueue,SG,SGT,startStudents,returners,lostItems,dropLost,startClosing,closingTasks,get returns(){return returns;},setShopLights,endGame};
 if(window.__TEST__)Object.assign(window.__G,{IZK,TL,tlFrame,makePlate,makeFood,PHV,armTo,rigUpdate,bakeFig,FIGS,placePax,walkOut,WALKX,DRIVE,PROPS,propPut,propMerge,renderer,OUT,HOME,mainScene:scene,frozenCheck,FROZEN,LamOrig,PhoOrig,OOBST,MAPB,VEH,goalEvent,CPRED,rookieMP,get BANK(){return BANK},rainDay,missionTick,dayAftermath,nextDay,AMBS,COPS_LIVE,ambulanceFor,nearWoman,gfList,GFM,gfAct,DAY,WRECKABLE,OWN,get handG(){return hand},get HKIT(){return HKIT},doAction,get heldMesh(){return heldMesh},bpWalk,get hand(){return hand},C4S,FXL,outfitType,buildModel,applyLook,setExpr,undressGuest,get CARRY(){return CARRY},NORMAL_TYPES,HX,emoteArms,emoteBody,rigUpdate,get input(){return input},sweatSurface,vbWalk,get AC(){return AC},FOOT,initAudio,vCaption,get BIKE(){return BIKE},get CAR(){return CAR}});
 if(window.__TEST__){window.__G.setCarEye=v=>{CAR_EYE=v;};window.__G.PPL=PPL;window.__G.AV=AV;window.__G.avTick=avTick;window.__G.CREW_LOOK=CREW_LOOK;window.__G.outfitType=outfitType;window.__G.STAFF_K=STAFF_K;window.__G.STAFF_S=STAFF_S;window.__G.MEDIC=MEDIC;window.__G.WT=[...WOMEN_TYPES,...GARA_TYPES,COP_TYPE,...(typeof STAFF_TYPES!=='undefined'?STAFF_TYPES:[])];window.__G.pplTick=pplTick;}
 camera.position.set(0,1.62,.2);
