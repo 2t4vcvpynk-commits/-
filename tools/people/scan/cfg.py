@@ -4,6 +4,7 @@ D=dict(sk=None,hair=(34,28,26),arm=0,leg=0,gray=0,des=0,flat=0,boots=0,ly=.62,ch
 A3='Female_Adult_03';A11='Female_Adult_11';A12='Female_Adult_12';B2='Business_Male_02';M9='Male_Adult_09';M10='Male_Adult_10'
 C={
 'Sports_Male_01':dict(bare=1,a={B2:1},g=(.3,.3),arm=1,leg=1,ly=2),
+'Sports_Male_04':dict(a={B2:.6,M10:.4},g=(.6,.5),hair=(36,29,26),arm=1,leg=1),
 'Female_Adult_02':dict(a={A11:.6,A3:.4},g=(.75,.8),hair=(44,33,29),leg=1),
 'Female_Adult_03':dict(a={A12:1},g=(.35,.3),arm=1),
 'Female_Adult_05':dict(a={A3:.7,A12:.3},g=(.65,.6)),
