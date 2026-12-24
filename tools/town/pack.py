@@ -1,6 +1,6 @@
 # three small pictures: tw_a = open sky (amount, lean x, lean z), tw_s = night light colour, tw_d = where it comes from
-import numpy as np,os;from PIL import Image;from scipy.ndimage import gaussian_filter as G
-Z=np.load('vol.npz');val=Z['val'].astype('f4');O='/home/user/-/public/onope/town/';os.makedirs(O,exist_ok=True)
+import numpy as np,os,sys;T=sys.argv[1];from PIL import Image;from scipy.ndimage import gaussian_filter as G
+Z=np.load('vol_'+T+'.npz');val=Z['val'].astype('f4');O='/home/user/-/public/onope/town/';os.makedirs(O,exist_ok=True)
 def fill(a,sg):
     out=np.zeros_like(a)
     for k in range(8):
@@ -13,4 +13,4 @@ at=lambda a:np.concatenate([np.concatenate(list(a[i*4:i*4+4]),1) for i in range(
 sk=fill(np.concatenate([Z['c0'][...,None],Z['m1'][...,[0,2]]],-1),.7);S=Z['S'];D=Z['D'];lim=16;lu=S@np.array([.3,.5,.2]);kk=np.minimum(1,lim/np.maximum(lu,1e-6))[...,None];q=fill(np.concatenate([S*kk,D*kk],-1),.55);S,D=q[...,:3],q[...,3:]
 D=D/np.maximum(S@np.array([.3,.5,.2]),1e-4)[...,None]
 def sv(n,a,Q):Image.fromarray((np.clip(a,0,1)*255+.5).astype('u1')).save(O+n+'.webp',quality=Q,method=6);print(n,a.shape,os.path.getsize(O+n+'.webp')//1024,'KB')
-sv('tw_a',at(np.concatenate([sk[...,:1]*2,sk[...,1:]*2+.5],-1)),90);sv('tw_s',at(np.sqrt(np.maximum(S,0)/lim)),90);sv('tw_d',at(D*.5+.5),86)
+sv(T+'_a',at(np.concatenate([sk[...,:1]*2,sk[...,1:]*2+.5],-1)),90);sv(T+'_s',at(np.sqrt(np.maximum(S,0)/lim)),90);sv(T+'_d',at(D*.5+.5),86)

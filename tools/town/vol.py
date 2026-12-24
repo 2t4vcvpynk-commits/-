@@ -2,8 +2,9 @@
 import numpy as np,sys,multiprocessing as mp,time
 from embreex import rtcore_scene as rs;from embreex.mesh_construction import TriangleMesh
 P=np.fromfile('P.bin','f4').reshape(-1,3,3);K=np.fromfile('K.bin','u1');C=np.fromfile('C.bin','f4').reshape(-1,3)
-X0,X1,Z0,Z1,ST=-62,102,-106,128,.5;YS=np.array([.4,1.6,3.2,5.5,9,14,22,36],'f4');NX=int((X1-X0)/ST);NZ=int((Z1-Z0)/ST);NY=len(YS)
-N=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]);AR=np.linalg.norm(N,axis=1)/2;ok=AR>1e-7;P,K,C,N,AR=P[ok],K[ok],C[ok],N[ok]/(2*AR[ok][:,None]),AR[ok]
+AR0=sys.argv[1:6];TAG=AR0[0];X0,Z0=float(AR0[1]),float(AR0[2]);X1,Z1=X0+float(AR0[3]),Z0+float(AR0[4]);ST=.5;YS=np.array([.4,1.6,3.2,5.5,9,14,22,36],'f4');NX=int((X1-X0)/ST);NZ=int((Z1-Z0)/ST);NY=len(YS)
+_c=P.mean(1);_k=(_c[:,0]>X0-60)&(_c[:,0]<X1+60)&(_c[:,2]>Z0-60)&(_c[:,2]<Z1+60);P,K,C=P[_k],K[_k],C[_k];N=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]);AR=np.linalg.norm(N,axis=1)/2;ok=AR>1e-7;P,K,C,N,AR=P[ok],K[ok],C[ok],N[ok]/(2*AR[ok][:,None]),AR[ok]
+DU,DE=-420,-760
 def scene():
     s=rs.EmbreeScene();TriangleMesh(s,P.astype('f4'));return s
 def vpl():
@@ -13,7 +14,7 @@ def vpl():
     key=np.c_[q,d];u,inv=np.unique(key,axis=0,return_inverse=True);inv=inv.ravel();w=L@[.3,.5,.2];W=np.bincount(inv,w);S=np.stack([np.bincount(inv,L[:,i]) for i in range(3)],1)
     cc=np.stack([np.bincount(inv,c[:,i]*w)/W for i in range(3)],1);nn=np.stack([np.bincount(inv,n[:,i]*w)/W for i in range(3)],1);nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-9
     lamp=np.bincount(inv,(K[m]==1)*w)/W>.5;k=S@[.3,.5,.2]>.012
-    import json;E=[(np.array(p),np.array(c)*i*13) for p,c,i,_ in json.load(open('pl.json'))]+[(np.array([88.,6,82]),np.array([1,.93,.8])*13),(np.array([50.,6,99]),np.array([1,.95,.86])*9),(np.array([-13.,7.5,88]),np.array([.95,.97,1])*14),(np.array([1.,6,103]),np.array([.95,.97,1])*8)]
+    import json;E=[(np.array(p),np.array(c)*i*13) for p,c,i,_ in json.load(open('pl.json'))]+[(np.array(p,float),np.array(c)*k) for p,c,k in {'tw':[((-68.,6,39),(1,.93,.8),12),((70.,6,82),(1,.95,.86),9),((-13.,7.5,68),(.95,.97,1),13),((21.,6,83),(.95,.97,1),9),((-35.,7,44),(1,.93,.8),9),((-35.,6,57),(1,.93,.8),5),((-8.3,4.2,39),(.95,.97,1),8),((-3.6,3.2,35),(.95,.97,1),7),((-3.6,3.2,43),(.95,.97,1),7)]+[((14.,3.2,z),(1,.55,.3) if i%2 else (1,.74,.45),5.5) for i,z in enumerate(range(-42,62,8))]+[((x,y,86.9),(1,.95,.85),2.6) for x in(56,63,70,77) for y in(2.5,5.3,8.1)]+[((x,3.4,-41.5),(.95,.97,1),4) for x in(-3,4,10)],'tu':[((-22.,7,DU+0),(1,.93,.8),9),((-37.,4.5,DU),(1,.93,.8),3.5),((-37.3,2,DU-9.4),(1,.93,.8),1.2),((-50.1,4.1,DU+-4.5),(1,.9,.74),7.5),((-58,4.1,DU+4.4),(1,.9,.74),7.5),((-66.4,4.1,DU+-9.1),(1,.9,.74),7.5),((-66.4,4.1,DU+10.1),(1,.9,.74),7.5),((-77.6,4.1,DU+-8.5),(1,.9,.74),7.5),((-77.6,4.1,DU+8.5),(1,.9,.74),7.5),((-95.6,4.1,DU+-8.5),(1,.9,.74),7.5),((-95.6,4.1,DU+8.5),(1,.9,.74),7.5),((-73.1,4.1,DU+-24),(1,.9,.74),7.5),((-66.8,4.1,DU+-39),(1,.9,.74),7.5),((-66.8,4.1,DU+29),(1,.9,.74),7.5),((-73.1,4.1,DU+31),(1,.9,.74),7.5),((-66.9,4.1,DU+-17.6),(1,.9,.74),7.5),((-8.3,4.2,DU),(.95,.97,1),7)],'te':[((-17.,7,DE),(1,.9,.75),7),((-8.3,4.2,DE),(.95,.97,1),7)]}[TAG]]
     return np.r_[cc[k],[e[0] for e in E]],np.r_[nn[k],[[0,-1,0]]*len(E)],np.r_[S[k],[e[1] for e in E]],np.r_[lamp[k],[True]*len(E)]
 def job(a):
     i0,i1=a;s=scene();rng=np.random.default_rng(i0);z=Z0+(np.arange(i0,i1)+.5)*ST;x=X0+(np.arange(NX)+.5)*ST
@@ -36,6 +37,6 @@ def job(a):
         S[ix]+=f[ix][:,None]*lI[j];Dv[ix]+=(f[ix]*(lI[j]@[.3,.5,.2]))[:,None]*l[ix]
     sh=(NY,i1-i0,NX);return i0,val.reshape(sh),c0.reshape(sh),m1.reshape(sh+(3,)),S.reshape(sh+(3,)),Dv.reshape(sh+(3,))
 if __name__=='__main__':
-    t=time.time();a=vpl();print('tris',len(P),'lights',len(a[0]),'lamps',a[3].sum());E=np.linspace(0,NZ,25).astype(int)
+    t=time.time();a=vpl();print('tris',len(P),'lights',len(a[0]),'lamps',a[3].sum());E=np.linspace(0,NZ,max(8,NZ//17)).astype(int)
     with mp.Pool(4) as p:R=p.map(job,list(zip(E[:-1],E[1:])),1)
-    R.sort(key=lambda r:r[0]);np.savez('vol.npz',val=np.concatenate([r[1] for r in R],1),c0=np.concatenate([r[2] for r in R],1).astype('f4'),m1=np.concatenate([r[3] for r in R],1).astype('f4'),S=np.concatenate([r[4] for r in R],1).astype('f4'),D=np.concatenate([r[5] for r in R],1).astype('f4'));print('done',time.time()-t)
+    R.sort(key=lambda r:r[0]);np.savez('vol_'+TAG+'.npz',val=np.concatenate([r[1] for r in R],1),c0=np.concatenate([r[2] for r in R],1).astype('f4'),m1=np.concatenate([r[3] for r in R],1).astype('f4'),S=np.concatenate([r[4] for r in R],1).astype('f4'),D=np.concatenate([r[5] for r in R],1).astype('f4'));print('done',time.time()-t)
