@@ -2338,9 +2338,9 @@ const GRIPS={
   ball(H,R){const c=[-.004,H.mf-.004,H.pn+.001+R],sdf=(t,f,n)=>Math.hypot(t-c[0],f-c[1],n-c[2])-R;return{sdf,p:c,y:[0,0,1],z:[0,-1,0],th:[c[0]+R*.75,c[1]-R*.1,c[2]-R*.62],o:{mn:[-.5,.02,.02],sp:[0,.22,.06,-.10,-.26]},face:.5};},
   // a strap or handle hanging from the bent fingers; the thing hangs below (origin: the middle of the handle)
   hang(H,R){const c=[0,H.mf+.012,H.pn+R+.002],sdf=(t,f,n)=>Math.hypot(f-c[1],n-c[2])-R;return{sdf,p:c,y:[0,-1,0],x:[1,0,0],th:[.030,c[1]+.006,c[2]+R+.010],o:{mx:[1.35,1.75,1.1]},face:.2};},
-  // the phone: its back on the fingers, their tips round its far edge, the thumb free over the glass. Origin: the middle of the glass, x to its right, y up, z out of the glass
+  // the phone: its back on the fingers, their tips round its far edge, the thumb along its near edge (never over the glass: every app stays free to press). Origin: the middle of the glass, x to its right, y up, z out of the glass
   phone(H,w,h){const T=.0085,an=.60,y=v3n([Math.cos(an),Math.sin(an),0]),x=[y[1],-y[0],0],n0=H.pn+.004+T,p=[-.004+y[0]*.014,H.mf+.010+y[1]*.014,n0],sdf=(t,f,n)=>{const d=[t-p[0],f-p[1],n-p[2]];return sdBox(v3d(d,x),v3d(d,y),d[2]+T/2,w/2,h/2,T/2,.003);};
-    const g=(u,v)=>[p[0]+x[0]*u+y[0]*v,p[1]+x[1]*u+y[1]*v,p[2]];return{sdf,p,y,z:[0,0,1],th:g(w*.33,-.012),o:{mx:[1.2,1.6,1.1],sp:[0,.10,.03,-.03,-.10]},face:.7};},
+    const g=(u,v)=>[p[0]+x[0]*u+y[0]*v,p[1]+x[1]*u+y[1]*v,p[2]];const e=g(w/2,.030),keep=(t,f,n)=>{const d=[t-p[0],f-p[1],n-p[2]];return sdBox(v3d(d,x),v3d(d,y),d[2]-.018,w/2+.001,h/2,.018+T,.002);};e[2]-=T*.45;return{sdf,sdT:keep,p,y,z:[0,0,1],th:e,o:{mx:[1.2,1.6,1.1],sp:[0,.10,.03,-.03,-.10]},face:.7};},
 };
 // kind + size -> the finger joints and the place of the thing, worked out once per person, hand and grip
 function gripFor(J,i,kind,...z){const c=J.fgr||(J.fgr={}),k=kind+i+z.map(v=>Math.round(v*2000)).join();if(c[k])return c[k];const H=fgHand(J,i),g=GRIPS[kind](H,...z),an=[0,1,2,3,4].map(f=>f?fgClose(H,f,g.sdf,g.o||{}):null);an[0]=fgThumb(H,g.sdT||g.sdf,g.th,an,g);
@@ -8570,12 +8570,13 @@ void main(){vec2 u=vQ/${(SWR*2).toFixed(2)}+.5;float q=1./512.,h=hh(u),x1=hh(u+v
   float film=.10*(1.-m)*smoothstep(0.,.3,uA)*smoothstep(.30,.05,length(vQ))*(.4+.6*sk);if(cov+film<.004)discard;
   vec3 N=normalize(vec3(-(uRt.x*g.x+uRt.y*g.y),1.,-(-uRt.y*g.x+uRt.x*g.y))),V=normalize(cameraPosition-vec3(${HX}.,0.,0.)-vP);float nv=clamp(dot(N,V),0.,1.),F=.02+.98*pow(1.-nv,5.);vec3 R=reflect(-V,N);
   vec3 L=normalize((vP.z>.02?vec3(-.8,2.39,1.1):vec3(0.,2.35,-2.2))-vP);float ed=1.-smoothstep(.25,.75,h),ca=max(dot(N.xz,-normalize(L.xz+1e-4)),0.)*.55+.05*(1.-ed);
-  vec3 s=rE(vP,R,.03)*F+rL(vP,R)*.55+vec3(1.,.93,.82)*ca*.16*(uFlat>.5?.6:uW.x+uSky.g*.8);float k=dot(s,vec3(.333)),a=clamp(k*1.3+.10+.16*ed*(1.-min(1.,ca*2.)),0.,.95);
-  gl_FragColor=vec4(agx(s/max(a,.01)),a*cov+film*(1.-cov));}`,extensions:{derivatives:true}}));
+  vec3 s=rE(vP,R,.03)*F+rL(vP,R)*.55+vec3(1.,.93,.82)*ca*.16*(uFlat>.5?.6:uW.x+uSky.g*.8);float k=dot(s,vec3(.333)),a=clamp(k*1.3+.10+.16*ed*(1.-min(1.,ca*2.)),0.,.95),w1=.11+.13*ed;
+  vec3 mk=vec3(.86,.93,1.)*(uFlat>.5?.7:clamp(uW.x*.92+uSky.g*.8,.06,.95)),o=agx(s/max(a,.01))*a+mk*w1*(1.-a);a+=w1*(1.-a); // a pale rim, or it could not be seen on a pale floor
+  gl_FragColor=vec4(mix(mk,o/a,cov),a*cov+film*(1.-cov));}`,extensions:{derivatives:true}}));
   m.rotation.y=a;m.scale.setScalar(k);m.raycast=()=>{};m.userData.noOcc=1;m.renderOrder=1;m.userData.U=U;return m;}
 // ---- the drops in the air
 function swDrops(){const m=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.ShaderMaterial({uniforms:swUni({}),transparent:true,depthWrite:false,vertexShader:`varying vec3 vP,vN;void main(){vec4 p=instanceMatrix*vec4(position,1.);vP=(modelMatrix*p).xyz-vec3(${HX}.,0.,0.);vN=normalize(mat3(instanceMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*p;}`,
-    fragmentShader:HK_COMMON+SWF+`varying vec3 vP,vN;void main(){vec3 V=normalize(cameraPosition-vec3(${HX}.,0.,0.)-vP),N=normalize(vN);float nv=clamp(dot(N,V),0.,1.),F=.04+.96*pow(1.-nv,3.);vec3 R=reflect(-V,N),c=rE(vP,refract(-V,N,.75),.3)*.75+rE(vP,R,.1)*F+rL(vP,R);gl_FragColor=vec4(agx(c),.50+.5*F);}`}),90);
+    fragmentShader:HK_COMMON+SWF+`varying vec3 vP,vN;void main(){vec3 V=normalize(cameraPosition-vec3(${HX}.,0.,0.)-vP),N=normalize(vN);float nv=clamp(dot(N,V),0.,1.),F=.04+.96*pow(1.-nv,3.);vec3 R=reflect(-V,N),c=rE(vP,refract(-V,N,.75),.3)*.75+rE(vP,R,.1)*F+rL(vP,R);vec3 mk=vec3(.86,.93,1.)*(uFlat>.5?.7:clamp(uW.x*.92+uSky.g*.8,.06,.95));gl_FragColor=vec4(mix(agx(c),mk,.20),.56+.44*F);}`}),90);
   m.frustumCulled=false;m.raycast=()=>{};m.userData.noOcc=1;m.renderOrder=4;m.count=0;return SWT.S={m,L:[],o:new THREE.Vector3()};}
 const _swv=new THREE.Vector3(),_sww=new THREE.Vector3(),_swq=new THREE.Quaternion(),_swm=new THREE.Matrix4(),_swu=new THREE.Vector3(0,1,0),_swk=new THREE.Vector3();
 const swWet=(m,v)=>{const K=m&&m.rig&&m.rig.kit;if(K&&K.ks)K.ks.forEach(k=>{const u=k.me.material.userData.U;if(u&&u.uSw)u.uSw.value=v;});};
