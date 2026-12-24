@@ -46,10 +46,13 @@ def tone(name,b,h,o,d):
     eye=(np.hypot((np.abs(U-.5)-.062)/.045,(V-.715)/.022)<1);hm=hm*(~eye);
     par=(V<.40)&(U>.38);hm=np.where(par,1.0*(lum>.01),hm)            # loose hair pieces at the bottom of the picture
     chest=(V<.42)&(V>.12)&(np.abs(U-.5)<.32)&(rat>.40);hm=np.where(chest,0,hm);hm=np.where(INN,0,hm)
+    if g['bare']:hm=np.where(V<.62,0,hm)
     hm=ni.gaussian_filter(hm.astype('f4'),.8)
     if g['gray']:hm=hm*0
     sk=h1*(tgt/r0);
     sk=np.where(INN[...,None],h1,sk)
+    if g['bare']:   # neck and chest: evened out to the same skin as the body picture
+        ok=(lum>.42)&(V<.62)&~INN;w_=ni.gaussian_filter(ok.astype('f4'),40);lo=np.stack([ni.gaussian_filter(h1[...,c_]*ok,40)/np.maximum(w_,.02) for c_ in range(3)],-1);h2=np.where((lum<(lo@LUM)*.93)[...,None],lo*(1+.02*np.random.RandomState(3).randn(N,N,1)),h1);h2=np.dstack([ni.gaussian_filter(h2[...,c_],.6) for c_ in range(3)]);k=(1-sm(.60,.64,V))*(~INN);lo=np.where(lo<.02,1,lo);sk=sk*(1-k[...,None])+np.clip(h2*tgt/lo*.97,0,1)*k[...,None]
     hc=np.array(g['hair'],'f4')/255;mh=np.median(lum[(hm>.8)&(V>.4)]) if (hm>.8).any() else .1
     hr=hc*np.clip(lum/max(mh,.02),.25,3.2)[...,None]**.85
     out=sk*(1-hm[...,None])+hr*hm[...,None] if not g['gray'] else sk
@@ -78,7 +81,7 @@ def tone(name,b,h,o,d):
     q=np.zeros(len(T),bool);q[idx[(tw[:,[9,10,11,12,19,20]].sum(1)>.75)]]=1;HM=tris(d,q,1)>0
     q[:]=0;q[idx[tw[:,[17,18]].sum(1)>.8]]=1;FT=tris(d,q,1)>0
     far=L==0;ii=ni.distance_transform_edt(far,return_distances=False,return_indices=True);L=L[ii[0],ii[1]]
-    lb=b@LUM;sk0=None
+    lb=b@LUM;sk0=None;f0=b
     c=b[HM&(lb>.3)&(b[...,0]>b[...,2]*1.12)];rb=np.median(c,0) if len(c)>200 else None
     skin=np.zeros((N,N),'f4')
     if rb is not None:
@@ -91,6 +94,11 @@ def tone(name,b,h,o,d):
         skin=s_*allow;tat=(ni.gaussian_filter(skin,6)>.55)&(~HM);bl=ni.gaussian_filter(b,(9,9,0));b=np.where((tat&(lb<(bl@LUM)*.96))[...,None],bl*.98,b);skin=np.where(tat,np.maximum(skin,ni.gaussian_filter(skin,3)),skin)
         q[:]=0;q[idx[(pc[:,1]>1.24)&(tw[:,5:13].sum(1)<.4)]]=1;cz=(tris(d,q,1)>0)&(skin>.6);rc=np.median(b[cz],0) if cz.sum()>400 else rb;cw=ni.gaussian_filter((tris(d,q,1)>0).astype('f4'),10)[...,None];gn=(tgt/rb)*(1-cw)+(tgt/rc)*cw
         b=b*(1-skin[...,None])+np.clip(b*gn*.97,0,1)*skin[...,None]
+    if g['bare']:   # nothing on but trunks: the print of the trunks gives way to plain jersey, every other texel is skin
+        b=f0.copy();tr=(yy/N>.0385)&(yy/N<.1415)&(np.abs(U-.5)>.19);skin=ni.gaussian_filter(1-tr.astype('f4'),.7);ok=(~far)&~tr
+        w_=ni.gaussian_filter(ok.astype('f4'),42);lo=np.stack([ni.gaussian_filter(b[...,c_]*ok,42)/np.maximum(w_,.02) for c_ in range(3)],-1);md=np.median(b[ok],0);gn=tgt/(lo**.62*md**.38);sb=np.clip(b*gn*.97,0,1)
+        t_=(yy/N-.0385)/(.1415-.0385);rib=(t_<.15);rg=np.random.RandomState(5);ns=ni.gaussian_filter(rg.randn(N,N),(9,3))*3+ni.gaussian_filter(rg.randn(N,N),(3,14))*2;cl=.56+.035*np.clip(ns,-1.5,1.5)+.02*np.sin(xx*1.9)*(~rib);cl=np.where(rib,.60+.05*np.sin(xx*1.6),cl)-.20*np.exp(-((t_-.16)/.018)**2)-.16*np.exp(-((t_-.935)/.012)**2)
+        b=sb*skin[...,None]+np.repeat(cl[...,None],3,2)*(1-skin[...,None]);far=far&~tr;L=np.where(tr,2,np.where(L==2,1,L))
     lb=b@LUM
     if g['des']:b=b*skin[...,None]+(1-skin[...,None])*np.where((L==1)[...,None],np.minimum(lb,np.maximum(ni.median_filter(lb,25)*1.25,.02))[...,None]*np.array([1,1,1.04]),b)
     if g['flat']:
@@ -98,6 +106,16 @@ def tone(name,b,h,o,d):
     if g['boots']:
         k_=(b[...,0]-b[...,2]>.3)&(lb>.4);k_=ni.binary_dilation(k_,iterations=3)[...,None]*(L==4)[...,None]+k_[...,None]*(L!=4)[...,None]*(skin[...,None]<.2);b=np.where(k_,(lb*.16)[...,None]*np.array([1,.97,.94]),b)
     B[...,:3]=b
+    if g['bare']:   # where the two pictures meet on the chest and back they take one colour
+        pr=[];k0,v0=d['0k'],d['0v'];uv=d['0uv'];by={}
+        for i_ in np.nonzero(k0==0)[0]:by.setdefault(v0[i_],i_)
+        for i_ in np.nonzero(k0==1)[0]:
+            if v0[i_] in by:pr.append((by[v0[i_]],i_))
+        pr=np.array(pr);print('twins',len(pr));px=lambda u:(np.clip(((1-u[:,1])*N).astype(int),0,N-1),np.clip((u[:,0]*N).astype(int),0,N-1))
+        def low(im,ok):w_=ni.gaussian_filter(ok.astype('f4'),9);return np.stack([ni.gaussian_filter(im[...,c_]*ok,9)/np.maximum(w_,.02) for c_ in range(3)],-1)
+        hp=H[...,:3];A_=low(b,~far&~tr)[px(uv[pr[:,0]])];B_=low(hp,(hp@LUM>.25)&(V<.62)&~INN)[px(uv[pr[:,1]])];q_=np.log(np.clip(A_/np.maximum(B_,.05),.6,1.6));u1=uv[pr[:,1]]
+        gy,gx=np.mgrid[0:64,0:64];gu=np.stack([(gx+.5)/64,1-(gy+.5)/64],-1);w_=np.exp(-((gu[:,:,None]-u1[None,None])**2).sum(-1)/(2*.035**2))+1e-9;F_=(w_[...,None]*q_).sum(2)/w_.sum(2)[...,None];F_=np.stack([np.asarray(Image.fromarray(F_[...,c_].astype('f4')).resize((N,N),Image.BICUBIC)) for c_ in range(3)],-1)
+        H[...,:3]=np.clip(hp*np.exp(F_*((1-sm(.46,.66,V))*(~INN))[...,None]),0,1)
     a=np.where(L==1,1.0,np.where(L==2,.80,.60));B[...,3]=a*(1-skin)+.60*skin
     st={'top':float(np.median(lb[(L==1)&(skin<.2)&~far])) if ((L==1)&(skin<.2)&~far).any() else .5,'pan':float(np.median(lb[(L==2)&(skin<.2)&~far])) if ((L==2)&(skin<.2)&~far).any() else .5,'hair':float((hc*1)@LUM)}
     import json;json.dump(st,open(f'x/{name}.json','w'))

@@ -18,4 +18,5 @@ Whole figures from the MIT-licensed Microsoft Rocketbox library (see `public/ono
 `scan/full.sh` runs it all: `av.py` (FBX to the game's rest pose, 21 bones, 8 face shapes, 3 levels of detail),
 `avt.py` (pictures; `face.py` and `tone.py` do the shape and colour work, `cfg.py` holds the settings per person),
 `avg.py` (geometry), `avout.py` (packs into `public/onope/people/`). `av.js` is the part of the game page that shows them.
-The older kit above is still used for bare bodies, robes and distant crowds.
+`Sports_Male_01` (id `sp1`) is the bare man: every head can sit on his neck, since all scans share one picture layout (`avPiece` in the game page).
+The older kit above is still used for robes and distant crowds.
