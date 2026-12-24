@@ -59,6 +59,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(301, { Location: '/onope/' }).end();
     return;
   }
+  if (pathname === '/onope/') pathname += 'app.html'; // landscape frame around the game (index.html)
   if (pathname.endsWith('/')) pathname += 'index.html';
   serveFile(res, PUBLIC_DIR, pathname.slice(1));
 });
