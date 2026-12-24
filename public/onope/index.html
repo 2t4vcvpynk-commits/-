@@ -2604,7 +2604,7 @@ function rigUpdate(p,dt){if(p.blob)p.blob.visible=!p.rig.veil&&Math.abs(p.g.rota
   const r=p.rig,g=p.g;if(!r)return;
   if(!r.init){r.init=true;r.lx=g.position.x;r.lz=g.position.z;}
   const mx=g.position.x-r.lx,mz=g.position.z-r.lz;r.lx=g.position.x;r.lz=g.position.z;
-  const sp=dt>0?Math.min(4,Math.hypot(mx,mz)/dt):0,walking=!!p.walkFlag&&sp>.05;p.walkFlag=false;
+  const sp=dt>0?Math.min(5.4,Math.hypot(mx,mz)/dt):0,walking=!!p.walkFlag&&sp>.05;p.walkFlag=false;
   if(walking)r.sp=r.ww<.05?sp:r.sp+(sp-r.sp)*Math.min(1,dt*6);
   const vs=r.sp,rn=clamp((vs-1.9)/1.3,0,1),Lc=clamp(.64+.45*vs,.72,1.34)+.75*rn,st=.62-.24*rn,fem=p.kitT&&p.kitT.fem?1:0;
   r.ww+=((walking?1:0)-r.ww)*Math.min(1,dt*7);if(walking)p.walkT=(p.walkT||0)+sp*dt*6.2832/Lc;
@@ -4551,7 +4551,7 @@ function reset(){
     q.bike=Object.assign({vk:i,x:ap.bike[0],z:ap.bike[1],h:0,v:0,riding:false,arrived:false,warned:false},v?v.bikeM:{g:null,front:null,crank:null,rw:null,fw:null,lampM:null});
     q.hm={mode:'start',nap:0,endHow:null,tvOn:false,lightOn:true,fridgeOpen:false,bathOpen:false};q.carM=v?Object.assign({},v.carM):{};});
   if(OUT.built)showVehicles();}
-  players.forEach((q,i)=>{q.P.bac=0;q.P.phone=false;q.pos.x=i?-.8:0;q.pos.z=-1.95;Object.assign(q.P,{emote:null,scope:false,date:null,hp:100,atk:null,atkT:0,cd:0,lastHurt:-99,hitDone:false});q.hand=null;q.handV=(q.handV||0)+1;q.yaw=0;q.pitch=-.08;q.shoutCD=0;q.act=0;q.actT=0;q.pid=0;q.moved=false;});
+  players.forEach((q,i)=>{q.P.bac=0;q.P.phone=false;q.pos.x=i?-.8:0;q.pos.z=-1.95;Object.assign(q.P,{emote:null,scope:false,date:null,hp:100,atk:null,atkT:0,cd:0,lastHurt:-99,hitDone:false});q.hand=null;q.handV=(q.handV||0)+1;q.yaw=0;q.pitch=-.08;q.shoutCD=0;q.act=0;q.actT=0;q.pid=0;q.moved=false;q.run=null;});
   loadPl(cur);view.yaw=0;view.pitch=-.08;input.tap=false;input.atkQ=0;input.shQ=0;
   W.offDay=false;W.commute=startMode==='commute';W.open=!W.commute;W.openAt=W.commute?null:0;W.clockedIn=!W.commute;W.dressed=!W.commute;W.toldDoor=false;W.noOpenEnd=false;
   if(W.commute){W.t=-200;regulars.forEach(r=>scene.remove(r.g));regulars.length=0;W.gasOff=true;gasLamp.material.color.set(0x222222);norenMesh.visible=false;setShopLights(false,true);$('#tickets').hidden=true;}
@@ -4792,13 +4792,13 @@ function onPo(d){if(typeof d.s!=='number')return;const r=performance.now()-d.s;i
 // my own walking/cycling is shown right away: replay my inputs that the lockstep hasn't simulated yet
 const PRED={x:0,z:0,ok:false};
 function predictMe(){const q=players[me];if(!q||W.slept||W.napUntil!=null||W.transit||(W.outside&&(CAR.inCar||W.ride!=null)))return null;
-  const bike=W.outside&&BIKE.riding,wk=W.store?storeWalk:W.home?walkHome:(W.outside?walkOut:walkable);let x=bike?BIKE.x:q.pos.x,z=bike?BIKE.z:q.pos.z,v=BIKE.v;
+  const bike=W.outside&&BIKE.riding,wk=W.store?storeWalk:W.home?walkHome:(W.outside?walkOut:walkable);let x=bike?BIKE.x:q.pos.x,z=bike?BIKE.z:q.pos.z,v=BIKE.v;const rr=Object.assign(runNew(),q.run),can=canRun();
   for(let t=MP.tick;t<MP.gen;t++){const inp=MP.inp[me][t];if(!inp)break;
     if(bike){const tgt=Math.max(-.3,-inp.mz)*5.6*((P.bac||0)>15?.7:1);v+=(tgt-v)*Math.min(1,TICK*(tgt>v?1.6:3));const nx=x-Math.sin(inp.yaw)*v*TICK,nz=z-Math.cos(inp.yaw)*v*TICK;
       if(walkOut(nx,nz)){x=nx;z=nz;}else if(walkOut(nx,z))x=nx;else if(walkOut(x,nz))z=nz;continue;}
-    let mx=inp.mx,mz=inp.mz;if(!rooted())[mx,mz]=drunkWalk(mx,mz,W.t+(t-MP.tick+1)*TICK,me,P.bac||0);if(P.sip>.3){mx*=.55;mz*=.55;}if(P.phone){mx*=.6;mz*=.6;}if(Math.hypot(mx,mz)<=.001)continue;
-    const sp=2.4*(CARRY.c?.6:1),sn=Math.sin(inp.yaw),cs=Math.cos(inp.yaw),nx=x+(cs*mx+sn*mz)*sp*TICK,nz=z+(-sn*mx+cs*mz)*sp*TICK;
-    if(wk(nx,nz)){x=nx;z=nz;}else if(wk(nx,z))x=nx;else if(wk(x,nz))z=nz;}
+    let mx=inp.mx,mz=inp.mz;const rk=runStep(rr,mx,mz,TICK,can&&!rooted());if(!rooted())[mx,mz]=drunkWalk(mx,mz,W.t+(t-MP.tick+1)*TICK,me,P.bac||0);if(P.sip>.3){mx*=.55;mz*=.55;}if(P.phone){mx*=.6;mz*=.6;}if(Math.hypot(mx,mz)<=.001)continue;
+    const x0=x,z0=z,sp=2.4*(CARRY.c?.6:1)*(W.store==='gym'?1.7:1)*runMul(rk),sn=Math.sin(inp.yaw),cs=Math.cos(inp.yaw),nx=x+(cs*mx+sn*mz)*sp*TICK,nz=z+(-sn*mx+cs*mz)*sp*TICK;
+    if(wk(nx,nz)){x=nx;z=nz;}else if(wk(nx,z))x=nx;else if(wk(x,nz))z=nz;if(rk>0)runHit(rr,Math.hypot(x-x0,z-z0),Math.hypot(mx,mz)*sp*TICK);}
   return{x,z};}
 function updatePred(dt){const t=predictMe();if(!t){PRED.ok=false;return;}
   if(!PRED.ok||Math.hypot(t.x-PRED.x,t.z-PRED.z)>1.5){PRED.x=t.x;PRED.z=t.z;PRED.ok=true;return;}
@@ -5050,7 +5050,7 @@ function phoneHold(dt){const el=$('#phone'),on=phoneShown&&W.running&&!PCV.on;if
   // sway: a soft spring towards where the view is heading
   let dy=view.yaw-PHV.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const dp=view.pitch-PHV.pitch;PHV.yaw=view.yaw;PHV.pitch=view.pitch;const st=Math.min(dt,.033);PHV.sx=clamp(PHV.sx+dy*70,-22,22);PHV.sy=clamp(PHV.sy+dp*50,-16,16);
   PHV.vx+=(-150*PHV.sx-22*PHV.vx)*st;PHV.vy+=(-150*PHV.sy-22*PHV.vy)*st;PHV.sx+=PHV.vx*st;PHV.sy+=PHV.vy*st;PHV.tap=Math.max(0,PHV.tap-dt/.18);
-  const mv=players[me]&&players[me].moved&&!(W.outside&&(CAR.inCar||W.ride!=null)),wx=mv?Math.sin(bob*.5)*2.6:0,wy=mv?Math.abs(Math.cos(bob*.5))*3:0,kk=Math.min(1,dt*12);PHV.wx=(PHV.wx||0)+(wx-(PHV.wx||0))*kk;PHV.wy=(PHV.wy||0)+(wy-(PHV.wy||0))*kk;
+  const mv=players[me]&&players[me].moved&&!(W.outside&&(CAR.inCar||W.ride!=null)),wx=mv?Math.sin(bob*.5)*(2.6+6*WB.r):0,wy=mv?Math.abs(Math.cos(bob*.5))*(3+7*WB.r):0,kk=Math.min(1,dt*12);PHV.wx=(PHV.wx||0)+(wx-(PHV.wx||0))*kk;PHV.wy=(PHV.wy||0)+(wy-(PHV.wy||0))*kk;
   PHV.mr=(PHV.mr||0)+((mirrorAhead()?1:0)-(PHV.mr||0))*Math.min(1,dt*5);
   const tp=Math.sin(PHV.tap*Math.PI),sh=PHV.shift=PHV.mr*Math.min(R.w*.92,lastCW*.2),ox=PHV.sx+PHV.wx+k*lastCW*.10-sh,oy=PHV.sy+PHV.wy+Math.sin(T*1.5)*.7+tp*1.2+k*(lastCH*1.04+24);
   const u=(R.w+PHONE_BZ*2)/.64,S=.93;phoneBody((R.h+PHONE_BZ*2)/u);const wpp=PHONE_K/(u*S),PHONE_D=wpp*lastCH/(2*Math.tan(camera.fov*Math.PI/360));
@@ -10592,10 +10592,10 @@ function stepSound(k,v,bare){const j=.9+Math.random()*.2;if(bare){burst(.05,520*
   else if(k==='stone'){burst(.04,3200*j,.045*v,'bandpass');tone(220*j,.03,'triangle',.016*v);}
   else if(k==='gravel'){burst(.09,2400*j,.05*v,'highpass');burst(.06,900*j,.03*v,'bandpass',.025);}
   else burst(.05,1800*j,.05*v,'bandpass');}
-function footsteps(){if(!AC||!W.running)return;const mp=players[me]&&players[me].pos;if(!mp)return;
-  players.forEach((q,i)=>{if(i!==me&&locOf(i)!==locOf(me))return;const p=i===me?(MP.on&&PRED.ok?PRED:q.pos):ipos(q);let F=FOOT[i];if(!F){FOOT[i]={x:p.x,z:p.z,acc:0};return;}
-    const d=Math.hypot(p.x-F.x,p.z-F.z);F.x=p.x;F.z=p.z;if(d>1.2||!footOK(i)){F.acc=0;return;}F.acc+=d;if(F.acc<.72)return;F.acc-=.72;
-    let v=1;if(i!==me){const dd=Math.hypot(p.x-mp.x,p.z-mp.z);if(dd>14)return;v=(1-dd/14)*.8;}
+function footsteps(){if(!AC||!W.running)return;if(WB.land)stepSound('',.8+1.5*WB.r,true);const mp=players[me]&&players[me].pos;if(!mp)return;
+  players.forEach((q,i)=>{if(i===me||locOf(i)!==locOf(me))return;const p=ipos(q);let F=FOOT[i];if(!F){FOOT[i]={x:p.x,z:p.z,acc:0};return;}
+    const d=Math.hypot(p.x-F.x,p.z-F.z);F.x=p.x;F.z=p.z;if(d>1.2||!footOK(i)){F.acc=0;return;}F.acc+=d;const L=stepLen(Math.min(6,Math.hypot(q.vx||0,q.vz||0)));if(F.acc<L)return;F.acc-=L;
+    let v=q.run&&q.run.k>.5?1.9:1;if(i!==me){const dd=Math.hypot(p.x-mp.x,p.z-mp.z);if(dd>14)return;v=(1-dd/14)*.8;}
     stepSound('',v,true);});} // one soft step sound everywhere (the per-floor sounds were too loud)
 // the yellow caption types itself in like the show: the Japanese line a character at a time, then the English line faster; each new
 // character comes up dark and brightens. The electronic "ペレレレ" is three very high blips (≈16.7k → 14.1k → 7.3k Hz, 20 ms apart)
@@ -11202,7 +11202,7 @@ function gfStep(dt){const d=P.date;if(!d)return;const c=gfList(cur)[d.ci];if(!c|
   // follow on foot
   if(d.lo!==lo||d.x==null){const a=yaw+Math.PI*.75;d.lo=lo;d.x=player.x-Math.sin(a)*1.3;d.z=player.z-Math.cos(a)*1.3;const wk=gfWalkFn();if(!wk(d.x,d.z)){d.x=player.x;d.z=player.z;}return;}
   const dx=player.x-d.x,dz=player.z-d.z,dd=Math.hypot(dx,dz);if(dd>7){const wk=gfWalkFn(),a=yaw+Math.PI*.75,nx=player.x-Math.sin(a)*1.3,nz=player.z-Math.cos(a)*1.3;if(wk(nx,nz)){d.x=nx;d.z=nz;}else{d.x=player.x;d.z=player.z;}return;}
-  if(dd>2.4||(d.mv&&dd>1.4)){d.mv=1;const sp=dd>4?3.2:1.6,s=Math.min(dd-1.3,sp*dt),nx=d.x+dx/dd*s,nz=d.z+dz/dd*s,wk=gfWalkFn();if(wk(nx,nz)){d.x=nx;d.z=nz;}else if(wk(nx,d.z))d.x=nx;else if(wk(d.x,nz))d.z=nz;}else d.mv=0;}
+  if(dd>2.4||(d.mv&&dd>1.4)){d.mv=1;const sp=dd>3?5.4:1.6,s=Math.min(dd-1.3,sp*dt),nx=d.x+dx/dd*s,nz=d.z+dz/dd*s,wk=gfWalkFn();if(wk(nx,nz)){d.x=nx;d.z=nz;}else if(wk(nx,d.z))d.x=nx;else if(wk(d.x,nz))d.z=nz;}else d.mv=0;}
 // weapons near her / at her (sim): checks every player's date in the same place
 function gfShotCheck(o,dir,maxD,kind){const lo=locOf(cur);players.forEach((q,i)=>{const d=q.P.date;if(!d||d.lo!==lo||d.x==null)return;
   const ht=Math.hypot(dir.x,dir.z)||1e-6,hx=dir.x/ht,hz=dir.z/ht,th=(d.x-o.x)*hx+(d.z-o.z)*hz;
@@ -11347,6 +11347,13 @@ function sampleInput(){
     if(m&&m.userData.cloth&&!owns(m.userData.cloth[0],+m.userData.cloth.slice(1))&&m.userData.price>BANK.bal){o.a=0;input.act=false;toast(`残高不足|${yen(BANK.bal)}`);}}
   if(!input.acQ)input.lookQ=0;input.tap=false;input.tapAim=0;input.atkQ=0;input.shQ=0;input.acQ=0;return o;
 }
+// hold the stick the same way and the walk turns into a run. Only square roots and products: identical on every phone
+const RUN_T=.9,runNew=()=>({x:0,z:-1,t:0,k:0}),runMul=k=>1+k*(W.outside?1.15:W.store==='gym'?.35:.60);
+function canRun(){return !(CARRY.c||P.phone||P.sip>.3||P.scope||P.emote||isPlate(hand)||isGlass(hand)||(hand&&hand.type==='tray'));}
+function runStep(r,mx,mz,dt,can){const l=Math.sqrt(mx*mx+mz*mz);if(!can||l<.75||mz>l*.4){r.t=0;r.k=Math.max(0,r.k-dt*4);return r.k;}
+  const x=mx/l,z=mz/l;if(x*r.x+z*r.z<(r.k>0?.80:.93)){r.x=x;r.z=z;r.t=0;}else{const a=Math.min(1,dt*1.5),nx=r.x+(x-r.x)*a,nz=r.z+(z-r.z)*a,n=Math.sqrt(nx*nx+nz*nz)||1;r.x=nx/n;r.z=nz/n;r.t+=dt;}
+  r.k=r.t>RUN_T?Math.min(1,r.k+dt*2.2):Math.max(0,r.k-dt*3);return r.k;}
+function runHit(r,d,want){if(d<want*.25){r.t=0;r.k*=.6;}} // straight into a wall
 function applyInput(q,inp,dt){
   if(inp.ac>=200000){applyLook(cur,lookDec(inp.ac));inp={...inp,ac:0};} // looks apply in any state (asleep, napping, riding…) so both screens always agree
   yaw=inp.yaw;pitch=inp.pitch;if(W.napUntil!=null&&W.t>=W.napUntil){W.napUntil=null;toast(`${HOME.mode==='start'?'二度寝':'昼寝'}|${clockFmt(W.t)}`);if(HOME.nap>=3)sub('あなた','やばい、さすがに起きないと…','quiet');}
@@ -11361,19 +11368,20 @@ function applyInput(q,inp,dt){
   P.bac=Math.max(0,(P.bac||0)-dt*(q.moved?.12:.04));sipStep(q,inp,dt);
   const riding=W.outside&&W.ride!=null;let mx=inp.mx,mz=inp.mz;if(W.transit||riding||W.bride!=null||(q.sk&&q.sk.t>0)||W.makaSeat||W.sekkyoNow||W.gSeat!=null||(P.ramen&&P.ramen.seat!=null)||(P.jail&&W.store==='police')||P.sit){mx=0;mz=0;}
   if(P.kr&&P.kr.seat!=null){krSeatStep(mx,mz);mx=0;mz=0;}
-  const inCarNow=W.outside&&CAR.inCar;
+  const inCarNow=W.outside&&CAR.inCar;if(!q.run)q.run=runNew();const rk=runStep(q.run,mx,mz,dt,!inCarNow&&!(W.outside&&BIKE.riding)&&canRun());
   if(inCarNow){carStep({mx,mz},dt);mx=0;mz=0;}
   else if(W.outside&&BIKE.riding){bikeStep({mx,mz},dt);mx=0;mz=0;}
   else{if(!rooted()||(P.emote&&(mx||mz)))[mx,mz]=drunkWalk(mx,mz,W.t,q.i,P.bac||0);if(P.sip>.3){mx*=.55;mz*=.55;}if(P.phone){mx*=.6;mz*=.6;}}
   if(P.emote){if(Math.hypot(mx,mz)>.25||P.sit)P.emote=null;else{P.emote.t+=dt;if(P.emote.k===0&&W.home&&!P.emote.sw&&P.emote.t>1.6){P.emote.sw=1;addSweat(player.x-Math.sin(yaw)*.3,player.z-Math.cos(yaw)*.3,roomOf(cur));if(cur===me)toast('汗だくだ');}if(P.emote.t>=EMOTE_T)P.emote=null;mx=0;mz=0;}}
   const l=Math.hypot(mx,mz);q.moved=l>.1;
   if(l>.001){
-    const sp=2.4*(CARRY.c?.6:1)*(W.store==='gym'?1.7:1),sn=Math.sin(yaw),cs=Math.cos(yaw);
+    const sp=2.4*(CARRY.c?.6:1)*(W.store==='gym'?1.7:1)*runMul(rk),sn=Math.sin(yaw),cs=Math.cos(yaw);
     const nx=player.x+(cs*mx+sn*mz)*sp*dt,nz=player.z+(-sn*mx+cs*mz)*sp*dt;
     const ps=(W.outside||W.home||W.store)?[]:persons().filter(p=>p.g.position.y>-.1),others=players.filter((o,j)=>o!==q&&!W.home&&locOf(j)===locOf(cur)&&!(o.car&&o.car.inCar&&W.outside)),wk=W.store?storeWalk:W.home?walkHome:(W.outside?walkOut:walkable);
     const okP=(x,z)=>wk(x,z)&&!ps.some(p=>{const a=Math.hypot(p.g.position.x-x,p.g.position.z-z);return a<.38&&a<Math.hypot(p.g.position.x-player.x,p.g.position.z-player.z);})
       &&!others.some(o=>{const a=Math.hypot(o.pos.x-x,o.pos.z-z);return a<.42&&a<Math.hypot(o.pos.x-player.x,o.pos.z-player.z);});
     if(okP(nx,nz)){player.x=nx;player.z=nz;}else if(okP(nx,player.z))player.x=nx;else if(okP(player.x,nz))player.z=nz;
+    if(rk>0)runHit(q.run,Math.hypot(player.x-ox,player.z-oz),l*sp*dt);
   }
   if(q.sk&&q.sk.t>0){q.sk.t-=dt;let nx,nz;if(q.sk.curve){const u=Math.min(1,1-q.sk.t/q.sk.d);[nx,nz]=bez(q.sk,u);}else{nx=player.x+q.sk.dx*dt;nz=player.z+q.sk.dz*dt;}if(W.outside&&walkOut(nx,nz)){player.x=nx;player.z=nz;}q.moved=true;}
   q.vx=(player.x-ox)/dt;q.vz=(player.z-oz)/dt;
@@ -11470,7 +11478,6 @@ const MATE_VEH={prompt(){return'';},press(){}};
 function viewUpdate(dt){
   if(MP.on){updatePred(dt);updateCarPred(dt);}else{PRED.ok=false;CPRED.ok=false;}
   {const pp=MP.on&&PRED.ok?PRED:player,f=W.outside||W.home||W.store?0:floorAt(pp.x,pp.z);camFloor+=(f-camFloor)*Math.min(1,dt*9);const up=f>0;if(up!==onTatami){onTatami=up;if(up)toast('');}}
-  const q=players[me];if(q&&q.moved)bob+=dt*8.5;
   if(W.outside&&((CAR.inCar&&!CAR.cam)||W.ride!=null))view.yaw=clamp(view.yaw,-2.4,2.4);
   if(W.sekkyoNow&&SEKKYO.p&&SEKKYO.i===me){const g=SEKKYO.p.g.position,pp=players[me].pos;view.yaw=lerpAngle(view.yaw,Math.atan2(-(g.x-pp.x),-(g.z-pp.z)),Math.min(1,dt*6));view.pitch+=(-.08-view.pitch)*Math.min(1,dt*4);}
   const cp=camPose();camera.position.set(cp[0],cp[1],cp[2]);camera.rotation.set(cp[4]!=null?cp[4]:view.pitch,cp[3],0);drunkCam(dt);drunkEye();camera.updateMatrixWorld&&camera.updateMatrixWorld();
@@ -11495,13 +11502,33 @@ function viewUpdate(dt){
   if(MP.on)updateAvatars(dt);
   phoneView(dt);outsideView(dt);if(W.outside)bikeView(dt);if(W.outside&&CAR.inCar)driveTick(dt);else if(W.outside&&W.ride!=null&&W.ride!==me&&(OUT.pasT=(OUT.pasT||0)-dt)<=0){OUT.pasT=.12;vis(()=>withPlayer(W.ride,()=>{drawMeter();if(OUT.navCtx&&(OUT.navT=(OUT.navT||0)-.12)<=0){OUT.navT=.12;if(drawNav(OUT.navCtx,CAR.x,CAR.z,CAR.h))OUT.navTex.needsUpdate=true;}}));}
 }
+// Every number hangs on the moment the foot lands (bob = 2πn): the head sinks just after it, sways over the standing leg, and the landing
+// itself jolts a stiff spring. Walking that is barely there; running it throws the picture about. Then the breath comes back slowly
+const WB={v:0,r:0,w:0,x:null,z:0,n:0,s:1,j:1,X:0,Y:0,P:0,W:0,R:0,sy:0,vy:0,sp:0,vp:0,sr:0,vr:0,br:0,bt:0,land:0};
+const stepLen=v=>clamp(.5+.27*v,.55,1.95);
+function headBob(dt,cp){const B=WB,q=players[me],S=Math.sin,foot=q&&W.running&&footOK(me)&&!(W.outside&&(CAR.inCar||W.ride!=null||BIKE.riding))&&W.bride==null;let d=0;B.land=0;
+  if(B.x!=null)d=Math.hypot(cp[0]-B.x,cp[2]-B.z);B.x=cp[0];B.z=cp[2];if(!foot||d>1.2)d=0;if(dt<=0)return;
+  B.v+=(Math.min(6,d/dt)-B.v)*Math.min(1,dt*9);const v=B.v,go=clamp(v/2.2,0,1),rt=clamp((v-2.75)/2.1,0,1);B.w+=(go-B.w)*Math.min(1,dt*7);B.r+=(rt-B.r)*Math.min(1,dt*6);const r=B.r,w=B.w;
+  if(v>.12&&foot){bob+=6.2832*Math.min(v*dt/stepLen(v),.45);const n=Math.floor(bob/6.2832);if(n!==B.n){B.n=n;B.s=-B.s;B.j=.75+Math.random()*.5;B.land=1;
+    const k=B.j*w;B.vy-=k*(.05+.62*r);B.vp-=k*(.022+.50*r);B.vr+=k*B.s*(.018+.40*r);}}
+  {const n=Math.max(1,Math.ceil(dt/.011)),h=dt/n;for(let i=0;i<n;i++){B.vy+=(-820*B.sy-21*B.vy)*h;B.sy+=B.vy*h;B.vp+=(-900*B.sp-20*B.vp)*h;B.sp+=B.vp*h;B.vr+=(-620*B.sr-17*B.vr)*h;B.sr+=B.vr*h;}}
+  const busy=P.scope?.15:Math.max(PHV.e,PCV.e)>0?1-.7*Math.max(PHV.e,PCV.e):1,j=.8+.2*B.j,a=w*j;
+  B.br+=((r>.5?1:0)-B.br)*Math.min(1,dt/(r>.5?3.5:4.5));if(!foot)B.br=Math.max(0,B.br-dt*.4);const o0=B.bt;B.bt+=dt*(2.6+4.2*B.br);const br=B.br*(1-.6*r),bb=S(B.bt);
+  if(B.br>.3&&cur===me){const c=Math.floor(o0/3.1416),e=Math.floor(B.bt/3.1416);if(c!==e)burst(e&1?.30:.22,e&1?750:1350,.016*(B.br-.25),'bandpass');}
+  const y=-Math.cos(bob-.75),l=S(bob*.5+.35);
+  B.Y=busy*(a*(y*(.014+.046*r)+.25*Math.cos(2*bob-.4)*(.004+.012*r))*(1+DRK.k)+B.sy+bb*.007*br);
+  B.X=busy*a*l*(.013+.026*r);
+  B.P=busy*(a*S(bob-1.9)*(.0046+.0154*r)+B.sp+bb*.0045*br);
+  B.W=busy*a*S(bob*.5-.5)*(.0036+.0150*r);
+  B.R=busy*(-a*l*(.0050+.0210*r)+B.sr);}
+function headEye(cp){const B=WB,c=Math.cos(cp[3]),s=Math.sin(cp[3]);camera.position.x+=c*B.X;camera.position.z-=s*B.X;camera.position.y+=B.Y;camera.rotation.x+=B.P;camera.rotation.y+=B.W;camera.rotation.z+=B.R;}
 function render(dt){
   shake=Math.max(0,shake-dt*1.2);const Rn=Math.random,cp=camPose(),inC=W.outside&&(CAR.inCar||W.ride!=null);
-  camera.position.set(cp[0]+(Rn()-.5)*shake*.12,cp[1]+(inC?0:Math.sin(bob)*(.02+.022*DRK.k))+(Rn()-.5)*shake*.12,cp[2]);
-  if(inC){const bf=BASEF+Math.min(16,Math.abs(CAR.v)*.42)+DRK.fov*.6;if(heldMesh)heldMesh.visible=W.ride!=null;if(Math.abs(camera.fov-bf)>.05){camera.fov=bf;camera.updateProjectionMatrix();}}else{const mh=myHand(),sp=players[me]&&players[me].P.scope&&mh&&mh.type==='weapon'&&mh.w==='rifle',tf=sp?14:PCV.e>0?BASEF+(PC_FOV-BASEF)*pcEase():BASEF+DRK.fov;if(camera.fov!==tf){camera.fov=tf;camera.updateProjectionMatrix();}if(heldMesh&&hand&&hand.type==='weapon'&&hand.w==='knife'){const k=P.slashT!=null?(W.t-P.slashT)/.3:1,e=k>=0&&k<1?Math.sin(k*Math.PI):0;heldMesh.rotation.set(-1.1*e,1.3*e,.6*e);heldMesh.position.set(-.03-.18*e,.07+.08*e,-.12*e);}
+  camera.position.set(cp[0]+(Rn()-.5)*shake*.12,cp[1]+(Rn()-.5)*shake*.12,cp[2]);headBob(dt,cp);
+  if(inC){const bf=BASEF+Math.min(16,Math.abs(CAR.v)*.42)+DRK.fov*.6;if(heldMesh)heldMesh.visible=W.ride!=null;if(Math.abs(camera.fov-bf)>.05){camera.fov=bf;camera.updateProjectionMatrix();}}else{const mh=myHand(),sp=players[me]&&players[me].P.scope&&mh&&mh.type==='weapon'&&mh.w==='rifle',tf=sp?14:PCV.e>0?BASEF+(PC_FOV-BASEF)*pcEase():BASEF+DRK.fov+WB.r*6*(1-PHV.e);if(camera.fov!==tf){camera.fov=tf;camera.updateProjectionMatrix();}if(heldMesh&&hand&&hand.type==='weapon'&&hand.w==='knife'){const k=P.slashT!=null?(W.t-P.slashT)/.3:1,e=k>=0&&k<1?Math.sin(k*Math.PI):0;heldMesh.rotation.set(-1.1*e,1.3*e,.6*e);heldMesh.position.set(-.03-.18*e,.07+.08*e,-.12*e);}
     const so=$('#scopeUI');if(so&&so.hidden===sp){so.hidden=!sp;document.body.classList.toggle('scoping',sp);if(sp&&menuOpen)openMenu(false);if(sp)resetPtrs();}if(heldMesh)heldMesh.visible=!sp&&PCV.e<=0;}
   if(inC&&Math.abs(CAR.v)>14)shake=Math.max(shake,(Math.abs(CAR.v)-14)*.004);
-  camera.rotation.set((cp[4]!=null?cp[4]:view.pitch),cp[3],(Rn()-.5)*shake*.05);drunkEye();vomEye();pourEye();washEye();heldPose(dt);pourPose(dt);kitVis(dt);vomTick(dt);vis(()=>sweatTick(dt));pourSound(dt);
+  camera.rotation.set((cp[4]!=null?cp[4]:view.pitch),cp[3],(Rn()-.5)*shake*.05);headEye(cp);drunkEye();vomEye();pourEye();washEye();heldPose(dt);pourPose(dt);kitVis(dt);vomTick(dt);vis(()=>sweatTick(dt));pourSound(dt);
   
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;
     if(p.kind==='d'){p.vy-=4*dt;p.m.position.x+=p.vx*dt;p.m.position.z+=p.vz*dt;}
@@ -11513,7 +11540,7 @@ function render(dt){
 }
 propsWhen(()=>setTimeout(()=>vis(()=>{phoneRig();}),1200));
 setTimeout(mpResumeBoot,0);
-if(window.__TEST__)window.__G={FEED,updateStore,addSweat,sweatTick,SWT,sweatTex,playerVomit,vomStart,vomGuest,vomBake,vomBuf,addMess,messes,messShow,VMT,removeMess,customers_:()=>customers,persons,gripKind,armGrip,phoneMask,KV,FDG,fdMat,TREL,PV,PSN,pourBuf,pourSnip,mugTick,pm_:()=>predictMe(),fig_:{buildModel,rigUpdate,outfitType,OUT,armTo,vis},DRK,DPP,SELF,figHands,gripFor,players_:()=>players,drunkWalk,sipStep,setHand,heldO:()=>heldMesh,input_:input,krT_:()=>krT(),KRK,KRS,KRA,krStart,krIn,krP,krHud,krTv,krWalk,openKrUI,player_:()=>player,withPlayer,tlFrame,SHK,occluders,skyMode,carHolder,vkDress,VK,startCommute,sfx,toast,sub,popMoney,SMP,goalFlash,playerShout,stTrain,trainSeg,nextDeps,gmNow,rushNow,arrest,R_,rTurn,rBuy,rGacha,noOpenShame,GLINE,RAMEN,health,TOPS_W,GYM,gymStart,gymStop,gymRelease,gymPress,gymMember,STORES,enterStore,applyLook,lookOf,lookCode,openLookUI,wearItem,outfitKey,OWN,forceSleep,dayWrap,get gOrd(){return W.gOrd;},leaveHome,enterCar,get trays(){return trays;},CARRYDAY,openGuestShop,enterAsGuest,guestSit,guestOrder,guestKeys,startPassout,sleepNow,exitHome,enterHome,crewReact,PARTIES,SLOTS,spawnParty,trySpawnParty,staffN,tgtKeys,partyServeDrink,partyServeFood,groupCards,PASS,putPass,sgServeBeer,sgServeFood,setJob,SEKKYO,GLINE,meddle,fryers,get rack(){return rack;},lineThreads,LW,JOB_NAME,setSky,NIGHT,buildOut,CREW_NOW,crewToday,MAKA,DAY,CREW,isWorkDay,OWN,SOCCER,get player(){return player;},faceUpdate,buildModel,NORMAL_TYPES,setExpr,renderer,THREE,occluders,walkHome,storeWalk,buildStore,W,P,get customers(){return customers;},regulars,cops,seats,player,messes,S,doors,setHand,getHand:()=>hand,newGlass,serveDrink,drinkLabel,spawn,hitPerson,playerAttack,findPath,persons,setYaw:v=>{yaw=v;view.yaw=v;},BIKE,render,canvas,camera,CARRY,pickUp,carryUse,startPassout,goOutsideFront,drawTownMap,HOME,DRV,goHome,leaveHome,openingTasks,RETA,get startMode(){return startMode;},CAR,OUT,goOutside,doAction,get view(){return view;},openMenu,setPitch:v=>{pitch=v;view.pitch=v;},MP,get players(){return players;},get me(){return me;},walkOut,otherCars,OOBST,walkable,floorAt,BANK,STORES,GOODS,storeOpen,gameClock,actionItems,locOf,VEH,aptOf,seedR,simStep,sampleInput,input,hashState,quantize,startMulti,hits,get later(){return LATER;},withPlayer,toSolo,update,startGame,get toiletUser(){return toiletUser;},trays,shout:playerShout,regQueue,SG,SGT,startStudents,returners,lostItems,dropLost,startClosing,closingTasks,get returns(){return returns;},setShopLights,endGame};
+if(window.__TEST__)window.__G={WB,FEED,updateStore,addSweat,sweatTick,SWT,sweatTex,playerVomit,vomStart,vomGuest,vomBake,vomBuf,addMess,messes,messShow,VMT,removeMess,customers_:()=>customers,persons,gripKind,armGrip,phoneMask,KV,FDG,fdMat,TREL,PV,PSN,pourBuf,pourSnip,mugTick,pm_:()=>predictMe(),fig_:{buildModel,rigUpdate,outfitType,OUT,armTo,vis},DRK,DPP,SELF,figHands,gripFor,players_:()=>players,drunkWalk,sipStep,setHand,heldO:()=>heldMesh,input_:input,krT_:()=>krT(),KRK,KRS,KRA,krStart,krIn,krP,krHud,krTv,krWalk,openKrUI,player_:()=>player,withPlayer,tlFrame,SHK,occluders,skyMode,carHolder,vkDress,VK,startCommute,sfx,toast,sub,popMoney,SMP,goalFlash,playerShout,stTrain,trainSeg,nextDeps,gmNow,rushNow,arrest,R_,rTurn,rBuy,rGacha,noOpenShame,GLINE,RAMEN,health,TOPS_W,GYM,gymStart,gymStop,gymRelease,gymPress,gymMember,STORES,enterStore,applyLook,lookOf,lookCode,openLookUI,wearItem,outfitKey,OWN,forceSleep,dayWrap,get gOrd(){return W.gOrd;},leaveHome,enterCar,get trays(){return trays;},CARRYDAY,openGuestShop,enterAsGuest,guestSit,guestOrder,guestKeys,startPassout,sleepNow,exitHome,enterHome,crewReact,PARTIES,SLOTS,spawnParty,trySpawnParty,staffN,tgtKeys,partyServeDrink,partyServeFood,groupCards,PASS,putPass,sgServeBeer,sgServeFood,setJob,SEKKYO,GLINE,meddle,fryers,get rack(){return rack;},lineThreads,LW,JOB_NAME,setSky,NIGHT,buildOut,CREW_NOW,crewToday,MAKA,DAY,CREW,isWorkDay,OWN,SOCCER,get player(){return player;},faceUpdate,buildModel,NORMAL_TYPES,setExpr,renderer,THREE,occluders,walkHome,storeWalk,buildStore,W,P,get customers(){return customers;},regulars,cops,seats,player,messes,S,doors,setHand,getHand:()=>hand,newGlass,serveDrink,drinkLabel,spawn,hitPerson,playerAttack,findPath,persons,setYaw:v=>{yaw=v;view.yaw=v;},BIKE,render,canvas,camera,CARRY,pickUp,carryUse,startPassout,goOutsideFront,drawTownMap,HOME,DRV,goHome,leaveHome,openingTasks,RETA,get startMode(){return startMode;},CAR,OUT,goOutside,doAction,get view(){return view;},openMenu,setPitch:v=>{pitch=v;view.pitch=v;},MP,get players(){return players;},get me(){return me;},walkOut,otherCars,OOBST,walkable,floorAt,BANK,STORES,GOODS,storeOpen,gameClock,actionItems,locOf,VEH,aptOf,seedR,simStep,sampleInput,input,hashState,quantize,startMulti,hits,get later(){return LATER;},withPlayer,toSolo,update,startGame,get toiletUser(){return toiletUser;},trays,shout:playerShout,regQueue,SG,SGT,startStudents,returners,lostItems,dropLost,startClosing,closingTasks,get returns(){return returns;},setShopLights,endGame};
 if(window.__TEST__)Object.assign(window.__G,{IZK,TL,tlFrame,makePlate,makeFood,PHV,armTo,rigUpdate,bakeFig,FIGS,placePax,walkOut,WALKX,DRIVE,PROPS,propPut,propMerge,renderer,OUT,HOME,mainScene:scene,frozenCheck,FROZEN,LamOrig,PhoOrig,OOBST,MAPB,VEH,goalEvent,CPRED,rookieMP,get BANK(){return BANK},rainDay,missionTick,dayAftermath,nextDay,AMBS,COPS_LIVE,ambulanceFor,nearWoman,gfList,GFM,gfAct,DAY,WRECKABLE,OWN,get handG(){return hand},get HKIT(){return HKIT},doAction,get heldMesh(){return heldMesh},bpWalk,get hand(){return hand},C4S,FXL,outfitType,buildModel,applyLook,setExpr,undressGuest,get CARRY(){return CARRY},NORMAL_TYPES,HX,emoteArms,emoteBody,rigUpdate,get input(){return input},sweatSurface,vbWalk,get AC(){return AC},FOOT,initAudio,vCaption,get BIKE(){return BIKE},get CAR(){return CAR}});
 if(window.__TEST__){window.__G.setCarEye=v=>{CAR_EYE=v;};window.__G.PPL=PPL;window.__G.AV=AV;window.__G.avTick=avTick;window.__G.CREW_LOOK=CREW_LOOK;window.__G.outfitType=outfitType;window.__G.STAFF_K=STAFF_K;window.__G.STAFF_S=STAFF_S;window.__G.MEDIC=MEDIC;window.__G.WT=[...WOMEN_TYPES,...GARA_TYPES,COP_TYPE,...(typeof STAFF_TYPES!=='undefined'?STAFF_TYPES:[])];window.__G.pplTick=pplTick;}
 camera.position.set(0,1.62,.2);
