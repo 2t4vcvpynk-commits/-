@@ -578,7 +578,7 @@ const GOOD_G=['おう、うまいやんけ','…悪くないな',''];
 const BYE_N=['ごちそうさまでした、お会計で','ごちそうさま','ごちそうさまでーす',''];
 const NAG_N=['あの…まだですかね','…すみません、注文通ってます?'];
 const NAG_G=['おい、まだか','いつまで待たすねん、おい'];
-const RAGE2=['金は払わんぞ。','二度と来るか、こんな店。','店長呼べや…って、お前しかおらんのか。'];
+const RAGE2=c=>c.gara?['金は払わんぞ。','二度と来るか、こんな店。',staffN()>1?'店長呼べや!':'店長呼べや…って、お前しかおらんのか。']:['お金は払いませんから。','もう二度と来ません。'];
 const NORMAL_TYPES=[
   {name:'営業マン',top:0x26324c,pants:0x26324c,hair:0x16120f,hs:'side',suit:1,tie:0xa8282a,shirt:0xf2f2f0,shoe:0x15100c,build:[1,1.05,1],stubble:1},
   {name:'作業着の兄さん',top:0x3d4a5e,pants:0x3d4a5e,hair:0x4a3220,hs:'short',work:1,workcap:0x2a3444,shoe:0x5a4a3a,build:[1.05,1,1.08]},
@@ -2656,8 +2656,11 @@ function drawFace(c){if(c.rig){c.rig.last=c;if(c.rig.kit)return pplFace(c);}face
 function setExpr(c,e){if(c.expr!==e){c.expr=e;drawFace(c);}}
 
 let customers=[];
+// the same character is never in the shop twice (counter, solo tables, someone about to come back for a lost item)
+const typeHere=n=>customers.some(c=>c.type.name===n)||regulars.some(q=>q.type.name===n&&(!q.party||q.party.kind==='solo'))||returners.some(q=>q.type.name===n)||lostItems.some(L=>!L.done&&L.type.name===n);
+function freshTypes(pool){const a=pool.filter(t=>!typeHere(t.name));return a.length?a:pool.filter(t=>t.name!=='一人飲みのおじさん');}
 function spawn(seat){
-  const gara=R()<.28;const type={...pick(gara?GARA_TYPES:NORMAL_TYPES)};
+  const gara=R()<.28;const type={...pick(freshTypes(gara?GARA_TYPES:NORMAL_TYPES))};
   const skin=skinFor(type);const m=buildModel(type,skin);
   m.g.position.set(-8,0,-4.9);scene.add(m.g);
   const maxPat=gara?120+R()*40:170+R()*70;
@@ -2781,7 +2784,7 @@ function updateCustomerBase(c,dt){
       armTo(c,0,t>1.6&&t<2.6?'point':'tense',dt,6);
       if(t>.8&&!c.slam){c.slam=true;sfx.slam();const d=Math.hypot(players[me].pos.x-s.x,players[me].pos.z+4);shake=Math.max(shake,d<3.5?.22:.08);if(s.plate)s.plate.mesh.position.y+=.03;}
       if(t>.9&&c.rageLine){say(c,c.rageLine,'loud');c.rageLine=null;}
-      if(t>3.2&&!c.second){c.second=true;say(c,pick(RAGE2),'loud');}
+      if(t>3.2&&!c.second){c.second=true;say(c,pick(RAGE2(c)),'loud');}
     }
     if(t>5.2){c.body.rotation.x=0;startLeave(c,false);c.state='leave';c.angryExit=true;}
   }else if(c.state==='leave'){
@@ -2997,8 +3000,8 @@ const LIQ={beer:{name:'生',abv:5,col:0xe8a228,w:1},whisky:{name:'ウイスキ�
 const POUR_MAX=10;
 const SEATED=new Set(['wait','inspect','eat','confused','linger']);
 const SICK_STATES=new Set(['sickHere','toToilet','inToilet','fromToilet','resit','passout','sickStand']);
-const DRUNK_N=['あはは、なんか楽しくなってきたぁ','…ヒック','店員さぁん、この店さいこぉ〜','もう一軒いくぞぉ〜','…あれ、何の話してたっけ'];
-const DRUNK_G=['おい店員、聞いとんのかぁ…ヒック','なんや、この店えらい静かやのぉ','…ヒック。酒持ってこいや'];
+const DRUNK_N=['あはは、なんか楽しくなってきたぁ','…ヒック','店員さぁん、この店さいこぉ〜','…あれ、これ何杯目だっけ'];
+const DRUNK_G=['おい店員、聞いとんのかぁ…ヒック','あぁ〜、ええ気分やわぁ','…ヒック。まだまだいけるでぇ'];
 const VOMC=[0xc8a050,0xa88038,0xd8c070,0x9a7030];
 let toiletUser=null;
 const newGlass=()=>({type:'glass',comp:{beer:0,whisky:0,shochu:0,soda:0,lemon:0,water:0}});
@@ -3058,6 +3061,7 @@ function absorb(p,dt){
 function placeGlassRest(c){if(!c.glassMesh)return;c.glassMesh.position.set(c.seat.x-.24,.77,-3.86);c.glassMesh.rotation.set(0,0,0);}
 function rebuildGlass(c){c.glassMesh.userData.mug.keep=1;glassSet(c.glassMesh,c.dGlass,c.dGlass.left);}
 function reorderLine(c,o){const n=DRINKS[o.kind].name;
+  if(o.kind!==c.lastKind)return c.gara?`おい、次は${n}や${o.strong?'。濃いめな':''}`:c.lv>=2?`店員さぁん、次は${n}ちょーだぁい${o.strong?'! 濃いめでぇ':''}`:`すみません、次は${n}${o.strong?'濃いめで':''}お願いします`;
   if(c.lv>=2)return c.gara?`おい、${n}おかわりやぁ…ヒック`:`店員さぁん、${n}おかわりぃ〜${o.strong?'! 濃いめでぇ':''}`;
   if(c.gara)return`おい、${n}おかわり${o.strong?'。濃いめな':''}`;
   return`すみません、${n}${o.strong?'濃いめで':''}おかわりお願いします`;}
@@ -3119,7 +3123,7 @@ function serveDrink(s){
   else if(ratio<.45&&kind!=='soft')line=sober?'…なんか薄くないですか?':c.gara?'水みたいやんけ':'あれぇ、薄いなぁ〜';
   else if(vol<.55)line=c.gara?'少なっ':'…ちょっと少なくない?';
   else if(service)line=c.gara?'お、サービスか。気が利くやん':sober?'え、いいんですか? ありがとうございます':'えぇ〜サービスぅ? やったぁ〜';
-  else line=pick(sober?['あ、どうも','ありがとうございます','']:['かんぱ〜い','きたきたぁ〜','']);
+  else line=pick(sober?['あ、どうも','ありがとうございます','']:c.gara?['おう、きたきた','おう','']:['きたきたぁ〜','これこれぇ〜','']);
   if(!refuse&&dn==='偽ビール'&&ord&&ord.kind==='beer')line=sober?'…これ、ビールですよね? なんか喉が焼けるんですけど…':c.gara?'なんやこのビール、えらい効くやんけ':'このビールすっごい効くぅ〜';
   if(gSum(g))servedMsg(g,c.name);
   if(refuse){say(c,line,cls);setExpr(c,'confused');c.dRefused=(c.dRefused||0)+1;W.conf++;bumpPill('#confP');W.log.push({name:c.name,line});
@@ -3156,7 +3160,8 @@ function removeMess(M){if(M.vm){scene.remove(M.vm);M.vm.material.dispose();}scen
 function witnessVomit(v){
   let laughed=false;
   persons().forEach(o=>{if(o===v||o.cs||o.cop)return;const d=Math.hypot(o.g.position.x-v.g.position.x,o.g.position.z-v.g.position.z);if(d>4.5)return;
-    if(o.regular){if(!laughed&&R()<.6){laughed=true;say(o,pick(['うわ、吐いとる…','ぎゃはは、大丈夫かぁ?','きったね…']),'quiet');}return;}
+    if(o.regular&&(!awake(o)||o.group===v.group))return;
+    if(o.regular){if(!laughed&&R()<.6){laughed=true;say(o,pick(o.student?['うわ、吐いてるwww','え、大丈夫かよwww']:['うわ、吐いてる…','え、大丈夫…?','うわぁ…']),'quiet');}return;}
     if(!SEATED.has(o.state))return;
     if(o.lv>=2||o.gara){if(R()<.5)say(o,o.gara?'うわっ、なにしとんねん…':'あはは、吐いてるぅ〜','quiet');return;}
     if(R()<.3){W.giveup++;bumpPill('#confP');say(o,o.gara?'…きっしょ、もう帰るわ。会計や':'…ごめんなさい、ちょっと無理です。お会計を…','quiet');W.log.push({name:o.name,line:'(隣で吐かれて帰った)'});startLeave(o,'drinks');}
@@ -3165,7 +3170,7 @@ function witnessVomit(v){
 function smellCheck(c,dt){
   if(c.gara||c.lv>=2)return;const m=messes.find(M=>M.kind!=='glass'&&Math.hypot(M.x-c.g.position.x,M.z-c.g.position.z)<2.8);if(!m)return;
   if(c.state==='wait')c.pat-=dt*.5;
-  if(!c.smelled){c.smelled=1;say(c,pick(['…なんか、酸っぱい臭いしない?','…うっ、なんか臭う…']),'quiet');}
+  if(!c.smelled){c.smelled=1;say(c,pick(['…なんか、酸っぱい臭いがする…','…うっ、なんか臭う…']),'quiet');}
 }
 function startSick(c){
   c.sick=true;c.resume=c.state;c.resumeSt=c.st;c.st=0;c.sipPh=0;placeGlassRest(c);c.phone.visible=false;c.vm=0;c.fl=0;
@@ -3316,9 +3321,9 @@ const COP_TYPE={name:'警察官',top:0x1c2846,pants:0x1c2846,hair:0x111111,hs:'s
 function persons(){return customers.concat(regulars,cops,returners);}
 function removePerson(p){if(customers.includes(p))removeCustomer(p);else{const i=regulars.indexOf(p);if(i>=0){regulars.splice(i,1);scene.remove(p.g);}const j=cops.indexOf(p);if(j>=0){cops.splice(j,1);scene.remove(p.g);}const k=returners.indexOf(p);if(k>=0){returners.splice(k,1);scene.remove(p.g);if(p.L)p.L.done=true;}}}
 function fightLines(p){
-  if(isDrunkP(p))return['なんじゃコラァ!!','やんのかオラァ!!','表出ろやボケェ!!','酔ってへんわ!! かかってこいや!!'];
-  if(p.gara)return['しばくぞコラ!!','なめとんのかワレ!!','店員が客殴るんか、あぁ!?'];
-  return['何すんだよ!!','ふざけんなよ!!'];
+  if(p.gara)return isDrunkP(p)?['なんじゃコラァ!!','やんのかオラァ!!','表出ろやボケェ!!','酔ってへんわ!! かかってこいや!!']:['しばくぞコラ!!','なめとんのかワレ!!','店員が客殴るんか、あぁ!?'];
+  if(p.type.fem)return isDrunkP(p)?['ちょっとぉ、何すんのよぉ!!','もう許さないんだからぁ!!']:['ちょっと、何するのよ!!','ふざけないでよ!!'];
+  return isDrunkP(p)?['なんだコラァ!!','やんのかオラァ!!','酔ってねえよ!! かかってこいよ!!']:['何すんだよ!!','ふざけんなよ!!'];
 }
 function decideReaction(p){if(isDrunkP(p)||p.gara)return'fight';return R()<.5?'rage':'call';}
 function enterCombat(p,how){
@@ -3336,12 +3341,12 @@ function enterCombat(p,how){
   if(p.cs==='fight'||p.cs==='rage')W.log.push({name:p.name,line:p.cs==='fight'?'(殴り合いの喧嘩になった)':'(殴られてガチギレした)',rage:1});
 }
 function toExit(p,fast){p.cs='exit';p.cst=0;p.path=null;p.fast=!!fast;p.swing=0;p.phone.visible=false;}
-function knockDown(p){p.cs='down';p.cst=0;p.downPh=0;p.downT=10+R()*5;p.swing=0;p.standT=1;p.kv=null;p.phone.visible=false;W.ko++;say(p,pick(['ぐはっ…','がっ…!','うぐっ…']),'loud');sfx.thud();}
+function knockDown(p){p.cs='down';p.cst=0;p.downPh=0;p.downT=10+R()*5;p.swing=0;p.standT=1;p.kv=null;p.phone.visible=false;W.ko++;say(p,pick(p.type.fem?['うっ…','いたっ…!','うぅ…']:['ぐはっ…','がっ…!','うぐっ…']),'loud');sfx.thud();}
 function policeCall(p){if(W.policeOn)return;if(W.policeT==null){W.copFor=W.copLast!=null?W.copLast:cur;W.policeT=55;W.calls++;W.log.push({name:p.name,line:'(110番通報した)',rage:1});}else W.policeT=Math.max(8,W.policeT-10);}
 function witnessViolence(v){
   persons().forEach(o=>{if(o===v||o.cs||o.cop)return;const d=Math.hypot(o.g.position.x-v.g.position.x,o.g.position.z-v.g.position.z);if(d>6.5)return;
     if(o.regular&&v.regular&&o.group===v.group){
-      if(isDrunkP(o)&&R()<.55){enterCombat(o,'join');say(o,'おいコラ、ツレに何すんねん!!','loud');}
+      if(isDrunkP(o)&&R()<.55){enterCombat(o,'join');say(o,o.type.fem?'ちょっと、うちの連れに何するのよ!!':'おい、俺の連れに何すんだよ!!','loud');}
       else{if(R()<.5)say(o,o.gara?pick(['おい、何しとんねん!!','やめぇや!!']):pick(['ちょっ、やめてください!!','おい、何してんだよ!!']),'loud');if(!isDrunkP(o)&&R()<.25&&W.policeT==null&&!W.policeOn)enterCombat(o,'call');}
     }else if(!isDrunkP(o)&&!o.gara){
       if(R()<.3){enterCombat(o,'flee');say(o,o.gara?pick(['…しょーもな、帰るわ','…アホくさ']):pick(['…やば、出よ','え、こわ…','…ちょっと、帰ります']),'quiet');}
@@ -3357,13 +3362,13 @@ function hitPerson(p,kind,dir){
   p.life-=kind==='kick'?27+R()*8:16+R()*7;
   if(p.cs!=='down'){const kb=kind==='kick'?2.6:1.5;p.kv={x:dir.x*kb,z:dir.z*kb};p.flinch=.4;}
   const first=!p.cs;
-  if(first)enterCombat(p);
+  p.wasHit=1;if(first)enterCombat(p);
   else if(p.cs==='rage'){p.cs=R()<.5?'call':'fight';p.cst=0;p.called=0;p.l2=0;if(p.cs==='fight')W.fights++;}
   else if(p.cs==='call'){if(W.policeT!=null)W.policeT=Math.max(6,W.policeT-8);}
   else if(p.cs==='exit'||p.cs==='flee'){const r=decideReaction(p);p.cs=r==='rage'?'call':r;p.cst=0;p.called=0;p.l2=0;p.path=null;if(r==='fight')W.fights++;}
   else if(p.cs==='down'){p.downT=Math.max(p.downT,9);}
   if(p.cs!=='down'&&p.life<=0)knockDown(p);
-  else if(p.cs!=='down')say(p,pick(['うっ!!','いってぇ!!','ぐっ…!','痛っ!!']),'loud');
+  else if(p.cs!=='down')say(p,pick(p.type.fem?['きゃっ!!','痛っ!!','いたっ…!','やめて!!']:['うっ!!','いってぇ!!','ぐっ…!','痛っ!!']),'loud');
   if(first)witnessViolence(p);
 }
 let hurtT=0;
@@ -3403,7 +3408,7 @@ function updateCombat0(p,dt){
         if(dd<1.2&&!miss)hurtPlayer(p.gara?13+R()*6:9+R()*6,p);else sfx.whoosh('punch');}
       if(s>.75){p.swing=0;p.atkCD=.8+R()*.9;}}
     else{armTo(p,1,'guard',dt,6);armTo(p,0,'guard',dt,6);}
-    if(d>8){p.giveUp+=dt;if(p.giveUp>10){say(p,pick(['…チッ、覚えとけよ','二度と来るか、こんな店!!']),'loud');toExit(p);}}else p.giveUp=0;
+    if(d>8){p.giveUp+=dt;if(p.giveUp>10){say(p,pick(p.type.fem?['…最低','もう二度と来ない!!']:['…チッ、覚えとけよ','二度と来るか、こんな店!!']),'loud');toExit(p);}}else p.giveUp=0;
     break;}
   case'rage':{
     faceTo(p,Math.atan2(dx,dz),dt,8);setExpr(p,'rage');legsWalk(p,dt,false);
@@ -3411,14 +3416,14 @@ function updateCombat0(p,dt){
     if(p.cst>1&&!p.shoved){p.shoved=1;if(d<1.05)hurtPlayer(5,p);}
     if(p.cst>.9&&p.cst<1.4){armTo(p,0,'shove',dt,25);armTo(p,1,'shove',dt,25);}
     else{armTo(p,0,'tense',dt,6);armTo(p,1,p.cst>2.6&&p.cst<3.6?'point':'tense',dt,6);}
-    if(p.cst>2.6&&!p.l2){p.l2=1;say(p,pick(['最低な店だな!! 二度と来ねえよ!!','金なんか払うか!!','口コミに全部書いてやるからな!!']),'loud');}
+    if(p.cst>2.6&&!p.l2){p.l2=1;say(p,pick(p.gara?['二度と来るか、こんな店!!','金なんか払うか!!']:p.type.fem?['最低!! もう二度と来ないから!!','お金なんか払いませんから!!','口コミに全部書きますからね!!']:['最低な店だな!! 二度と来ねえよ!!','金なんか払うか!!','口コミに全部書いてやるからな!!']),'loud');}
     if(p.cst>4.6)toExit(p);
     break;}
   case'call':{
     setExpr(p,'scared');p.phone.visible=true;
     if(d<2.4)chase(p,dt,1.5,g.position.x-dx/d*2.5,g.position.z-dz/d*2.5,true);else{legsWalk(p,dt,false);faceTo(p,Math.atan2(-dx,-dz),dt,4);}
     armTo(p,1,'ear',dt,10);armTo(p,0,'hang',dt,6);
-    if(!p.called&&p.cst>.7){p.called=1;sfx.phone();policeCall(p);say(p,'…もしもし、警察ですか!? 居酒屋で、店員に殴られて…!','loud');}
+    if(!p.called&&p.cst>.7){p.called=1;sfx.phone();policeCall(p);say(p,p.wasHit?'…もしもし、警察ですか!? 居酒屋で、店員に殴られて…!':'…もしもし、警察ですか!? 居酒屋で、店員がお客さんを殴ってて…!','loud');}
     if(p.cst>4.2&&!p.l2){p.l2=1;say(p,'はい…はい、まだ店の中にいます。早く来てください…','');}
     if(p.cst>8.5){p.phone.visible=false;toExit(p);}
     break;}
@@ -3435,7 +3440,7 @@ function updateCombat0(p,dt){
     break;}
   case'getup':{
     const k=Math.min(1,p.cst/1.1);g.rotation.x=-1.45*(1-k);g.position.y=.14*(1-k);setExpr(p,'pain');
-    if(k>=1){g.rotation.x=0;g.position.y=0;p.life=30;say(p,pick(['…いってぇ…','…くそっ…','…ぅ…']),'quiet');
+    if(k>=1){g.rotation.x=0;g.position.y=0;p.life=30;say(p,pick(p.type.fem?['…いったぁ…','…うぅ…']:['…いってぇ…','…くそっ…','…ぅ…']),'quiet');
       if(!p.gara&&!isDrunkP(p)&&R()<.6){p.cs='call';p.cst=0;p.called=0;p.l2=0;}else toExit(p);}
     break;}
   }
@@ -3580,7 +3585,8 @@ function startClosing(){
   W.closed=true;if(W.guestShop){players.forEach((q,i)=>{if(LW(i).guest){const h=CREW_NOW.find(p=>crewIn(p)&&p.post.role!=='boss');if(h)say(h,'新人くーん、閉店だよ〜。お会計しよっか','');}});}else toast('閉店|21:00');sub('店内放送','本日はご来店ありがとうございました。閉店のお時間です','quiet');
   customers.forEach(c=>{if(c.cs||!SEATED.has(c.state))return;if(c.dOrder){c.dOrder=null;c.seat.ver++;}
     const eating=c.state==='eat'||c.state==='inspect',drinking=c.dGlass&&c.dGlass.left>.02;
-    say(c,c.gara?(eating?'閉店か。これ食うたら帰るわ':drinking?'これ飲んだら帰るわ':pick(['もう閉店か','ごっそさん','会計や'])):eating?pick(['あ、もう閉店か。急いで食べますね','閉店ですか、これ食べたら帰ります']):drinking?pick(['あ、もう閉店か。これ飲んだら帰ります','閉店かぁ、最後の一杯ゆっくり飲も']):pick(['あ、もう閉店か','ごちそうさまでした','お会計お願いします']),'quiet');});
+    if(c.state==='wait'&&!drinking){say(c,c.gara?'閉店て…まだ何も食うてへんぞ':'え、もう閉店ですか…? 料理まだなのに…','quiet');return;}
+    say(c,c.gara?(eating?'閉店か。これ食うたら帰るわ':drinking?'これ飲んだら帰るわ':pick(['もう閉店か','ごっそさん','会計や'])):eating?pick(['あ、もう閉店か。急いで食べますね','閉店ですか、これ食べたら帰ります']):drinking?pick(['あ、もう閉店か。これ飲んだら帰ります','もうそんな時間か。これ飲んだら出ますね']):pick(['あ、もう閉店か','ごちそうさまでした','お会計お願いします']),'quiet');});
   partiesClosing();const gs=[...new Set(regulars.filter(r=>!r.student&&!r.party).map(r=>r.group))];gs.forEach((gid,i)=>{const at=W.t+18+i*9+R()*6;regulars.forEach(r=>{if(r.group===gid)r.leaveAt=at+R()*1.5;});});
   if(customers.some(c=>c.state==='passout'))later(()=>toast('客が酔いつぶれた'),2500);
   $('#tickets').hidden=true;if(!W.guestShop){$('#tasks').hidden=false;renderTasks();}
@@ -3756,20 +3762,20 @@ tvBody.position.set(7.5,.96,-7.62);tvScreen.position.set(7.5,.96,-7.665);tvScree
 
 /* ================= izakaya "aruaru": greeting, calls, checkout, water, lost items ================= */
 LIQ.water={name:'水',abv:0,col:0xf4f8fa,w:.3};
-const LEC_N=['店員さぁん、ワンオペなん? えらいなぁ〜','ええか兄ちゃん、仕事ってのはなぁ…','俺が若い頃はなぁ…','店員さん、彼女おるん?','ここの唐揚げはなぁ、日本一やぞぉ'];
 // what they're eating (counter order / a plate on their table)
-function foodOf(p){if(p.order&&(p.ate||p.state==='eat'||p.state==='linger'||p.state==='inspect'))return ITEMS[p.order.item].name;if(p.party&&p.party.foodMeshes.length)return ITEMS[p.party.foodMeshes[0].item].name;if(p.student&&SG.foodMesh)return'これ';return null;}
+function foodOf(p){if(p.mild)return null;if(p.order&&(p.ate||p.state==='eat'||p.state==='linger'))return ITEMS[p.order.item].name;if(p.party&&p.party.foodMeshes.length)return ITEMS[p.party.foodMeshes[0].item].name;if(p.student&&SG.foodMesh&&SG.foodItem)return ITEMS[SG.foodItem].name;return null;}
 // drunk small talk in a voice that fits: older guy / young guy / young woman / mama-san
 function lecLine(p){const t=p.type||{},f=foodOf(p),A=t.fem?(t.old?['あらお兄さん、いい男ねぇ','ちょっとぉ、ママって呼んでいいのよぉ','若いっていいわねぇ〜',f&&`ここの${f}、ほんとに美味しいわぁ`]
-    :['店員さぁん、ひとりで回してるのぉ? すごぉい','ねぇねぇ、店員さんって彼女いるのぉ?','あたし今日めっちゃ飲んでるぅ〜',f&&`この${f}、めっちゃおいしいんだけどぉ〜`])
+    :[staffN()<=1&&'店員さぁん、ひとりで回してるのぉ? すごぉい','ねぇねぇ、店員さんって彼女いるのぉ?','あたし今日めっちゃ飲んでるぅ〜',f&&`この${f}、めっちゃおいしいんだけどぉ〜`])
   :t.young?['店員さん、何歳っすかぁ〜?','バイト何時までっすかぁ? 飲み行きましょうよぉ','俺、明日1限なんすよぉ…ヒック',f&&`この${f}、マジうまいっすねぇ〜`]
-  :['店員さぁん、ワンオペなん? えらいなぁ〜','ええか兄ちゃん、仕事ってのはなぁ…','俺が若い頃はなぁ…','店員さん、彼女おるん?',f&&`ここの${f}はなぁ、日本一やぞぉ`];return pick(A.filter(Boolean));}
+  :t.old?[staffN()<=1&&'ひとりで回してんのかい? えらいねぇ〜','いいかい、仕事ってのはなぁ…','俺が若い頃はなぁ…',f&&`ここの${f}はなぁ、日本一だぞぉ`]
+  :[staffN()<=1&&'店員さぁん、ひとりで回してんすか? すげぇなぁ〜','明日も朝から仕事なんだよぉ…','店員さん、彼女いるのぉ?',f&&`この${f}、酒に合うわぁ〜`];return pick(A.filter(Boolean));}
 const LEC_G=['おう兄ちゃん、ちょっと座れや','お前、根性あるやんけ…ヒック','わしの若い頃はなぁ…'];
 const REG_SPOTS=[[-5.45,-4.75],[-4.7,-5.1],[-4.0,-5.15]];
 function regQueue(){return customers.filter(c=>c.state==='toReg'||c.state==='payWait').sort((a,b)=>a.regIdx-b.regIdx);}
 function payNow(c,byPlayer){
   W.money+=c.payDue;popMoney(`+¥${c.payDue.toLocaleString()}`);sfx.register();c.payDue=0;c.calling=false;W.chkP=0;
-  if(byPlayer)say(c,pick(c.gara?['ごっそさん','うまかったわ','また来たるわ']:['ごちそうさまでした','ごちそうさま、また来ます','おいしかったです']),'quiet');
+  if(byPlayer)say(c,pick(!c.ate?(c.gara?['ほな','…ほなな']:['…どうも','お世話さまでした']):c.mild?(c.gara?['ごっそさん','ほなな']:['ごちそうさまでした','ごちそうさま']):c.gara?['ごっそさん','うまかったわ','また来たるわ']:['ごちそうさまでした','ごちそうさま、また来ます','おいしかったです']),'quiet');
   c.state='leave';c.st=0;c.side=-1;c.paidAt=W.t;
 }
 function updateExtra(c,dt){
@@ -3790,7 +3796,7 @@ function updateExtra(c,dt){
     else{legsWalk(c,dt,false);faceTo(c,idx===0?0:-Math.PI/2,dt,4);}
     setExpr(c,c.payT>40?'annoyed':c.lv>=2?'happy':'normal');
     c.payT+=dt;c.callT-=dt;
-    if(idx===0&&c.callT<=0){c.callT=12;c.calling=true;say(c,c.payT<20?'お会計お願いしまーす':'すみませーん! お会計!',c.payT<20?'quiet':'');}
+    if(idx===0&&c.callT<=0){c.callT=12;c.calling=true;say(c,c.gara?(c.payT<20?'会計してや':'おい、会計まだか!'):c.payT<20?'お会計お願いしまーす':'すみませーん! お会計!',c.payT<20?'quiet':'');}
     if(c.calling&&c.callT>10)armTo(c,1,'raise',dt,8);
     if(c.payT>70){
       if((c.gara||c.lv>=2)&&R()<.35){W.dine=(W.dine||0)+1;W.log.push({name:c.name,line:`(食い逃げされた ¥${c.payDue.toLocaleString()})`,rage:1});c.payDue=0;c.calling=false;c.state='leave';c.st=0;c.side=-1;c.angryExit=true;}
@@ -3804,8 +3810,8 @@ function answerCall(p){
   p.calling=false;
   if(p.addWant){p.addWant=false;const o=makeOrder();p.order=o;p.ate=false;p.state='wait';p.st=0;p.pat=p.maxPat*.9;p.nag=false;p.redo=0;p.calledFood=false;p.seat.ver++;setSlip(p.seat);
     later(()=>{if(W.running&&p.state==='wait')say(p,p.gara?`追加で${ITEMS[o.item].name}や${o.req?'。'+o.req:''}`:`追加で${ITEMS[o.item].name}お願いします${o.req?'。'+o.req:''}`,'');},700);}
-  else if(p.wantWater){later(()=>{if(W.running)say(p,p.gara?'…水くれや…':'お水お願いします…','quiet');},600);}
-  else if(p.state==='wait'){p.pat=Math.min(p.maxPat,p.pat+p.maxPat*.12);later(()=>{if(W.running)say(p,p.gara?'早よしてや':'あ、お願いしまーす','quiet');},600);}
+  else if(p.wantWater){later(()=>{if(W.running&&p.wantWater)say(p,p.gara?'…水くれや…':'お水お願いします…','quiet');},600);}
+  else if(p.state==='wait'){p.pat=Math.min(p.maxPat,p.pat+p.maxPat*.12);later(()=>{if(W.running&&p.state==='wait')say(p,p.gara?'早よしてや':'あ、お願いしまーす','quiet');},600);}
   else if(p.state==='payWait'){p.payT=Math.max(0,p.payT-15);}
 }
 function playerShout(){
@@ -3816,7 +3822,7 @@ function playerShout(){
   if(door.length||sgDoor){line='いらっしゃいませー!';door.forEach(c=>c.greeted=true);if(sgDoor)SG.greeted=true;}
   else if(sgWarn){line='すみませーん! もう少しお静かにお願いしまーす!';warnStudents();}
   else if(callers.length){line='はーい、ただいまー!';callers.forEach(answerCall);}
-  else if(thanks.length){line='ありがとうございましたー!';thanks.forEach(c=>{c.thanked=true;if(R()<.6)say(c,pick(['ごちそうさまー','また来まーす']),'quiet');});}
+  else if(thanks.length){line='ありがとうございましたー!';thanks.forEach(c=>{c.thanked=true;if(R()<.6)say(c,pick(!c.ate?['どうもー']:c.gara?['おう、ごっそさん','また来るわ']:['ごちそうさまー','また来まーす']),'quiet');});}
   else line=pick(['いらっしゃいませー!','はーい!','よろこんでー!']);
   sub('あなた',line,'');sfx.shout(line);
 }
@@ -3837,25 +3843,25 @@ function removeHit(hb){scene.remove(hb);const i=hits.indexOf(hb);if(i>=0)hits.sp
 function dropLost(c){
   const kind=pick(LOST_KINDS),s=c.seat,m=lostMesh(kind);
   if(kind==='傘')m.position.set(s.x+.22,0,-4.18);else m.position.set(s.x+.16,.772,-3.92);scene.add(m);
-  const L={kind,type:c.type,skin:c.skin,name:c.name,avk:c.avk,mesh:m,returnAt:W.t+40+R()*35,held:false,done:false};
+  const L={c,kind,type:c.type,skin:c.skin,name:c.name,avk:c.avk,mesh:m,returnAt:W.t+40+R()*35,held:false,done:false};
   L.hb=hitBox(.3,kind==='傘'?.8:.14,.3,m.position.x,kind==='傘'?.4:.83,m.position.z,{prompt(){return hand?'忘れ物':`忘れ物の<b>${kind}を拾う</b>`;},press(){if(hand)return toast('手がふさがってる');setHand({type:'lost',kind,L});L.held=true;scene.remove(m);removeHit(L.hb);sfx.clink(.5);toast(`忘れ物|${kind}`);}});
   lostItems.push(L);
 }
 function spawnReturner(L){const m=buildModel(L.avk?{...L.type,av:L.avk}:L.type,L.skin);m.g.position.set(-8.6,0,-4.9);scene.add(m.g);
   const p={...m,type:L.type,name:L.name,skin:L.skin,ctx:m.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,bac:0,lv:0,flushQ:-1,cst:0,rs:'in',L,returner:true};setExpr(p,'normal');returners.push(p);sfx.door();}
 function updateReturners(dt){
-  lostItems.forEach(L=>{if(!L.done&&!L.spawned&&W.t>=L.returnAt){L.spawned=true;spawnReturner(L);}});
+  lostItems.forEach(L=>{if(!L.done&&!L.spawned&&customers.includes(L.c))L.returnAt=Math.max(L.returnAt,W.t+25);else if(!L.done&&!L.spawned&&W.t>=L.returnAt){L.spawned=true;spawnReturner(L);}});
   returners.slice().forEach(p=>{const g=p.g;p.cst+=dt;
     if(p.cs){updateCombat(p,dt);return;}
-    if(p.rs==='in'){g.rotation.y=Math.PI/2;g.position.x=Math.min(-6.1,g.position.x+dt*1.5);legsWalk(p,dt,true);if(g.position.x>=-6.11){p.rs='wait';p.cst=0;say(p,`すみません、さっきここで${p.L.kind}忘れちゃって…`,'');p.calling=true;}}
+    if(p.rs==='in'){g.rotation.y=Math.PI/2;g.position.x=Math.min(-6.1,g.position.x+dt*1.5);legsWalk(p,dt,true);if(g.position.x>=-6.11){p.rs='wait';p.cst=0;say(p,p.type.gara?`すまん、さっきここに${p.L.kind}忘れてもうてな`:`すみません、さっきここに${p.L.kind}忘れちゃって…`,'');p.calling=true;}}
     else if(p.rs==='wait'){legsWalk(p,dt,false);setExpr(p,p.cst>15?'confused':'normal');const [y,pp]=lookPlayer(p);headTo(p,y*.7,pp*.5,0,dt,3);
-      if(p.cst>30){say(p,'…そうですか。すみません、失礼します','quiet');W.log.push({name:p.name,line:`(${p.L.kind}を返せなかった)`});p.L.done=true;p.rs='out';p.calling=false;}}
+      if(p.cst>30){say(p,p.type.gara?'…ないんか。しゃあないな':'…ないですか。すみません、失礼します','quiet');W.log.push({name:p.name,line:`(${p.L.kind}を返せなかった)`});p.L.done=true;p.rs='out';p.calling=false;}}
     else if(p.rs==='out'){g.rotation.y=-Math.PI/2;g.position.x-=dt*1.5;legsWalk(p,dt,true);if(g.position.x<-8.5){scene.remove(g);returners.splice(returners.indexOf(p),1);}}
   });
 }
 {const o=S.entrance,p0=o.prompt,pr0=o.press;
   o.prompt=function(){const r=returners.find(p=>p.rs==='wait'&&!p.cs);if(r&&hand&&hand.type==='lost'&&hand.L===r.L)return`<b>${r.name}に${hand.kind}を返す</b>`;if(customers.some(c=>c.state==='atDoor'&&!c.greeted))return'入口';return p0.call(this);};
-  o.press=function(){const r=returners.find(p=>p.rs==='wait'&&!p.cs);if(r&&hand&&hand.type==='lost'&&hand.L===r.L){setHand(null);r.L.done=true;r.rs='out';r.calling=false;setExpr(r,'happy');say(r,'あ、それです! よかったぁ…ありがとうございます! これ少ないですけど','');W.money+=500;popMoney('+¥500 (お礼)');sfx.register();W.returned=(W.returned||0)+1;return;}pr0.call(this);};}
+  o.press=function(){const r=returners.find(p=>p.rs==='wait'&&!p.cs);if(r&&hand&&hand.type==='lost'&&hand.L===r.L){setHand(null);r.L.done=true;r.rs='out';r.calling=false;setExpr(r,'happy');say(r,r.type.gara?'おう、それや! 助かったわ。これ、とっといてや':'あ、それです! よかったぁ…ありがとうございます! これ、少ないですけど','');W.money+=500;popMoney('+¥500 (お礼)');sfx.register();W.returned=(W.returned||0)+1;return;}pr0.call(this);};}
 {const o=S.trash,p0=o.prompt,pr0=o.press;
   o.prompt=function(){if(hand&&hand.type==='lost')return'人の物は捨てられない';if(isGlass(hand)&&gSum(hand)===0)return'ジョッキを<b>片付ける</b>';return p0.call(this);};
   o.press=function(){if(hand&&hand.type==='lost')return toast('預かっておこう');if(isGlass(hand)&&gSum(hand)===0){setHand(null);sfx.clink(1.2);return;}pr0.call(this);};}
@@ -3867,23 +3873,24 @@ function updateReturners(dt){
 // per-frame flavour
 function updateAruaru(dt){
   if(!W.lastOrder&&W.t>=W.dur*150/180){W.lastOrder=true;sub('あなた','ラストオーダーになりまーす!','');sfx.shout('ラストオーダー');
-    customers.forEach(c=>{if(SEATED.has(c.state)&&!c.cs&&!c.dOrder&&R()<.55){const o={kind:c.lastKind||pickDrink(),strong:c.lv>=2&&R()<.5};c.dOrder=o;c.dWait=0;c.seat.ver++;later(()=>{if(W.running&&c.dOrder)say(c,c.gara?`ほなラストで${DRINKS[o.kind].name}や`:c.lv>=2?'じゃあラストでもう一杯ぃ〜':`じゃあラストで${DRINKS[o.kind].name}お願いします`,'quiet');},800+R()*2500);}});}
+    customers.forEach(c=>{if(SEATED.has(c.state)&&!c.cs&&!c.dOrder&&R()<.55){const o={kind:c.lastKind||pickDrink(),strong:c.lv>=2&&R()<.5};c.dOrder=o;c.dWait=0;c.seat.ver++;later(()=>{if(W.running&&c.dOrder&&SEATED.has(c.state))say(c,c.gara?`ほなラストで${DRINKS[o.kind].name}や`:c.lv>=2?'じゃあラストでもう一杯ぃ〜':`じゃあラストで${DRINKS[o.kind].name}お願いします`,'quiet');},800+R()*2500);}});}
   // calls from seated customers
   customers.forEach(c=>{if(c.cs)return;
-    if(c.state==='wait'&&!c.calledFood&&c.pat/c.maxPat<.55){c.calledFood=true;c.calling=true;c.callT=15;say(c,c.gara?'おーい、店員!':'すみませーん!',c.gara?'loud':'');}
-    if(SEATED.has(c.state)&&c.dOrder&&c.dWait>45&&!c.calledDrink){c.calledDrink=true;c.calling=true;c.callT=15;say(c,c.gara?'おい、酒まだか!':'すみませーん! 飲み物まだですかー?',c.gara?'loud':'');}
-    if(SEATED.has(c.state)&&c.lv>=2&&!c.waterAsked&&R()<dt*.02){c.waterAsked=true;c.wantWater=true;c.calling=true;c.callT=15;c.seat.ver++;say(c,c.gara?'…おい、水くれや…':'すみません…お水もらえますか…','quiet');}
+    if(c.state==='wait'&&!c.calledFood&&!c.calling&&c.pat/c.maxPat<.55){c.calledFood=true;c.calling=true;c.callT=15;say(c,c.gara?'おーい、店員!':'すみませーん!',c.gara?'loud':'');}
+    if(SEATED.has(c.state)&&c.dOrder&&c.dWait>45&&!c.calledDrink&&!c.calling){c.calledDrink=true;c.calling=true;c.callT=15;say(c,c.gara?'おい、酒まだか!':'すみませーん! 飲み物まだですかー?',c.gara?'loud':'');}
+    if(SEATED.has(c.state)&&c.lv>=2&&c.drinksHad>0&&!c.waterAsked&&R()<dt*.02){c.waterAsked=true;c.wantWater=true;c.calling=true;c.callT=15;c.seat.ver++;say(c,c.gara?'…おい、水くれや…':'すみません…お水もらえますか…','quiet');}
     if(c.state==='linger'&&!c.addAsked&&!W.lastOrder&&!W.closed&&c.lingerT>10){c.addAsked=true;if(R()<.35){c.addWant=true;c.calling=true;c.callT=15;c.addT=0;say(c,c.gara?'おーい、追加や!':'すみませーん! 追加いいですかー?',c.gara?'loud':'');}}
     if(c.addWant){c.addT+=dt;if(c.addT>30){c.addWant=false;c.calling=false;say(c,'…まあいいや','quiet');}}
+    if(c.calling&&SEATED.has(c.state)&&c.state!=='wait'&&!c.dOrder&&!c.wantWater&&!c.addWant)c.calling=false;
     if(c.calling&&SEATED.has(c.state)){c.callT-=dt;if(c.callT>13)armTo(c,1,'raise',dt,8);if(c.state==='wait')c.pat-=dt*.3;if(c.callT<=0){c.callT=15;say(c,c.gara?'おい、聞こえとんのか!':'すみませーん!!','');}}
   });
   // regular groups: cheers, smoke, lectures
   W.cheersT=(W.cheersT==null?20:W.cheersT)-dt;
-  if(W.cheersT<=0){W.cheersT=35+R()*30;const gs=[...new Set(regulars.filter(r=>!r.cs&&!r.leaveAt&&!r.student).map(r=>r.group))];
-    if(gs.length){const gid=pick(gs),mem=regulars.filter(r=>r.group===gid&&!r.cs);mem.forEach(r=>r.cheers=1.6);say(pick(mem),pick(['かんぱーい!','おつかれー! かんぱい!','もう一回かんぱーい!']),'');[300,380,450].forEach(d=>setTimeout(()=>sfx.clink(1.1),d));}}
+  if(W.cheersT<=0){W.cheersT=35+R()*30;const gs=PARTIES.filter(P=>P.cheers===1&&W.t-P.cheersAt>40&&canCheer(P));
+    if(gs.length){const P=pick(gs);P.cheers=2;cheersAll(partyAlive(P),pick(partyAlive(P)),'もう一回かんぱーい!','');}}
   regulars.forEach(r=>{if(r.cheers>0&&!r.cs){r.cheers-=dt;armTo(r,1,'cheers',dt,8);}});
   [[ZTABLES[0],.765,0],[ZTABLES[2],.765,1],[TTABLES[3],.745,2]].forEach(([[x,z],y,gid])=>{if(regulars.some(r=>r.group===gid&&!r.cs)&&R()<dt*1.6)addSmoke(x+.32,y+.06,z+.12,0xd8d8d8,.12,.35);});
-  persons().forEach(p=>{if(p.cs||p.cop||!((p.lv||0)>=2))return;const d=nearD(p.g.position.x,p.g.position.z);if(d<2.2){p.lecT=(p.lecT==null?3+R()*4:p.lecT)-dt;if(p.lecT<=0){p.lecT=12+R()*10;say(p,p.gara?pick(LEC_G):lecLine(p),'quiet');}}});
+  persons().forEach(p=>{if(p.returner||!awake(p)||!((p.lv||0)>=2))return;const d=nearD(p.g.position.x,p.g.position.z);if(d<2.2){p.lecT=(p.lecT==null?3+R()*4:p.lecT)-dt;if(p.lecT<=0){p.lecT=12+R()*10;say(p,p.gara?pick(LEC_G):lecLine(p),'quiet');}}});
   updateReturners(dt);
 }
 Object.assign(sfx,{shout(){[0,.11,.22].forEach((d,i)=>{tone(300+i*40,.13,'sawtooth',.05,260+i*30,d);burst(.1,1200,.03,'bandpass',d);});}});
@@ -3899,7 +3906,7 @@ const SG={on:false,done:false,members:[],st:'none',t:0};
 let sgTableHit=null;
 function sgReset(){SG.members.forEach(p=>{const i=regulars.indexOf(p);if(i>=0){regulars.splice(i,1);scene.remove(p.g);}});
   if(SG.clutter){scene.remove(SG.clutter);}if(SG.foodMesh)scene.remove(SG.foodMesh);
-  Object.assign(SG,{on:false,done:false,members:[],st:'none',t:0,needBeer:0,food:null,quietT:0,gameT:12,bill:0,noise:0,clutter:null,foodMesh:null,seq:null,leader:null,payT:0,greeted:false,orderT:0,callT:0,warned:0,empties:0,plates:0,tx:TTABLES[0][0],tz:TTABLES[0][1],ck:null,inFl:0,bk:null,clearP:0});}
+  Object.assign(SG,{on:false,done:false,members:[],st:'none',t:0,needBeer:0,food:null,quietT:0,gameT:12,bill:0,noise:0,clutter:null,foodMesh:null,seq:null,leader:null,payT:0,greeted:false,toasted:false,firstAt:null,foodItem:null,loser:null,doorSaid:0,regSaid:0,orderT:0,callT:0,warned:0,empties:0,plates:0,tx:TTABLES[0][0],tz:TTABLES[0][1],ck:null,inFl:0,bk:null,clearP:0});}
 function sgAlive(){return SG.members.filter(p=>regulars.includes(p));}
 function startStudents(slot){
   slot=slot||SLOTS[0];const tx=slot.x,tz=slot.z;slot.sg=true;SG.slot=slot;SG.on=true;SG.st='door';SG.t=0;SG.tx=tx;SG.tz=tz;
@@ -3914,19 +3921,20 @@ function startStudents(slot){
     p.lv=lvOf(p);setExpr(p,'happy');regulars.push(p);SG.members.push(p);});
   SG.leader=SG.members[0];sfx.door();
 }
-function sgSay(i,line,cls='loud'){const p=sgAlive().find(m=>m.idx===i)||sgAlive()[0];if(p)say(p,line,cls);}
+function sgSay(i,line,cls='loud',not){const L=sgAlive().filter(m=>m!==not&&!m.cs&&m.sg!=='tsubure'&&m.sg!=='vomit'),p=L.find(m=>m.idx===i)||L[0];if(p)say(p,line,cls);}
 function sgStartGame(){
   const al=sgAlive().filter(p=>!p.cs&&p.sg==='seated');if(al.length<2)return;
-  const L=al[0],loser=pick(al.slice(1).length?al.slice(1):al),r=R();const seq=[];
+  const L=al[0],can=al.slice(1).filter(p=>p.mugMesh.visible&&p.drinkLeft>.4);if(!can.length)return; // the one who has to drink needs something in the glass
+  const loser=pick(can),oth=al.filter(p=>p!==loser),r=R();const seq=[];SG.loser=loser;
   if(r<.4){seq.push([0,L,`はいっ! ${loser.nick}の! ちょっといいとこ見てみたい〜!`],[1.6,null,'それイッキ! イッキ! イッキ!'],[2.2,loser,'chug'],[5.6,loser,'ぷはーっ!!'],[6.2,null,'うぇ〜〜い!!']);}
   else if(r<.75){const st=['渋谷!','新宿!','池袋!','品川!','上野!','大崎!'];seq.push([0,L,'山手線ゲーム! イェーイ! 駅の名前!'],[1.4,null,'パンパン!']);let t=2.4;al.forEach((p,k)=>{if(p===loser)return;seq.push([t,p,st[k%st.length]]);t+=1.1;});seq.push([t,loser,'…えーっと…えっと…'],[t+1.2,null,'ブッブー!! はい飲んでー!'],[t+1.8,loser,'chug'],[t+5.2,null,'うぇ〜い!!']);}
-  else{seq.push([0,L,'古今東西! イェーイ! お酒の名前!'],[1.4,null,'パンパン!'],[2.4,al[1]||L,'ビール!'],[3.4,al[2]||L,'ハイボール!'],[4.4,loser,'…ジンジャーエール!'],[5.4,null,'それお酒じゃねーしwww 飲めー!'],[6.0,loser,'chug'],[9.4,null,'うぇ〜い!!']);}
+  else{seq.push([0,L,'古今東西! イェーイ! お酒の名前!'],[1.4,null,'パンパン!'],[2.4,oth[1]||L,'ビール!'],[3.4,oth[2]||L,'ハイボール!'],[4.4,loser,'…ジンジャーエール!'],[5.4,null,'それお酒じゃねーしwww 飲めー!'],[6.0,loser,'chug'],[9.4,null,'うぇ〜い!!']);}
   SG.seq=seq.map(([t,p,line])=>({t,p,line,done:false}));SG.seqT=0;SG.noise=1;sfx.claps();
 }
 function sgOrder(n,first){SG.needBeer+=n;SG.orderT=0;SG.callT=0;if(first){SG.food={item:pick(ITEM_KEYS)};say(SG.leader,`とりあえず生${n}つと、${ITEMS[SG.food.item].name}で!`,'loud');}else say(SG.leader,`店員さーん! 生追加${n}つー!`,'loud');}
 function sgBreakGlass(p){p.mugMesh.visible=false;p.drinkLeft=0;sfx.glass();W.broken=(W.broken||0)+1;
   const sy=Math.sin(p.g.rotation.y),cy=Math.cos(p.g.rotation.y);addShards(p.g.position.x-sy*.25+(R()-.5)*.2,p.g.position.z-cy*.25+(R()-.5)*.2);
-  say(p,'あっ…','');later(()=>{if(W.running){sgSay(1,'うわ、割ったーwww','loud');later(()=>{if(W.running&&SG.leader&&regulars.includes(SG.leader)){say(SG.leader,'すんませーん! グラス割っちゃいましたー!','loud');SG.leader.calling=true;}},900);}},500);
+  say(p,'あっ…','');later(()=>{if(W.running){sgSay(1,'うわ、割ったーwww','loud',p);later(()=>{if(W.running&&SG.leader&&regulars.includes(SG.leader)){say(SG.leader,'すんませーん! グラス割っちゃいましたー!','loud');SG.leader.calling=true;}},900);}},500);
   W.log.push({name:p.name,line:'(グラスを割った)'});SG.needBeer++;}
 function sgVomit(p){p.sg='vomit';p.vt=0;}
 function addShards(x,z){
@@ -3950,7 +3958,7 @@ const SGT={
   press(){const tm=tableMess();if(tm&&!hand){tm.hb.userData.st.hold(.12);return;}
     if(SG.clutter&&!sgAlive().length&&!hand){this.hold(.1);return;}
     const al=sgAlive().filter(p=>p.sg==='seated'&&!p.cs);
-    if(isGlass(hand)&&SG.needBeer>0){const p=al.find(m=>!m.mugMesh.visible||m.drinkLeft<=.05);if(!p)return toast('空きジョッキなし');const g=hand;setHand(null);servedMsg(g,'大学生の卓');
+    if(isGlass(hand)&&SG.needBeer>0){const p=al.find(m=>!m.mugMesh.visible||m.drinkLeft<=.05);if(!p)return toast('空きジョッキなし');if(!gSum(hand))return toast('空のジョッキ');const g=hand;setHand(null);servedMsg(g,'大学生の卓');
       sgServeBeer(g);return;}
     if(isPlate(hand)&&hand.food&&SG.food){const pl=hand;setHand(null);sgServeFood(pl);return;}
     if(hand)toast('頼まれてない');
@@ -3959,21 +3967,22 @@ const SGT={
 };
 function mugFill(p,g){const D=p.mugMesh.userData.mug;D.own=p;vis(()=>glassSet(p.mugMesh,g,1));D.vol=p.drinkLeft;}
 function sgServeBeer(g){const al=sgAlive().filter(p=>p.sg==='seated'&&!p.cs);const p=al.find(m=>!m.mugMesh.visible||m.drinkLeft<=.05);if(!p||SG.needBeer<=0)return false;
-  p.mugMesh.visible=true;p.drinkLeft=Math.min(1,gSum(g)/POUR_MAX);p.abv=gAbv(g);mugFill(p,g);
+  if(SG.firstAt==null)SG.firstAt=W.t;p.mugMesh.visible=true;p.drinkLeft=Math.min(1,gSum(g)/POUR_MAX);p.abv=gAbv(g);mugFill(p,g);
       SG.needBeer--;SG.bill+=550;SG.empties++;if(!SG.otoshi){SG.otoshi=true;SG.bill+=300*al.length;}sfx.clink(.8);if(p.abv>14)later(()=>{if(W.running)say(p,'え、これ濃くね!? うまっwww','');},400);
-      if(SG.needBeer===0)sgSay(0,'きたきたー! かんぱーい!!');if(SG.leader)SG.leader.calling=false;return true;}
+      const gk=gKind(g);if(gk==='water'||gk==='soft')later(()=>{if(W.running)say(p,gk==='water'?'え、これ水じゃんwww':'これ酒入ってなくね?www','');},400);
+      if(SG.needBeer===0){if(SG.toasted)sgSay(0,'あざーっす!');else if(allDrinks(al)){SG.toasted=true;cheersAll(al,al.includes(SG.leader)?SG.leader:al[0],'きたきたー! かんぱーい!!','loud');}}if(SG.leader)SG.leader.calling=false;return true;}
 function sgServeFood(pl){if(!SG.food||!pl||!pl.food)return false;
-  if(SG.foodMesh)scene.remove(SG.foodMesh);SG.foodMesh=makeServed(pl);SG.foodMesh.position.set(SG.tx,.757,SG.tz);scene.add(SG.foodMesh);SG.bill+=ITEMS[SG.food.item].price;SG.food=null;SG.plates++;
+  if(SG.foodMesh)scene.remove(SG.foodMesh);SG.foodMesh=makeServed(pl);SG.foodMesh.position.set(SG.tx,.757,SG.tz);scene.add(SG.foodMesh);SG.bill+=ITEMS[SG.food.item].price;SG.foodItem=pl.food.item;SG.food=null;SG.plates++;
       const k=doneKey(pl.food.r);sgSay(2,k==='ok'?'うまそー! いただきまーす!':k==='raw'?'え、これ生じゃねwww まあいっか':k==='charcoal'||k==='burnt'?'焦げてるwww ウケるwww':'きたー!','loud');sfx.clink(.6);return true;}
 function sgClear(){if(!SG.clutter)return null;if(SG.slot&&!sgAlive().length)SG.slot.sg=false;scene.remove(SG.clutter);SG.clutter=null;if(SG.foodMesh){scene.remove(SG.foodMesh);SG.foodMesh=null;}SG.clearP=0;const n=Math.max(1,SG.plates);SG.plates=0;return{type:'plate',dirt:.9,food:null,tops:{},stack:n};}
 function sgLeave(){
-  SG.st='leave';const al=sgAlive().filter(p=>!p.cs);
+  SG.st='leave';const al=sgAlive().filter(p=>!p.cs),out=al.filter(p=>p.sg==='tsubure').length,due=SG.bill>0;
+  sgSay(0,!due?'全然来ねーじゃん! 店変えよーぜ':out?'やべ、潰れてるやついるわwww 今日は帰るぞー':'よっしゃ、そろそろ出るかー! 二次会カラオケなー!','loud');
   // leave the table cluttered
   const c=new THREE.Group();scene.add(c);for(let i=0;i<Math.max(2,SG.empties);i++){const g=makeMug(true);g.position.set(SG.tx+(R()-.5)*.45,.77,SG.tz+(R()-.5)*.8);if(R()<.3){g.rotation.z=Math.PI/2;g.position.y=.8;}c.add(g);}
   for(let i=0;i<6;i++){const o=box(.03,.005,.06,lam(0xf4f0e6),SG.tx+(R()-.5)*.5,.772,SG.tz+(R()-.5)*.9,c);o.rotation.y=R()*3;}
   SG.clutter=c;
-  al.forEach(p=>{p.mugMesh.visible=false;if(p===SG.leader){p.sg='toReg';p.standT=0;p.standFrom={x:p.g.position.x,y:p.g.position.y,z:p.g.position.z};p.standTo=nearestWalkablePt(p.g.position.x,p.g.position.z);p.path=null;}else{p.sg='out';standAndExit(p);}});
-  sgSay(0,'よっしゃ、そろそろ出るかー! 二次会カラオケなー!','loud');
+  al.forEach(p=>{p.mugMesh.visible=false;if(p===SG.leader&&due){p.sg='toReg';p.standT=0;p.standFrom={x:p.g.position.x,y:p.g.position.y,z:p.g.position.z};p.standTo=nearestWalkablePt(p.g.position.x,p.g.position.z);p.path=null;}else{p.sg='out';standAndExit(p);}});
 }
 function updateStudents(dt){
   if(!SG.on)return;
@@ -3995,18 +4004,18 @@ function updateStudents(dt){
       if(p.chugT>0){p.chugT-=dt;armTo(p,1,'drink',dt,10);armTo(p,0,'raise',dt,6);headTo(p,0,-.5,0,dt,6);setExpr(p,'eat');
         if(p.chugT<=0){p.bac+=7*p.drinkLeft*Math.max(.6,(p.abv||5)/5);p.drinkLeft=0;}}
       else if(SG.seq){const cl=Math.sin(W.t*13+p.idx)>0;armMix(p,0,'clapOut','clapIn',cl?1:0,dt,18);armMix(p,1,'clapOut','clapIn',cl?1:0,dt,18);setExpr(p,'happy');headTo(p,Math.sin(p.t*2)*.3,.05,Math.sin(p.t*3)*.1,dt,4);p.body.rotation.x=Math.sin(W.t*13)*.03;}
-      else{armTo(p,0,'table',dt,4);const sip=p.mugMesh.visible&&p.drinkLeft>0&&Math.sin(p.t*.9+p.idx)>.93;armTo(p,1,sip?'drink':'table',dt,6);setExpr(p,R()<.002?'happy':p.lv>=3?'sick':p.lv>=2?'happy':'normal');headTo(p,Math.sin(p.t*.6+p.idx)*.5,.08,0,dt,2);p.body.rotation.x*=.9;
+      else{armTo(p,0,'table',dt,4);const sip=p.mugMesh.visible&&p.drinkLeft>0&&(SG.toasted||W.t-SG.firstAt>75)&&Math.sin(p.t*.9+p.idx)>.93;armTo(p,1,sip?'drink':'table',dt,6);setExpr(p,R()<.002?'happy':p.lv>=3?'sick':p.lv>=2?'happy':'normal');headTo(p,Math.sin(p.t*.6+p.idx)*.5,.08,0,dt,2);p.body.rotation.x*=.9;
         if(sip&&p.drinkLeft>0){p.drinkLeft=Math.max(0,p.drinkLeft-dt*.05);p.bac+=dt*.25*Math.max(.6,(p.abv||5)/5);}}
       p.lv=lvOf(p);const q=Math.floor(p.bac/3);if(q!==p.flushQ){p.flushQ=q;drawFace(p);}
       p.body.rotation.z=p.lv>=2?Math.sin(p.t*1.4)*.06:0;
       if(p.lv>=2&&p.mugMesh.visible&&!SG.seq&&R()<dt*.012)sgBreakGlass(p);
       if(p.bac>=34*p.tol&&!p.vomited&&!SG.seq&&p.chugT<=0)sgVomit(p);
-      if(!SG.seq&&R()<dt*.03)say(p,pick(['うぇ〜い!','やばいwww','それな〜!','マジ卍www','え、待って待ってwww']),SG.quietT>0?'quiet':'');
+      if(!SG.seq&&R()<dt*.03)say(p,SG.last=pick(['うぇ〜い!','やばいwww','それな〜!','ウケるwww','え、待って待ってwww','てか明日1限なんだけどwww','お前それ何回目だよwww'].filter(x=>x!==SG.last)),SG.quietT>0?'quiet':'');
     }
     else if(p.sg==='vomit'){p.vt+=dt;setExpr(p,'sick');armTo(p,0,'table',dt,5);armTo(p,1,'mouth',dt,5);
       if(p.vt<1.2)headTo(p,0,.2,0,dt,4);else if(p.vt<4){p.body.rotation.x+=(.65-p.body.rotation.x)*Math.min(1,dt*6);headTo(p,0,.7,0,dt,6);
         if(!p.vmd){p.vmd=1;p.vomited=true;sfx.vomit(p);const fx=p.g.position.x+(SG.tx-p.g.position.x)*.45,fz=p.g.position.z+(SG.tz-p.g.position.z)*.45;vomGuest(p,addMess(fx,fz,.772,.6),fx,.772,fz);W.vomit++;say(p,'オ゛エ゛ェェ…','');
-          later(()=>{if(W.running){sgSay(1,'うわあああ!! 最悪www','loud');later(()=>{if(W.running)sgSay(3,'おしぼり! おしぼり!','loud');},900);}},600);witnessVomit(p);W.log.push({name:p.name,line:'(テーブルに吐いた)',rage:1});}}
+          later(()=>{if(W.running){sgSay(1,'うわあああ!! 最悪www','loud',p);later(()=>{if(W.running)sgSay(3,'おしぼり! おしぼり!','loud',p);},900);}},600);witnessVomit(p);W.log.push({name:p.name,line:'(テーブルに吐いた)',rage:1});}}
       else{p.bac=Math.max(0,p.bac-14);p.sg='tsubure';p.mugMesh.visible=false;p.drinkLeft=0;}}
     else if(p.sg==='tsubure'){setExpr(p,'sleep');p.body.rotation.x+=(.8-p.body.rotation.x)*Math.min(1,dt*1.5);armTo(p,0,'slump',dt,2);armTo(p,1,'slump',dt,2);headTo(p,0,.45,0,dt,2);}
     else if(p.sg==='toReg'){
@@ -4025,23 +4034,23 @@ function updateStudents(dt){
     if(empty>=2&&SG.needBeer===0&&!SG.seq&&R()<dt*.15)sgOrder(empty,false);
     if(SG.seq){SG.seqT+=dt;SG.noise=1;SG.seq.forEach(ev=>{if(ev.done||SG.seqT<ev.t)return;ev.done=true;
         if(ev.line==='chug'){if(ev.p&&ev.p.mugMesh.visible&&ev.p.drinkLeft>0)ev.p.chugT=3;else if(ev.p)say(ev.p,'ジョッキ空なんだけどwww','');}
-        else if(ev.p)say(ev.p,ev.line,'loud');else{const s=sgAlive().filter(m=>m.sg==='seated');if(s.length)say(pick(s),ev.line,'loud');sfx.claps();}});
+        else if(ev.p){if(ev.p.sg==='seated'&&!ev.p.cs&&regulars.includes(ev.p))say(ev.p,ev.line,'loud');}else{const s=sgAlive().filter(m=>m.sg==='seated'&&!m.cs&&m!==SG.loser);if(s.length)say(pick(s),ev.line,'loud');sfx.claps();}});
       if(SG.seq.every(ev=>ev.done)&&!al.some(p=>p.chugT>0)){SG.seq=null;SG.gameT=SG.quietT>0?60:18+R()*14;}}
-    else if(SG.quietT<=0){SG.gameT-=dt;if(SG.gameT<=0&&al.some(p=>p.mugMesh.visible&&p.drinkLeft>0))sgStartGame();}
+    else if(SG.quietT<=0){SG.gameT-=dt;if(SG.gameT<=0&&SG.toasted)sgStartGame();}
     if(SG.seq&&R()<dt*3)sfx.claps();
     if(W.t>=W.dur*.86||W.closed||al.filter(p=>p.sg==='tsubure').length>=2&&SG.t>200)sgLeave();
   }
   // noise annoys others
   if(SG.noise>.5){customers.forEach(c=>{if(!SEATED.has(c.state)||c.cs||c.gara||c.lv>=2)return;if(c.state==='wait')c.pat-=dt*.35;
-      if(!c.noiseSaid&&R()<dt*.06){c.noiseSaid=1;say(c,pick(['…あっち、うるさいなぁ','…学生かな、騒がしい…']),'quiet');if(R()<.15){W.giveup++;bumpPill('#confP');say(c,'…ちょっと落ち着かないんで、お会計で','quiet');W.log.push({name:c.name,line:'(大学生がうるさくて帰った)'});startLeave(c,c.ate?true:'drinks');}}});
-    if(!SG.regSaid&&R()<dt*.03){const r=regulars.find(x=>!x.student&&!x.cs);if(r){SG.regSaid=1;say(r,pick(['元気やなぁ、学生は','…うるさいのぉ','若いってええなぁ']),'quiet');}}}
+      if(!c.noiseSaid&&R()<dt*.06){c.noiseSaid=1;say(c,pick(['…あっち、うるさいなぁ',c.type.young?'…盛り上がってんなぁ':'…学生かな、騒がしい…']),'quiet');if(R()<.15){W.giveup++;bumpPill('#confP');say(c,'…ちょっと落ち着かないんで、お会計で','quiet');W.log.push({name:c.name,line:'(大学生がうるさくて帰った)'});startLeave(c,c.ate?true:'drinks');}}});
+    if(!SG.regSaid&&R()<dt*.03){const r=regulars.find(x=>!x.student&&!x.type.young&&awake(x));if(r){SG.regSaid=1;say(r,pick(r.type.old?['元気だねぇ、学生は','…にぎやかだねぇ','若いっていいねぇ']:['学生さん、元気だね','…ちょっとうるさいね']),'quiet');}}}
 }
 function warnStudents(){SG.quietT=45;SG.noise=0;SG.seq=null;SG.warned++;later(()=>{if(W.running){sgSay(0,'あ、すんませーん!','');later(()=>{if(W.running)sgSay(3,'しーっ! しーっ!www','quiet');},800);}},500);}
 {const o=S.register,p0=o.prompt,pr0=o.press,h0=o.hold;const ldr=()=>SG.leader&&regulars.includes(SG.leader)&&SG.leader.sg==='payWait'&&!SG.leader.cs?SG.leader:null;
   o.prompt=function(){const l=ldr();if(l)return`<b>長押しで会計</b>(大学生 ¥${SG.bill.toLocaleString()})${SG.chk>0?` ${Math.round(SG.chk*100)}%`:''}`;const P=partyPayer();if(P)return`<b>長押しで会計</b>(${partyName(P)} ¥${P.bill.toLocaleString()})${P.chk>0?` ${Math.round(P.chk*100)}%`:''}`;return p0.call(this);};
   o.press=function(){if(ldr()||partyPayer()){this.hold(.05);return;}pr0.call(this);};
   o.hold=function(dt){const l=ldr();if(l){const prev=SG.chk||0;SG.chk=prev+dt/2.6;if(R()<dt*6)sfx.coin();
-      if(prev<.3&&SG.chk>=.3)sgSay(1,'え、割り勘? 俺ほぼウーロン茶なんだけどwww','');if(prev<.65&&SG.chk>=.65)say(l,'いいから払えってwww はい、千円ずつー!','');
+      if(prev<.3&&SG.chk>=.3)say(l,'えーっと、割り勘だから1人…いくらだ?www','');if(prev<.65&&SG.chk>=.65)say(l,'あ、集めてきたんで! これで!','');
       if(SG.chk>=1){SG.chk=0;sgPay(l);}return;}
     const P=partyPayer();if(P){P.chk=(P.chk||0)+dt/2.2;if(R()<dt*6)sfx.coin();if(P.chk>=1){P.chk=0;partyPay(P);}return;}
     h0.call(this,dt);};}
@@ -4056,11 +4065,31 @@ const SLOTS=[...TTABLES.map(([x,z],i)=>({i,kind:'table',x,z,name:`テーブル${
 SLOTS.forEach(s=>{s.party=null;s.clutter=null;s.sg=false;});
 const slotFree=s=>!s.party&&!s.clutter&&!s.sg;
 const PARTIES=[];let PID=0;
+const allDrinks=L=>L.length>1&&L.every(p=>(p.ps||p.sg)==='seated'&&hasDrink(p));
+const canCheer=P=>P.st==='party'&&allDrinks(partyAlive(P));
+function cheersAll(mem,who,line,cls){mem.forEach(q=>q.cheers=1.6);say(who,line,cls);if(!SHOPMUTE&&locOf(me)==='shop')[300,380,450].forEach(d=>setTimeout(()=>sfx.clink(1.1),d));}
+const CAST={
+  pair:[{talk:'biz',m:[['営業マン','会社員の先輩'],['OLさん','会社員の後輩']]},{talk:'work',m:[['作業着の兄さん','現場の先輩'],['作業着の兄さん','現場の後輩']]},{talk:'young',m:[['大学生','大学生の彼氏'],['女子大生','大学生の彼女']]},
+    {talk:'old',m:[['常連のおっちゃん','近所のおっちゃん'],['一人飲みのおじさん','飲み仲間のおじさん']]},{talk:'old',m:[['常連のおっちゃん','近所のおっちゃん'],['スナック帰りのママ','スナックのママ']]},{talk:'girls',m:[['OLさん','OLさん'],['女子大生','OLさんの妹']]}],
+  trio:[{talk:'biz',m:[['営業マン','会社員の先輩'],['OLさん','会社員の同僚'],['営業マン','会社員の後輩']]},{talk:'work',m:[['常連のおっちゃん','現場の親方'],['作業着の兄さん','現場の先輩'],['作業着の兄さん','現場の後輩']]},
+    {talk:'young',m:[['大学生','大学生'],['女子大生','女子大生'],['大学生','大学生の友達']]},{talk:'old',m:[['常連のおっちゃん','近所のおっちゃん'],['一人飲みのおじさん','飲み仲間のおじさん'],['スナック帰りのママ','スナックのママ']]}],
+  company:[{talk:'company',m:[['営業マン','幹事'],['一人飲みのおじさん','部長'],['OLさん','OLさん'],['営業マン','新入社員']]}]};
+const PTALK={biz:['明日の会議、何時からだっけ','で、例の案件どうなった?','今週も長かったな〜','最近ちゃんと寝てる?','この店、駅から近くていいね'],work:['今日の現場、きつかったなぁ','明日も朝早いぞ','腰いてぇ…','来週は雨らしいぞ','道具、車に積んだっけ'],
+  young:['それな〜','え、マジで?','レポート終わった?','あはは!','次いつ遊ぶ?','バイト明日も入ってんだよね'],old:['最近どうだい、調子は','この歳になると朝が早くてねぇ','ここは落ち着くねぇ','昔はこの辺も何もなかったなぁ'],
+  mama:['最近どう? 元気にしてた?','ここは落ち着くわねぇ','あはは、やだもう','今日はお店お休みなのよ'],girls:['え、ほんとに?','ここ雰囲気いいね','あはは、なにそれ!','今度の休み、どこ行く?'],
+  company:[['来週の出張、誰が行くんだっけ','皆さん、飲み物足りてます?'],['いやー、今期は厳しかったね','みんな、よく頑張ってくれたよ','来期もよろしく頼むよ'],['で、例の案件どうなった?','ここ、予約してくれてありがとう'],['まだ仕事覚えるのに必死です…','先輩、今度教えてください!']]};
+// what someone at a party says next: fits who they are, nothing twice at the same table until everything has been said
+function partyTalk(P,p,al){const own=P.talk==='company'?PTALK.company[p.idx%4]:P.talk==='old'&&p.type.fem?PTALK.mama:PTALK[P.talk],boss=P.talk==='company'&&al.find(q=>q!==p&&q.idx===1),fm=P.foodMeshes.find(f=>f.eat>.1);
+  const L=[...own];if(boss&&!hasDrink(boss)&&P.cheers&&!P.drinks.length&&!W.closed)L.push('部長、もう一杯どうですか!');if(fm&&!P.bad)L.push(`ここの${ITEMS[fm.item].name}、${p.type.fem?"おいしいね":"うまいな"}`);
+  P.used=P.used||[];const f=L.filter(x=>!P.used.includes(x));if(!f.length)return'';const x=pick(f);P.used.push(x);return x;}
+const hasDrink=p=>!!(p.dGlass?p.dGlass.left>.02&&p.dGlass.kind!=='water':p.mugMesh&&p.mugMesh.visible&&p.drinkLeft>.05);
+// sitting there awake: able to look around and say something
+const awake=p=>!p.cs&&!p.cop&&(p.regular?(p.ps||p.sg)==='seated':p.returner||SEATED.has(p.state));
 const PKIND={
-  solo:{label:'一人客',n:[1,1],types:()=>NORMAL_TYPES.filter(t=>t.name!=='大学生'&&t.name!=='女子大生'),dur:[150,230]},
-  pair:{label:'二人組',n:[2,2],types:()=>NORMAL_TYPES,dur:[170,260]},
-  trio:{label:'3人組',n:[3,3],types:()=>NORMAL_TYPES,dur:[190,280]},
-  company:{label:'会社の飲み会',n:[4,4],types:()=>NORMAL_TYPES.filter(t=>['営業マン','OLさん','一人飲みのおじさん'].includes(t.name)),dur:[230,330]}};
+  solo:{label:'一人客',n:[1,1],types:()=>freshTypes(NORMAL_TYPES.filter(t=>t.name!=='大学生'&&t.name!=='女子大生')),dur:[150,230]},
+  pair:{label:'二人組',n:[2,2],dur:[170,260]},
+  trio:{label:'3人組',n:[3,3],dur:[190,280]},
+  company:{label:'会社の飲み会',n:[4,4],dur:[230,330]}};
 // how many staff are on today (players + crew who actually work)
 // two newbies running the shop alone (multiplayer, before any crew is on the rota): eased so it plays like a solo first day for two
 // (fewer table groups, no big parties on day 1, a little more time between customers and at the door) — tuned with a shift simulation
@@ -4082,10 +4111,10 @@ function trySpawnParty(){const n=staffN();let kind=pickPartyKind(rookieMP()&&DAY
   if(!ok.length)return false;spawnParty(kind,size,pick(ok));return true;}
 function spawnParty(kind,n,slot){const K=PKIND[kind],P={id:++PID,kind,kindLabel:K.label,n,slot,members:[],st:'door',t:0,drinks:[],foods:[],bill:0,served:0,plates:0,foodMeshes:[],waitT:0,callT:0,
     dur:K.dur[0]+R()*(K.dur[1]-K.dur[0]),leader:null,ordered:false,otoshi:false,payT:0};
-  slot.party=P;PARTIES.push(P);const pool=K.types();
-  for(let i=0;i<n;i++){const type={...pick(pool)},skin=skinFor(type),m=buildModel(type,skin);m.g.position.set(-8.6-i*.55,0,-4.9);scene.add(m.g);
+  slot.party=P;const cast=CAST[kind]&&pick(CAST[kind]),solo=cast?null:pick(K.types());P.talk=cast?cast.talk:'';PARTIES.push(P);
+  for(let i=0;i<n;i++){const cm=cast?cast.m[i%cast.m.length]:null,type={...(cm?NORMAL_TYPES.find(t=>t.name===cm[0]):solo)},same=P.members.filter(q=>q.type.name===type.name).length;if(cm&&cast.m.filter(q=>q[0]===cm[0]).length>1)type.av=AV_CAST[type.name][(P.id+same)%3];const skin=skinFor(type),m=buildModel(type,skin);m.g.position.set(-8.6-i*.55,0,-4.9);scene.add(m.g);
     const mug=makeMug();mug.position.set(0,-.1,.035);mug.rotation.x=Math.PI/2;m.hands[1].add(mug);mug.visible=false;
-    const st=slot.seats[i],p={...m,type,skin,ctx:m.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,name:`${slot.name}の${type.name}`,group:100+P.id,regular:true,party:P,
+    const st=slot.seats[i],p={...m,type,skin,ctx:m.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,name:`${slot.name}の${cm?cm[1]:type.name}`,group:100+P.id,regular:true,party:P,
       bac:type.drunk?14+R()*8:R()*6,tol:.8+R()*.5,flushQ:-1,lv:0,pseat:st,ps:'queue',mugMesh:mug,drinkLeft:0,dKind:null,t:R()*9,idx:i,zashiki:slot.kind==='zashiki',gara:false};
     p.lv=lvOf(p);setExpr(p,'normal');regulars.push(p);P.members.push(p);}
   P.leader=P.members[0];sfx.door();return P;}
@@ -4102,36 +4131,36 @@ function partyOrder(P,first){const al=partyAlive(P).filter(p=>p.ps==='seated');i
   const nf=first?Math.max(1,Math.round(P.n*.6+R()*.6)):(R()<.5?1:0),fs=[];for(let i=0;i<nf;i++)fs.push(pick(ITEM_KEYS));
   if(!ds.length&&!fs.length)return;P.drinks.push(...ds);P.foods.push(...fs);P.waitT=0;P.called=false;
   const cnt=a=>[...new Set(a)].map(k=>`${DRINKS[k].name==='生ビール'?'生':DRINKS[k].name}${a.filter(x=>x===k).length>1?a.filter(x=>x===k).length+'つ':''}`).join('と');
-  const fl=fs.length?`、あと${[...new Set(fs)].map(k=>ITEMS[k].name+(fs.filter(x=>x===k).length>1?fs.filter(x=>x===k).length+'つ':'')).join('と')}`:'';
-  say(P.leader,first?(P.kind==='company'?`とりあえず${cnt(ds)}で! ${fl?fl.slice(1)+'も!':''}`:`すみません、${cnt(ds)}${fl}ください`):`すみませーん、${ds.length?cnt(ds)+'おかわり':''}${fl}お願いしまーす`,P.kind==='company'?'loud':'');}
+  const fl=fs.length?`${[...new Set(fs)].map(k=>ITEMS[k].name+(fs.filter(x=>x===k).length>1?fs.filter(x=>x===k).length+'つ':'')).join('と')}`:'';
+  say(P.leader,first?(P.kind==='company'?`とりあえず${cnt(ds)}で! あと${fl}も!`:`すみません、${cnt(ds)}と、あと${fl}ください`):ds.length?`すみませーん、${cnt(ds)}おかわり${fl?`と、${fl}`:''}お願いしまーす`:`すみませーん、追加で${fl}お願いしまーす`,P.kind==='company'?'loud':'');}
 // serving
 function partyServeDrink(P,g){const k=gKind(g),i=P.drinks.indexOf(k);if(i<0)return false;const al=partyAlive(P).filter(p=>p.ps==='seated');
   const p=al.find(m=>(!m.mugMesh.visible||m.drinkLeft<=.05)&&m.dKind===k)||al.find(m=>!m.mugMesh.visible||m.drinkLeft<=.05)||al[0];if(!p)return false;
-  P.drinks.splice(i,1);p.mugMesh.visible=true;p.drinkLeft=Math.min(1,gSum(g)/POUR_MAX);p.abv=gAbv(g);p.dKind=k;mugFill(p,g);
+  P.drinks.splice(i,1);if(P.firstAt==null)P.firstAt=W.t;p.mugMesh.visible=true;p.drinkLeft=Math.min(1,gSum(g)/POUR_MAX);p.abv=gAbv(g);p.dKind=k;mugFill(p,g);
   P.bill+=DRINKS[k].price;P.served++;if(!P.otoshi){P.otoshi=true;P.bill+=300*P.n;}P.waitT=0;if(P.leader)P.leader.calling=false;sfx.clink(.8);
-  if(!P.cheers&&!P.drinks.length&&P.n>1){P.cheers=1;later(()=>{if(W.running&&partyAlive(P).length){say(P.leader,P.kind==='company'?'それでは皆さん、今週もお疲れさまでした! かんぱーい!!':'かんぱーい!',P.kind==='company'?'loud':'');sfx.clink(1);}},600);}
+  if(!P.cheers&&!P.drinks.length&&canCheer(P)){P.cheers=1;P.cheersAt=W.t;later(()=>{if(W.running&&canCheer(P))cheersAll(partyAlive(P),P.leader,P.kind==='company'?'それでは皆さん、お疲れさまでした! かんぱーい!!':'かんぱーい!',P.kind==='company'?'loud':'');},600);}
   return true;}
 function partyServeFood(P,pl){if(!pl||!pl.food)return false;const i=P.foods.indexOf(pl.food.item);if(i<0)return false;P.foods.splice(i,1);
   const m=makeServed(pl),k=P.foodMeshes.length;{const a=(k%3-1)*.32,b=k>2?.12:-.05,tb=P.slot.kind==='table';m.position.set(P.slot.x+(tb?b:a),P.slot.ty,P.slot.z+(tb?a:b));};scene.add(m);P.foodMeshes.push({m,eat:0,item:pl.food.item});
   P.bill+=ITEMS[pl.food.item].price;P.waitT=0;if(P.leader)P.leader.calling=false;sfx.clink(.6);
-  const dk=doneKey(pl.food.r),who=pick(partyAlive(P))||P.leader;if(who)say(who,dk==='ok'?pick(['おいしそう!','きたきた!','うまそー!']):dk==='raw'||dk==='underdone'?'…これ、ちょっと生っぽくない?':dk==='burnt'||dk==='charcoal'?'…焦げてるね':'ありがとうございまーす','quiet');
-  if(dk!=='ok'){W.mild=(W.mild||0)+1;}return true;}
+  const dk=doneKey(pl.food.r),who=pick(partyAlive(P))||P.leader;if(who)say(who,dk==='ok'?pick(['おいしそう!','きたきた!','うまそー!']):dk==='raw'||dk==='underdone'?(P.n>1?'…これ、ちょっと生っぽくない?':'…これ、ちょっと生っぽいな'):dk==='burnt'||dk==='charcoal'?(P.n>1?'…焦げてるね':'…焦げてるな'):'ありがとうございまーす','quiet');
+  P.fed=1;if(dk!=='ok'){P.bad=1;W.mild=(W.mild||0)+1;}return true;}
 // leaving: the leader pays at the register, the table stays messy until someone clears it
 function partyLeave(P,angry){if(P.st==='leave')return;P.st='leave';const al=partyAlive(P);
   const c=new THREE.Group();scene.add(c);const ty=P.slot.ty,tb=P.slot.kind==='table',kx=tb?.5:1,kz=tb?1.7:1;for(let i=0;i<Math.max(1,P.served);i++){const g=makeMug(true);g.position.set(P.slot.x+(R()-.5)*.8*kx,ty+.01,P.slot.z+(R()-.5)*.45*kz);c.add(g);}
   P.foodMeshes.forEach(f=>{scene.remove(f.m);});for(let i=0;i<P.plates+P.foodMeshes.filter(f=>f.eat<1).length;i++){const pm=makePlate(newPlate(.9));pm.position.set(P.slot.x+(R()-.5)*.7*kx,ty,P.slot.z+(R()-.5)*.35*kz);c.add(pm);}
   P.plates+=P.foodMeshes.filter(f=>f.eat<1).length;P.foodMeshes=[];P.slot.clutter=c;P.slot.plates=Math.max(1,P.plates);
   al.forEach(p=>{p.mugMesh.visible=false;if(p===P.leader&&P.bill>0){p.ps='toReg';p.standT=0;p.standFrom={x:p.g.position.x,y:p.g.position.y,z:p.g.position.z};p.standTo=nearestWalkablePt(p.g.position.x,p.g.position.z);p.path=null;}else{p.ps='out';standAndExit(p);}});
-  if(angry){W.giveup++;bumpPill('#confP');W.log.push({name:partyName(P),line:'(注文が来なくて帰った)'});say(P.leader,'…全然来ないね。もう出よっか','');}
-  else say(P.leader,P.kind==='company'?'じゃあそろそろお開きにしまーす! お会計お願いしまーす!':pick(['そろそろ行こっか','ごちそうさまー','じゃ、出ますか']),'');}
-function partyPay(P){const l=P.leader;W.money+=P.bill;popMoney(`+¥${P.bill.toLocaleString()}`);sfx.register();say(l,pick(['ごちそうさまでしたー','また来まーす','おいしかったです']),'quiet');l.calling=false;l.ps='out';P.bill=0;standAndExit(l);}
+  if(angry){W.giveup++;bumpPill('#confP');W.log.push({name:partyName(P),line:'(注文が来なくて帰った)'});P.bad=1;say(P.leader,P.n>1?'…全然来ないね。もう出よっか':'…全然来ないな。もう出よ','');}
+  else say(P.leader,!P.bill?(W.closed?(P.n>1?'え、もう閉店? …じゃあ行こっか':'え、もう閉店か…'):P.n>1?'…全然来ないね。もう出よっか':'…全然来ないな。もう出よ'):P.kind==='company'?'じゃあそろそろお開きにしまーす! お会計お願いしまーす!':P.n>1?pick(W.closed?['もう閉店だって。行こっか','そろそろ出よっか']:['そろそろ行こっか','じゃ、出ますか']):pick(['さて、帰るか','ごちそうさま、お会計で']),'');}
+function partyPay(P){const l=P.leader;W.money+=P.bill;popMoney(`+¥${P.bill.toLocaleString()}`);sfx.register();say(l,P.bad||!P.fed?pick(['…どうも','ごちそうさまでした']):pick(['ごちそうさまでしたー','また来まーす','おいしかったです']),'quiet');l.calling=false;l.ps='out';P.bill=0;standAndExit(l);}
 function clearSlot(s){if(!s.clutter)return null;scene.remove(s.clutter);s.clutter=null;const n=s.plates||1;s.plates=0;if(s.party&&s.party.st!=='party')s.party=null;return{type:'plate',dirt:.9,food:null,tops:{},stack:n};}
 // one frame for every party
 function updateParties(dt){
   // spawning: busier with more staff on (day 1 alone: about one small group)
   if(W.open&&!W.closed&&W.t<W.dur*.78){W.partyT=(W.partyT==null?40+R()*40:W.partyT)-dt;
     if(W.partyT<=0){const n=staffN(),T=rookieMP()?2:[0,1,3,5,7,8][Math.min(5,n)],done=trySpawnParty();W.partyT=done?(W.dur*.72/T)*(.6+R()*.8):8;}}
-  for(let k=PARTIES.length-1;k>=0;k--){const P=PARTIES[k];P.t+=dt;const al=partyAlive(P);
+  for(let k=PARTIES.length-1;k>=0;k--){const P=PARTIES[k];P.t+=dt;const al=partyAlive(P);if(P.st!=='leave'&&al.length&&!al.includes(P.leader))P.leader=al[0]; // somebody else speaks for the table if the first one is gone
     if(!P.members.some(p=>regulars.includes(p))){PARTIES.splice(k,1);if(P.st!=='leave')P.foodMeshes.forEach(f=>scene.remove(f.m));if(P.slot.party===P)P.slot.party=null;continue;}
     if(P.st==='door'){al.forEach((p,i)=>{const tx=-6.1-i*.5,dx=tx-p.g.position.x;if(dx>.02){p.g.rotation.y=Math.PI/2;p.g.position.x+=Math.min(dx,dt*1.4);legsWalk(p,dt,true);}else faceTo(p,Math.PI/2,dt,4);});
       if(P.t>1.6&&!P.said){P.said=1;say(P.leader,P.n>1?`${P.n}人なんですけど、いけますか?`:'一人なんですけど…','');}
@@ -4145,27 +4174,27 @@ function updateParties(dt){
       else if(p.ps==='sitting'){p.sitT+=dt;const k2=Math.min(1,p.sitT/1.0),e=k2*k2*(3-2*k2),[sx,sz,sr]=p.pseat;
         p.g.position.x=p.from.x+(sx-p.from.x)*e;p.g.position.z=p.from.z+(sz-p.from.z)*e;p.g.position.y=p.from.y+(P.slot.seatY-p.from.y)*e;p.g.rotation.y=lerpAngle(p.from.r,sr,e);if(k2>=1)p.ps='seated';}
       else if(p.ps==='seated'){
-        armTo(p,0,'table',dt,4);const sip=p.mugMesh.visible&&p.drinkLeft>0&&Math.sin(p.t*.8+p.idx)>.92;armTo(p,1,sip?'drink':'table',dt,6);
+        armTo(p,0,'table',dt,4);const sip=p.mugMesh.visible&&p.drinkLeft>0&&(P.cheers||al.length<2||W.t-P.firstAt>75)&&Math.sin(p.t*.8+p.idx)>.92;armTo(p,1,sip?'drink':'table',dt,6);
         if(sip){p.drinkLeft=Math.max(0,p.drinkLeft-dt*.07);p.bac+=dt*.2*Math.max(.6,(p.abv||5)/5);}
         const talk=Math.sin(p.t*.5+p.idx*2);headTo(p,talk*.45,.06,0,dt,2);setExpr(p,p.lv>=3?'sick':p.lv>=2||talk>.9?'happy':'normal');p.body.rotation.z=p.lv>=2?Math.sin(p.t*1.4)*.05:0;
         p.lv=lvOf(p);const q=Math.floor(p.bac/3);if(q!==p.flushQ){p.flushQ=q;drawFace(p);}
-        if(P.n>1&&R()<dt*.012)say(p,P.kind==='company'?pick(['いやー、今期は厳しかったね','部長、もう一杯どうですか!','で、例の案件どうなった?',...(P.foodMeshes.length?[`ここの${ITEMS[P.foodMeshes[0].item].name}、うまいんだよ`]:[])]):pick(['それな〜','え、マジで?','ここ雰囲気いいね','あはは!']),'quiet');}
+        if(al.length>1&&R()<dt*.012)say(p,partyTalk(P,p,al),'quiet');}
       else if(p.ps==='toReg'){
         if(p.standT<1){p.standT=Math.min(1,p.standT+dt/.6);const e=p.standT;p.g.position.x=p.standFrom.x+(p.standTo[0]-p.standFrom.x)*e;p.g.position.z=p.standFrom.z+(p.standTo[1]-p.standFrom.z)*e;p.g.position.y=p.standFrom.y*(1-e);}
         else{if(!p.path){const sp=regQueue().length?REG_SPOTS[2]:REG_SPOTS[0];p.path=findPath(p.g.position.x,p.g.position.z,sp[0],sp[1]);}
           if(followPath(p,dt,1.3)){p.ps='payWait';P.payT=0;p.calling=true;say(p,'お会計お願いしまーす','');}}}
       else if(p.ps==='payWait'){legsWalk(p,dt,false);faceTo(p,0,dt,4);P.payT+=dt;
         if(P.payT>25&&!p.said2){p.said2=1;say(p,'すみませーん、お会計…','');}
-        if(P.payT>90){W.dine=(W.dine||0)+1;W.log.push({name:partyName(P),line:`(会計できずに帰られた ¥${P.bill.toLocaleString()})`,rage:1});say(p,'…もういいや、行こ','');p.calling=false;p.ps='out';P.bill=0;toExit(p,true);}}});
+        if(P.payT>90){W.dine=(W.dine||0)+1;W.log.push({name:partyName(P),line:`(会計できずに帰られた ¥${P.bill.toLocaleString()})`,rage:1});say(p,'…もういいや、帰ろ','');p.calling=false;p.ps='out';P.bill=0;toExit(p,true);}}});
     if(P.st==='walk'&&al.every(p=>p.ps==='seated')){P.st='party';P.oT=2+R()*3;}
     if(P.st!=='party')continue;
-    if(!P.ordered){P.oT-=dt;if(P.oT<=0){P.ordered=true;partyOrder(P,true);}continue;}
+    if(!P.ordered){if(W.closed)continue;P.oT-=dt;if(P.oT<=0){P.ordered=true;partyOrder(P,true);}continue;}
     // food on the table gets eaten; the empty plate stays until the table is cleared
     P.foodMeshes.forEach(f=>{if(f.eat>=1)return;f.eat+=dt/55;const fm=f.m.userData.plate&&f.m.userData.plate.userData.food;if(fm)fm.scale.setScalar(Math.max(.02,1-f.eat));if(f.eat>=1){P.plates++;}});
     const pend=P.drinks.length+P.foods.length;
-    if(pend){P.waitT+=dt;if(P.waitT>45){P.callT-=dt;if(P.callT<=0){P.callT=25;P.leader.calling=true;say(P.leader,P.foods.length&&!P.drinks.length?'すみませーん、料理まだですかー?':'すみませーん!',P.kind==='company'?'loud':'');}}
+    if(pend){P.waitT+=dt;if(P.waitT>45){P.callT-=dt;if(P.callT<=0){P.callT=25;P.leader.calling=true;say(P.leader,P.drinks.length?'すみませーん、飲み物まだですかー?':'すみませーん、料理まだですかー?',P.kind==='company'?'loud':'');}}
       if(P.waitT>160)partyLeave(P,true);}
-    else if(P.t<P.dur*.85&&R()<dt*.035)partyOrder(P,false);
+    else if(!W.closed&&P.t<P.dur*.85&&R()<dt*.035)partyOrder(P,false);
     if(P.t>P.dur&&(!pend||P.t>P.dur+60))partyLeave(P,false);}}
 // at closing time everyone wraps up in turn
 function partiesClosing(){PARTIES.forEach((P,i)=>{if(P.st==='party'||P.st==='walk'){P.closeAt=W.t+12+i*8+R()*5;}});}
@@ -4232,8 +4261,8 @@ function serveGuest(k,item,food){const i=+k.slice(1),L=LW(i),key=food?food.food&
 // a word from the crew now and then while you sit there
 function guestChat(dt){const gi=players.map((q,i)=>i).find(i=>LW(i).guest&&LW(i).gSeat!=null);if(gi==null)return;W.gChatT=(W.gChatT==null?25:W.gChatT)-dt;if(W.gChatT>0)return;W.gChatT=35+R()*30;
   const ws=CREW_NOW.filter(q=>crewIn(q)&&!q.seat&&q.post.role!=='boss');if(!ws.length)return;const q=pick(ws);
-  say(q,pick({'白石 ひなの':['ゆっくりしていってくださいね〜','今日、お客さん多くて大変なんですよ〜…','おかわりいります?'],'早川 莉子':['飲みすぎて明日のシフト遅刻しないでよ?','あんた、客側だとおとなしいね','唐揚げ、今日のは私が揚げたやつだから'],
-    '桐谷 颯真':['この後、サークルの二次会来ます?','今日のハイボール、俺が作ったんで濃いめっすよ','明日シフトっすよね? ほどほどに!'],'三好 恭平':['いやー、休みの日に来てくれるなんて嬉しいなぁ','今日は俺のおごり…いや、なんでもない','俺も休みの日、ここで飲んでたなぁ'],'大森 拓海':['(従業員室から)あれ、来てるんすか? おつかれっす〜']}[q.crew]||['ゆっくりしてってね']),'quiet');}
+  say(q,pick({'白石 ひなの':['ゆっくりしていってくださいね〜','今日、お客さん多くて大変なんですよ〜…','おかわりいります?'],'早川 莉子':['飲みすぎて次のシフト遅刻しないでよ?','あんた、客側だとおとなしいね','唐揚げ食べる? 揚げたて出すよ'],
+    '桐谷 颯真':['この後、サークルの二次会来ます?','ハイボール、濃いめに作りますよ?','飲みすぎ注意っすよ! ほどほどに!'],'三好 恭平':['いやー、休みの日に来てくれるなんて嬉しいなぁ','今日は俺のおごり…いや、なんでもない','俺も休みの日、ここで飲んでたなぁ'],'大森 拓海':['(従業員室から)あれ、来てるんすか? おつかれっす〜']}[q.crew]||['ゆっくりしてってね']),'quiet');}
 
 Object.assign(sfx,{
   claps(){for(let i=0;i<3;i++)burst(.04,3200,.07,'highpass',i*.06+R()*.03);},
@@ -4741,16 +4770,16 @@ function applyBites(fm,food){const n=food.bite||0;if(!n)return;const k=fm.childr
   if(food.item==='ebi'){k.forEach(m=>{if(m.position.z>0)m.visible=false;});}
   else for(let i=0;i<n&&i<k.length;i++)k[k.length-1-i].visible=false;}
 const SEEN_L={
-  phone:[['…店員さん、スマホいじってない?','あの店員さん、ずっとスマホ見てる…','…注文、聞こえてるのかな'],['おい、スマホいじっとる暇あったら早よ持ってこいや','なにスマホ見とんねん。仕事せえ']],
+  phone:[['…店員さん、スマホいじってない?','あの店員さん、ずっとスマホ見てる…','…え、今仕事中だよね?'],['おい、スマホいじっとる暇あったら早よ持ってこいや','なにスマホ見とんねん。仕事せえ']],
   drink:[['…え、今店員さん飲んでなかった?','店員さん、それ飲んでいいやつ…?'],['おう兄ちゃん、仕事中に飲んどるんか。ええ身分やのう']],
   nibble:[['…今、つまみ食いしなかった?','え、店員さん今それ食べた…?'],['おい、今それ食うたやろ。それ誰の皿や']]};
 function drunkLv(b){return b>=35?3:b>=15?2:b>=3?1:0;}
 const DRUNK_TXT=['','ほろ酔い','酔っ払い','泥酔'];
 function staffSeen(kind){
   if(W.outside||W.home)return;
-  const pool=persons().filter(p=>!p.cs&&!p.cop&&Math.hypot(p.g.position.x-player.x,p.g.position.z-player.z)<5);
+  const pool=persons().filter(p=>awake(p)&&Math.hypot(p.g.position.x-player.x,p.g.position.z-player.z)<5);
   if(!pool.length)return;const p=pool[R()*pool.length|0];
-  if(kind==='drink'&&(p.lv||0)>=2){say(p,pick(['お、兄ちゃんいける口やなぁ! かんぱーい!','店員さんも飲も飲も〜!']),'');setExpr(p,'happy');return;}
+  if(kind==='drink'&&(p.lv||0)>=2){say(p,p.gara?'お、いける口やなぁ!':hasDrink(p)?pick(['お、店員さんも飲んでる! かんぱーい!','店員さんも飲も飲も〜!']):'えぇ〜、店員さんだけずるいよぉ〜','');setExpr(p,'happy');return;}
   say(p,pick(SEEN_L[kind][p.gara?1:0]),p.gara?'':'quiet');setExpr(p,p.gara?'annoyed':'confused');
   if(kind!=='phone')W.log.push({name:p.name,line:kind==='drink'?'(店員が仕事中に飲んでいるのを見た)':'(店員のつまみ食いを見た)'});
 }
@@ -6535,15 +6564,15 @@ const CREW_POST={'権田 剛志':{role:'boss',x:-5.55,z:-7.75,ry:1.0},'三好 �
   '白石 ひなの':{role:'hall',x:-5.2,z:-5.9,ry:-Math.PI/2},'早川 莉子':{role:'dish',x:-3.25,z:-1.7,ry:0},'大森 拓海':{role:'slack',x:8.4,z:-8.3,ry:Math.PI,sit:1}};
 const CREW_NOW=[];
 const CREW_LINES={
-  hall:['いらっしゃいませー! 何名様ですかー?','いらっしゃいませー!','お好きなお席どうぞー!'],
-  reg:['ありがとうございましたー','またお越しくださいませー','…えっと、お会計は…あれ?'],
+  hall:['いらっしゃいませー!','いらっしゃいませー! カウンターへどうぞー!','お好きなお席どうぞー!'],
+  reg:['ありがとうございましたー','またお越しくださいませー','お気をつけてー!'],
   drinks:['{n}番さん、{d}お待たせしましたー!','{d}あがりました! {n}番さんどうぞー','はい{d}! {n}番さんの分、出しときますね'],
   fry:['{n}番さん、{d}お待たせしましたー!','{d}あがりましたー! {n}番さんどうぞ','はい{n}番さん、{d}です! 熱いので気をつけて'],
   dish:['洗い物やっとくね','三好さん、またおしぼり発注ミスってない?','皿たまってるよー、回しといた'],
   boss:['ひなのちゃん、今日もかわいいね〜','ひなのちゃん、このあと空いてる?(笑)','ちょっと様子見に来ただけだから、気にしないで','…ひなのちゃん、シフト増やしてもいいんだよ?'],
   hina:['店長、仕事してください〜(笑)','あはは…(助けて)','店長、ドリンク場めっちゃ混んでますよ?'],
   slack:['(従業員室からYouTubeの音が聞こえる…)','(従業員室から笑い声が聞こえる)','(大森が誰かとLINEしている気配)']};
-const pickL=(k,o)=>{let t=pick(CREW_LINES[k]);if(o)Object.keys(o).forEach(x=>t=t.replace('{'+x+'}',o[x]));return t;};
+const pickL=(k,o)=>{let t=pick(k==='dish'&&!(o&&o.miyoshi)?CREW_LINES.dish.filter(x=>!x.startsWith('三好')):CREW_LINES[k]);if(o)Object.keys(o).forEach(x=>t=t.replace('{'+x+'}',o[x]));return t;};
 // who works today: the published week (days 3–9 etc.). Day 1 is a one-person shift.
 function crewToday(){if(W.offDay||DAY.n<3)return[];const k=DAY.n-DAY.base;if(k<0||k>6)return[];return CREW.filter(m=>m.w[k]);}
 function clearCrew(){CREW_NOW.forEach(p=>{if(p.g.parent)p.g.parent.remove(p.g);});CREW_NOW.length=0;MAKA.on=false;MAKA.done=false;MAKA.lines=null;MAKA.joined=[];if(MAKA.bowls){MAKA.bowls.forEach(b=>scene.remove(b));MAKA.bowls=null;}
@@ -6674,7 +6703,7 @@ function kitchenHandOff(p,s,c,it,key){const who=s?`${s.i+1}番さん`:tgtName(ke
 function jobDish(p,force){if(!returns.length||(!force&&rack.length>=RACK_MAX))return null;
   p.q=[{go:SPOT.ret},{wait:.35},{fn:()=>{if(!returns.length)return false;const pl=returns.shift();refreshReturns();crewCarry(p,pl);sfx.clink(.5);
       if(pl.food||Object.keys(pl.tops).length)p.q.unshift({go:SPOT.trash},{wait:.6,pose:'chop'},{fn:()=>{pl.food=null;pl.tops={};pl.dirt=Math.max(pl.dirt,.8);crewCarry(p,pl);sfx.trash();}});}},
-    {go:SPOT.sink},{wait:2.4,pose:'chop'},{fn:()=>{p.ch.dirt=0;p.ch.food=null;p.ch.tops={};crewCarry(p,p.ch);if(p.lt<0){p.lt=40;say(p,pickL('dish'),'quiet');}}},
+    {go:SPOT.sink},{wait:2.4,pose:'chop'},{fn:()=>{p.ch.dirt=0;p.ch.food=null;p.ch.tops={};crewCarry(p,p.ch);if(p.lt<0){p.lt=40;say(p,pickL('dish',{miyoshi:p.crew==='早川 莉子'&&CREW_NOW.some(q=>q.crew==='三好 恭平'&&crewIn(q))}),'quiet');}}},
     {go:SPOT.rack},{until:()=>force||rack.length<RACK_MAX},{fn:()=>{rack.push(p.ch);crewCarry(p,null);refreshRack();sfx.clink(.8);}}];
   return true;}
 // ドリンカー: glass → tap/bottles → soda → to the customer's side (and the student table's beers)
@@ -6700,7 +6729,7 @@ function jobHall(p){
   const ad=customers.find(c=>c.state==='atDoor'&&!c.greeted&&!c.gk);
   if(ad&&W.open&&!W.closed){ad.gk=p;p.q=[{go:SPOT.door},{fn:()=>{if(ad.state==='atDoor'){ad.greeted=true;say(p,pick(['いらっしゃいませー! おひとり様ですか? こちらどうぞー!','いらっしゃいませー! カウンターどうぞー!']),'');}}},{wait:1}];return true;}
   const wi=customers.find(c=>c.state==='walkIn'&&!c.hina);
-  if(wi&&W.open&&!W.closed){wi.hina=1;wi.maxPat*=1.15;wi.pat*=1.15;p.q=[{go:SPOT.door},{fn:()=>{say(p,pickL('hall'),'quiet');setExpr(p,'happy');}},{wait:1.4}];return true;}
+  if(wi&&W.open&&!W.closed){wi.hina=1;wi.maxPat*=1.15;wi.pat*=1.15;p.q=[{go:SPOT.door},{fn:()=>{const t=pickL('hall');if(!wi.gk)say(p,t,'quiet');setExpr(p,'happy');}},{wait:1.4}];return true;}
   const sl=PASS.find(x=>x.pl&&!x.ck&&passTarget(x));
   if(sl){sl.ck=p;p.q=[{go:[sl.x,-4.85,0]},{fn:()=>{sl.ck=null;const t=passTarget(sl);if(!t)return false;const pl=takePass(sl);crewCarry(p,pl);
       if(typeof t==='string'){p.tc={key:t,item:pl.food.item,carry:1};p.q.push({go:tgtSpot(t)},{fn:()=>{const pl=p.ch;crewCarry(p,null);releaseTc(p);if(serveFoodTo(t,pl))say(p,`お待たせしましたー、${ITEMS[pl.food.item].name}です!`,'quiet');else backToPass(pl);}});}
@@ -6712,7 +6741,7 @@ function jobHall(p){
     {go:SPOT.retH},{wait:.3},{fn:()=>{returnPlates(p.ch);crewCarry(p,null);}}];return true;}
   const po=customers.find(c=>c.state==='passout'&&!c.cs&&!c.wk&&c.st>6);
   if(po){po.wk=p;let n=0;const s=po.seat,tryWake=()=>{if(po.state!=='passout'||po.cs)return false;n++;
-      if(n<3){say(p,n===1?'お客様ー、大丈夫ですかー?':'お客様、お水置いておきますね…起きられますかー?','quiet');say(po,wakeLines(n-1),'quiet');return;}
+      if(n<3){say(p,n===1?'お客様ー、大丈夫ですかー?':'お客様、起きられますかー? お水いりますか?','quiet');say(po,wakeLines(n-1),'quiet');return;}
       po.wk=null;po.body.rotation.x=0;po.bac=Math.min(po.bac,25);say(po,po.gara?'…ん…寝とったわ。…会計や':'…ん…あれ、寝てた…? …お会計で…','quiet');startLeave(po,true);};
     p.q=[{go:SPOT.seatH(s)},{fn:tryWake},{wait:4,pose:'chop'},{fn:tryWake},{wait:4,pose:'chop'},{fn:tryWake}];return true;}
   const cl=seats.find(s=>s.c&&s.c.calling&&SEATED.has(s.c.state)&&!s.c.cs&&W.t>(s.c.hk||-1e9));
@@ -6796,7 +6825,7 @@ function startSekkyo(p,i,task){crewAbort(p);const L=LW(i);L.sekkyoNow=true;const
   const lines=cl?cl.map(x=>[p.name,x]):p.crew==='桐谷 颯真'?[['桐谷','…ここなら客に聞こえないんで。'],['桐谷',`俺さっきも言ったよね? ${tn}は俺の持ち場。`],['桐谷','自分の持ち場ほったらかして人の仕事つまみ食いされると、全体が回んなくなるんすよ。'],['桐谷',`今日の新人くんは${jn}。まずそこ完璧にしてからにしよ。わかった?`],['桐谷',again?'…これ、グループで共有しとくんで。はい戻ろ。':'…よし、戻ろ。切り替えてこ!']]
     :[['早川','はい、ここ立って。'],['早川',`何回言ったらわかるの? ${tn}は私の担当。`],['早川','勝手に手出されると、どこまでやったか分かんなくなるの。二度手間なの。'],['早川',`今日のあんたは${jn}。店長のLINE見たでしょ?`],['早川',again?'…これ、グループに上げとくからね。はい戻って。':'次やったら店長に言うからね。…はい、戻って。']];
   if(omori)lines.splice(2,0,['','(大森がイヤホンを片耳外して、気まずそうにこっちを見ている)']);
-  Object.assign(SEKKYO,{p,i,ph:'come',t:0,li:0,lines,task});setExpr(p,'angry');say(p,p.crew==='桐谷 颯真'?'…おい。お前こっち来い。':p.crew==='早川 莉子'?'…ちょっとあんた、こっち来なさい。':'ちょ、ちょっとこっち来てもらえる…?','loud');}
+  Object.assign(SEKKYO,{p,i,who:p.crew,ph:'come',t:0,li:0,lines,task});setExpr(p,'angry');say(p,p.crew==='桐谷 颯真'?'…おい。お前こっち来い。':p.crew==='早川 莉子'?'…ちょっとあんた、こっち来なさい。':'ちょ、ちょっとこっち来てもらえる…?','loud');}
 const SEK_SPOT=[8.95,-7.95],SEK_PL=[8.1,-7.95];
 function sekkyoStep(dt){const K=SEKKYO,p=K.p,q=players[K.i],L=LW(K.i);
   if(!p||!crewIn(p)||locOf(K.i)!=='shop'||(L.clockedOut&&K.ph==='come'))return endSekkyo(false);
@@ -6885,20 +6914,20 @@ const MAKA_SEAT=()=>{const [tx,tz]=TTABLES[0];return[[tx-.6,tz+.27,Math.PI/2],[t
 function makanaiLines(){const pr=CREW_NOW.filter(crewIn).filter(p=>p.post.role!=='boss'),has=r=>pr.find(p=>p.post.role===r),nm=r=>has(r)&&has(r).name,L=[];
   const cook=nm('dish')||nm('reg')||pr[0].name;L.push([cook,`はい、まかない! 今日は余った${pick(['唐揚げで唐揚げ丼','エビフライでエビフライ丼','とんかつでカツ丼'])}〜`]);
   if(has('hall'))L.push([nm('hall'),'いただきまーす! …おいしい〜! 幸せ…']);
-  if(has('drinks'))L.push([nm('drinks'),`今日の売上 ${yen(W.money)}っすね。${W.money>=25000?'けっこう回しましたね':'平日だしこんなもんか'}`]);
-  if(W.vomit>0)L.push([(has('hall')||pr[0]).name,'トイレで吐いてたお客さん、大丈夫でしたかね…']);
+  if(has('drinks'))L.push([nm('drinks'),`今日の売上 ${yen(W.money)}っすね。${W.money>=25000?'けっこう回しましたね':'今日はこんなもんか'}`]);
+  if(W.vomit>0)L.push([(has('hall')||pr[0]).name,'今日吐いちゃったお客さん、大丈夫でしたかね…']);
   if(W.fights>0)L.push([(has('drinks')||pr[0]).name,'てか今日のケンカ、マジでヤバかったっすね…']);
   if(has('reg')){L.push([nm('reg'),'そういえば来週のおしぼり、また発注ミスってたわ…']);if(has('dish'))L.push([nm('dish'),'三好さん!!']);}
   if(has('slack')){L.push([(has('dish')||has('hall')||pr[0]).name,'大森、まかないの時だけは元気だよね']);L.push([nm('slack'),'まかないのために来てるんで(キリッ)']);}
-  if(has('hall'))L.push([nm('hall'),'そういえば店長、今日もずっとこっち見てましたよね…']);
-  const sk=players.reduce((a,q,i)=>a+(LW(i).sekkyo||0),0);if(sk&&(has('drinks')||has('dish')))L.push([(has('dish')||has('drinks')).name,'さっきはキツく言ってごめんね。でも持ち場はほんと大事だから']);
-  const CHAT={hall:['あなたさん、ワンオペの日ってどうしてるんですか? 尊敬します…','明日1限なんですよね…起きれるかな','このお店のまかない、ほんとに好きなんですよ〜'],
+  const boss=CREW_NOW.some(p=>p.post.role==='boss');if(has('hall')&&boss)L.push([nm('hall'),'そういえば店長、今日もずっとこっち見てましたよね…']);
+  const sk=players.reduce((a,q,i)=>a+(LW(i).sekkyo||0),0);const sq=pr.find(p=>p.crew===SEKKYO.who&&SENIOR.has(p.crew));if(sk&&sq)L.push([sq.name,'さっきはキツく言ってごめんね。でも持ち場はほんと大事だから']);
+  const CHAT={hall:['新人さん、ワンオペの日ってどうしてるんですか? 尊敬します…','明日1限なんですよね…起きれるかな','このお店のまかない、ほんとに好きなんですよ〜'],
     drinks:['このあと飲み行く人ー? …え、みんな明日早い? そっすか','今日ハイボール何杯作ったんだろ…腕パンパンっす','サークルの後輩、ここでバイトさせよっかな'],
     dish:['揚げ物しすぎて手が油くさい〜','洗い物、今日の山はエベレスト級だったわ…','このあとコンビニでアイス買って帰ろ'],
     reg:['いや〜今日もみんなのおかげで助かったよ。…俺なにもしてないけど','あ、俺のまかない、大盛りにしといてくれた?','来月から俺、社員として本気出すから'],
     slack:['(スマホを見ながら)…このYouTuber、マジおもろいんすよ','え、もう終わり? 今日短くなかったすか?']};
-  pr.forEach(p=>{const c=CHAT[p.post.role];if(c)L.splice(1+Math.floor(R()*(L.length-1)),0,[p.name,pick(c)]);});
-  if(has('hall')&&has('dish'))L.push([nm('dish'),'てか白石ちゃん、今日も店長に絡まれてたでしょ。大丈夫?']);
+  pr.forEach(p=>{let c=CHAT[p.post.role];if(p.name===cook)c=c.filter(x=>!x.includes('俺のまかない'));if(c)L.splice(1+Math.floor(R()*(L.length-1)),0,[p.name,pick(c)]);});
+  if(has('hall')&&has('dish')&&boss)L.push([nm('dish'),'てか白石ちゃん、今日も店長に絡まれてたでしょ。大丈夫?']);
   L.push(['あなた','…おつかれさまです。いただきます']);L.push([pr[pr.length-1].name,'じゃ、そろそろ帰りますか! おつかれさまでしたー!']);return L;}
 function makanaiStep(dt){
   const crewLeft=CREW_NOW.filter(crewIn).filter(p=>p.post.role!=='boss');
