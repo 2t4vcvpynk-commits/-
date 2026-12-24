@@ -8067,7 +8067,8 @@ function hkBuild(){if(HKIT.on||HKIT.state!=='ready'||!HOME.built)return;const T=
   // clock hands on the new face
   [['clkH',.062,.009,-1.7862],['clkM',.098,.006,-1.7852]].forEach(([k,l,t,x])=>{const g=new THREE.Group();g.position.set(x,1.75,-2.5);const h=new THREE.Mesh(new THREE.BoxGeometry(.0015,l,t),sm({},'void main(){gl_FragColor=vec4(agx(vec3(.02)*(uW.x+uSky)),1.);}'));h.position.y=l/2-.008;h.raycast=()=>{};g.add(h);G.add(g);HOME[k]=g;});
   // a real mirror over the washbasin (drawn only from inside the bathroom)
-  {const mr=makeMirror(.476,.616);mr.position.set(1.7742,1.42,1.2);mr.rotation.y=-Math.PI/2;G.add(mr);mr.userData.pre=HOME.mirror.userData.pre;mr.userData.post=HOME.mirror.userData.post;const inB=()=>{const q=players[me].pos;return q.x>HX+.2&&q.z>.1;};mr.userData.on=inB;HOME.mirror.userData.on=()=>!inB();mr.userData.res=HOME.mirror.userData.res=.85;}
+  {const mr=makeMirror(.476,.616);mr.position.set(1.7742,1.42,1.2);mr.rotation.y=-Math.PI/2;G.add(mr);mr.userData.pre=HOME.mirror.userData.pre;mr.userData.post=HOME.mirror.userData.post;const inB=()=>{const q=players[me].pos;return q.x>HX+.2&&q.z>.1;};// from the hall it shows through the open door: where my line of sight to it crosses the doorway
+    const thru=()=>{const q=players[me].pos,x=q.x-HX;if(x>.2||q.z<=.1||HOME.bathDoor.rotation.y<.02)return false;const z=q.z+(1.2-q.z)*(.2-x)/(1.7742-x);return z>.35&&z<1.95;};mr.userData.on=()=>inB()||thru();HOME.mirror.userData.on=()=>!inB();mr.userData.res=HOME.mirror.userData.res=.85;}
   HKIT.on=true;HKIT.bin=null;HKIT.key='';}
 // the view outside comes hour by hour: only the pictures being shown are kept
 function hkPano(w){const P=HKIT.pano||(HKIT.pano={}),u=HKIT.out.uniforms,n=['day','dusk','night'];n.forEach((k,i)=>{const v='abc'[i];if(w[i]>0){if(!P[k]){const e=P[k]={};new THREE.TextureLoader().load('home/pano_'+k+'.webp'+HKV,t=>{t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;if(P[k]!==e)return t.dispose();e.t=t;u[v].value=t;HKIT.key='';},undefined,()=>{delete P[k];});}}else if(P[k]&&n.some((q,j)=>w[j]>0&&P[q]&&P[q].t)){if(P[k].t)P[k].t.dispose();u[v].value=null;delete P[k];}});
@@ -8771,12 +8772,14 @@ function goHome(how){if(!HOME.built)buildHome();HOME.mode='end';HOME.endHow=how;
   laterP(()=>{toast('ただいま');sub('あなた','…ただいま。今日も疲れた','quiet');},400);}
 // the render target covers the whole view (it is projected through the reflected camera), so it follows the screen's shape and size;
 // the mirror draws a hair in front of anything coplanar behind it (frame, backing board) so it never z-fights with them
+// (what was drawn just before may have left depth writing off: then the clear would keep the old depths and the picture goes black)
+let MIRBUSY=false; // a mirror seen in a mirror keeps its last picture
 function makeMirror(w,h){const rt=new THREE.WebGLRenderTarget(640,360),DB=new THREE.Vector2();
   const mat=new THREE.ShaderMaterial({uniforms:{tDiffuse:{value:rt.texture},textureMatrix:{value:new THREE.Matrix4()}},
     vertexShader:'uniform mat4 textureMatrix;varying vec4 vUv;void main(){vUv=textureMatrix*vec4(position,1.0);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:'uniform sampler2D tDiffuse;varying vec4 vUv;void main(){vec4 c=texture2DProj(tDiffuse,vUv);gl_FragColor=vec4(c.rgb*vec3(.93,.96,.98),1.0);}',polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat),vc=new THREE.PerspectiveCamera(),P=new THREE.Vector3(),C=new THREE.Vector3(),N=new THREE.Vector3(),V=new THREE.Vector3(),T=new THREE.Vector3(),LA=new THREE.Vector3(),RM=new THREE.Matrix4(),PL=new THREE.Plane(),CP=new THREE.Vector4(),Q=new THREE.Vector4();let busy=false;
-  m.onBeforeRender=(r,sc,cam)=>{if(busy||m.userData.on&&!m.userData.on())return;P.setFromMatrixPosition(m.matrixWorld);C.setFromMatrixPosition(cam.matrixWorld);RM.extractRotation(m.matrixWorld);N.set(0,0,1).applyMatrix4(RM);V.subVectors(P,C);if(V.dot(N)>0)return;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat),vc=new THREE.PerspectiveCamera(),P=new THREE.Vector3(),C=new THREE.Vector3(),N=new THREE.Vector3(),V=new THREE.Vector3(),T=new THREE.Vector3(),LA=new THREE.Vector3(),RM=new THREE.Matrix4(),PL=new THREE.Plane(),CP=new THREE.Vector4(),Q=new THREE.Vector4();
+  m.onBeforeRender=(r,sc,cam)=>{if(MIRBUSY||m.userData.on&&!m.userData.on())return;P.setFromMatrixPosition(m.matrixWorld);C.setFromMatrixPosition(cam.matrixWorld);RM.extractRotation(m.matrixWorld);N.set(0,0,1).applyMatrix4(RM);V.subVectors(P,C);if(V.dot(N)>0)return;
     V.reflect(N).negate();V.add(P);RM.extractRotation(cam.matrixWorld);LA.set(0,0,-1).applyMatrix4(RM);LA.add(C);T.subVectors(P,LA);T.reflect(N).negate();T.add(P);
     vc.position.copy(V);vc.up.set(0,1,0).applyMatrix4(RM).reflect(N);vc.lookAt(T);vc.far=cam.far;vc.updateMatrixWorld();vc.projectionMatrix.copy(cam.projectionMatrix);
     const tm=mat.uniforms.textureMatrix.value;tm.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);tm.multiply(vc.projectionMatrix);tm.multiply(vc.matrixWorldInverse);tm.multiply(m.matrixWorld);
@@ -8784,7 +8787,7 @@ function makeMirror(w,h){const rt=new THREE.WebGLRenderTarget(640,360),DB=new TH
     Q.x=(Math.sign(CP.x)+pm.elements[8])/pm.elements[0];Q.y=(Math.sign(CP.y)+pm.elements[9])/pm.elements[5];Q.z=-1;Q.w=(1+pm.elements[10])/pm.elements[14];CP.multiplyScalar(2/CP.dot(Q));
     pm.elements[2]=CP.x;pm.elements[6]=CP.y;pm.elements[10]=CP.z+1;pm.elements[14]=CP.w;
     r.getDrawingBufferSize(DB);{const k=Math.min(1,1600/Math.max(DB.x,1),900/Math.max(DB.y,1))*(m.userData.res||.6),rw=Math.max(256,Math.round(DB.x*k)),rh=Math.max(144,Math.round(DB.y*k));if(rt.width!==rw||rt.height!==rh)rt.setSize(rw,rh);}
-    busy=true;m.visible=false;const ch=camHeld();ch.forEach(o=>o.visible=false);if(m.userData.pre)m.userData.pre();const crt=r.getRenderTarget();r.setRenderTarget(rt);r.clear();r.render(sc,vc);r.setRenderTarget(crt);ch.forEach(o=>o.visible=true);if(m.userData.post)m.userData.post();m.visible=true;busy=false;};
+    MIRBUSY=true;m.visible=false;const ch=camHeld();ch.forEach(o=>o.visible=false);if(m.userData.pre)m.userData.pre();const crt=r.getRenderTarget();r.setRenderTarget(rt);r.state.buffers.depth.setMask(true);r.state.buffers.color.setMask(true);r.clear();r.render(sc,vc);r.setRenderTarget(crt);ch.forEach(o=>o.visible=true);if(m.userData.post)m.userData.post();m.visible=true;MIRBUSY=false;};
   return m;}
 // my whole body, only drawn into the mirror (the first-person body has no head)
 function mirrorTwin(dt){if(!HOME.mirror)return;const ok=outfitKey(me);if(!HOME.twin||HOME.twin.of!==ok){if(HOME.twin)HOME.scene.remove(HOME.twin.g);const ty=outfitType(me),t=vis(()=>buildModel(ty,'#e2b08a'));Object.assign(t,{type:ty,skin:'#e2b08a',ctx:t.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,lv:0,of:ok});vis(()=>setExpr(t,'normal'));t.g.visible=false;HOME.scene.add(t.g);HOME.twin=t;}
