@@ -16,8 +16,6 @@ const SMALL = /Bolt|Clip|Ferrule|Cable|Bell|Pad|Screw|Rivet|Nut|Anchor|Washer|Sp
 // key: [kit, {variant: regex}, {ratio, tex, drop}]
 const SPEC = {
   vending: ['town-vending-machine', { VMR: '^VMR_', VMW: '^VMW_', VMB: '^VMB_' }, { ratio: .6, tex: 512 }],
-  tree: ['town-street-tree-kit', { TDW: '^TDW_.*_LOD1$', TGK: '^TGK_.*_LOD1$' }, { ratio: 1, tex: 512 }],
-  upole: ['japan-town-utility-pole-kit-astra-v001', { P: '^UtilityPole' }, { ratio: .6, tex: 256, drop: true }],
   bike: ['town-parked-bicycle-kit', { MCB: '^MCB_', MCK: '^MCK_', MCP: '^MCP_', MCR: '^MCR_' }, { ratio: .2, err: .006, tex: 256, drop: true }],
   scooter: ['town-parked-scooter', { SCA: '^SCA_', SCB: '^SCB_' }, { ratio: .22, err: .006, tex: 256, drop: true }],
   bin: ['town-recycling-bin-kit', { SORT: '^SORT', CYL: '^CYL' }, { ratio: .6, tex: 256 }],
@@ -31,7 +29,6 @@ const SPEC = {
   // the flat
   hbed: ['room-bed-kit', { BST: '^BDST_' }, { ratio: .7, tex: 512 }],
   hlt: ['room-table-kit', { LT: '^LT_' }, { ratio: .8, tex: 512 }],
-  hcush: ['room-floor-cushion-kit', { ZB: '^ZB_' }, { ratio: .6, tex: 256 }],
   hrug: ['room-rug-kit', { RGR: '^RGR_' }, { ratio: 1, tex: 512 }],
   htv: ['room-flat-tv-kit', { TV43: { re: '^TV43_', ex: 'Screen$' }, SCR: { re: '^TV43_Screen$', pivot: 'c' } }, { ratio: .8, tex: 256, rig: true }], // the game draws the picture
   hboard: ['room-tv-board-kit', { TO: '^TO_' }, { ratio: .8, tex: 512 }],
@@ -44,11 +41,9 @@ const SPEC = {
   hlaundry: ['room-laundry-basket-kit', { LO: '^LO_' }, { ratio: .6, tex: 256 }],
   hpur: ['room-air-purifier-kit', { AP: '^AP_' }, { ratio: .6, tex: 256 }],
   hcoat: ['room-coat-rack-kit', { CRP: '^CRP_' }, { ratio: .5, tex: 256 }],
-  ochair: ['office-oa-chair-kit', { LB: '^LB_' }, { ratio: .35, err: .004, tex: 256 }],
   plant2: ['period-paper-lantern-kit', { OD: '^OD_' }, { ratio: .15, err: .004, tex: 256 }],
   // the izakaya
   zlt: ['restaurant-zashiki-low-table-zabuton', { LT4: '^LT4_' }, { ratio: .8, tex: 512 }],
-  chair: ['restaurant-dining-chairs', { DN: '^DN_' }, { ratio: .5, tex: 256 }],
   dtable: ['restaurant-booth-seat-dining-table', { DT: '^DT_' }, { ratio: .8, tex: 512 }],
   pendant: ['restaurant-enamel-pendant-lamp', { EP: '^EP320_' }, { ratio: .7, tex: 256 }],
   pos: ['restaurant-register-ticket-machine', { POS: '^POS_' }, { ratio: .6, tex: 256 }],
@@ -63,8 +58,6 @@ const SPEC = {
   rfrig: ['restaurant-reach-in-refrigerator-cooler', { RF: '^RF_', BC: '^BC_' }, { ratio: .6, tex: 256 }],
   cond: ['restaurant-condiment-containers', { SS: '^SS_', PEPPER: '^PEPPER_', JCP: '^JCP_', SAU: '^SAU_', CT: '^CT_' }, { ratio: .5, tex: 256 }],
   dware: ['restaurant-drinkware', { GLASS: '^GLASS', CARAFE: '^CARAFE', YN: '^YN_' }, { ratio: .5, tex: 256 }],
-  locker: ['office-locker-kit', { L6: '^L6_', L1: '^L1_' }, { ratio: .6, tex: 256 }],
-  sdesk: ['office-steel-desk-kit', { ODD: '^ODD_' }, { ratio: .15, err: .004, tex: 256 }],
   sofa: ['room-sofa-kit', { SF2: '^SF2_', SF3: '^SF3_' }, { ratio: .6, tex: 512 }],
   mstand: ['room-mirror-stand-kit', { SL: '^SL_', SG: '^SG_' }, { ratio: .6, tex: 256 }],
   wstand: ['room-washstand-kit', { W75: '^W75_', W90: '^W90_' }, { ratio: .6, tex: 256 }],
@@ -94,14 +87,10 @@ const SPEC = {
   house2: ['house-tokyo-box-b-kit', { BOX: '^BoxB_' }, { ratio: .8, tex: 512 }],
   gate: ['town-station-ticket-gate-kit', { AGC: '^AGC_', AGE: '^AGE_' }, { ratio: .6, tex: 256 }],
   // signals: the pole and the head housing (the game draws the lamps); a pedestrian signal (pole + head in one frame)
-  vsig: ['tokyo-vehicle-signal-kit', { POLE: '^VP_', HEAD: { re: '^VH_', ex: 'Lens(Green|Amber|Red)$' } }, { ratio: .6, tex: 256 }],
-  psig: ['japan-pedestrian-signal-kit', { POLE: '^PP_', HEAD: '^PPH_' }, { ratio: .6, tex: 256, rig: true }],
-  // parked vehicles: the taxi (with its roof sign, kept in place) and a kei truck
-  taxi: ['tokyo-taxi-sedan-kit', { SD: { re: '^SD_', ex: 'Seat|Pedal|Gear|Steering|Tunnel|Headrest|Dashboard|InstrumentHood|CabinFloor|LuggageFloor' }, AN: '^AN_' }, { ratio: .3, err: .002, tex: 512, rig: true }],
+  // parked vehicles: a kei truck
   ktruck: ['town-parked-kei-truck', { KTA: '^KTA_' }, { ratio: .3, err: .002, tex: 512 }],
   // benches: park benches (with back / backless), a three-seat platform bench
   pbench: ['town-park-furniture-kit', { BNP: '^BNP_', BND: '^BND_' }, { ratio: .6, tex: 256 }],
-  rbench: ['railway-platform-bench-kit', { B3: '^B3_' }, { ratio: .35, tex: 256 }],
   tvm: ['town-station-ticket-machine-kit', { TVM: '^TVM_' }, { ratio: .6, tex: 512 }],
   // the izakaya kitchen: wall hood over the fryer, under-counter cold table
   khood: ['restaurant-exhaust-hood', { EH: '^EH1500W' }, { ratio: .8, tex: 256 }],
