@@ -21,7 +21,7 @@
   color-scheme: dark;
 }
 [hidden]{display:none!important}
-*{touch-action:manipulation}
+*{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}
 button,input,select,textarea{font-family:inherit}
 html,body{height:100%;margin:0;overflow:hidden;background:#121110;color:var(--paper);font-family:var(--f-body);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
@@ -522,7 +522,7 @@ body.phoning #subs{left:calc(max(12px,env(safe-area-inset-left,0px)) + 4px);tran
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
-try{['400 20px "Noto Sans JP"','600 20px "Noto Sans JP"','800 20px "Noto Sans JP"','900 20px "Noto Sans JP"','700 20px "Noto Serif JP"'].forEach(f=>document.fonts.load(f,'あ'));}catch(_){}
+try{['400 20px "Noto Sans JP"','600 20px "Noto Sans JP"','800 20px "Noto Sans JP"','900 20px "Noto Sans JP"','700 20px "Noto Serif JP"'].forEach(f=>document.fonts.load(f,'あ'));document.fonts.load('72px Brush','呑兵衛酒処');}catch(_){}
 let RS=1,VIS=0;function seedR(s){RS=(s>>>0)||1;}
 function prng(){RS=(RS+0x6D2B79F5)|0;let t=RS;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;}
 const R=()=>VIS?Math.random():prng();
@@ -914,7 +914,7 @@ const PRINT_TEX={};
 function fontWatch(c,g,draw,t){const used=new Map(),ft=g.fillText,st=g.strokeText;
   g.fillText=function(s,...a){used.set(this.font+'|'+s,[this.font,String(s)]);return ft.call(this,s,...a);};g.strokeText=function(s,...a){used.set(this.font+'|'+s,[this.font,String(s)]);return st.call(this,s,...a);};
   return()=>{g.fillText=ft;g.strokeText=st;if(!used.size||!document.fonts)return;let miss=false;const L=[];
-    used.forEach(([f,s])=>{if(!/Noto|Dela|Slip/.test(f))return;try{if(!document.fonts.check(f,s)){miss=true;L.push(document.fonts.load(f,s));}}catch(_){}});
+    used.forEach(([f,s])=>{if(!/Noto|Dela|Slip|Brush/.test(f))return;try{if(!document.fonts.check(f,s)){miss=true;L.push(document.fonts.load(f,s));}}catch(_){}});
     if(miss){t._fontWait=true;Promise.all(L).then(()=>{const v=VIS;VIS=1;try{c.width=c.width;draw(c.getContext('2d'),c.width,c.height);}catch(_){}finally{VIS=v;}t._fontWait=false;t.needsUpdate=true;},()=>{t._fontWait=false;});}};}
 // photo surfaces (CC0 scans from Poly Haven, see tex/CREDITS.md): colour + normal + roughness, laid with world-space UVs so the
 // texel density is the same on every road and pavement. Light mode keeps the colour map only (per-vertex Lambert).
@@ -1577,9 +1577,9 @@ function makePlate(p){const g=new THREE.Group(),T=p.tops||{},M=fdMat(0),one=(b,x
   const nc=T.cabbage||0;if(nc){const n=Math.min(6,nc);fdShade(g,-.045,Y+.0012,.062,.19+n*.01,.13+n*.008);g.userData.cab=one(cabB(230+n*60,.066+n*.0045,.044+n*.0045,.030+n*.0075,11),-.045,Y,.062);}
   if(p.food){const it=p.food.item,f=makeFood(it,p.food.r,true),lean=nc?1:0;f.position.set(.022,Y+(lean&&it!=='karaage'?.006:0),-.030);f.rotation.x=lean&&it!=='karaage'?-.13:0;fdShade(g,.022,Y+.0014,-.030,it==='karaage'?.21:.25,it==='karaage'?.17:.15);g.add(f);g.userData.food=f;applyBites(f,p.food);}
   const nl=T.lemon||0;for(let i=0;i<Math.min(nl,6);i++)one(lemB(),.118-(i%2)*.012,Y+.0245+(i>>1)*.014,-.060+i*.024,.5+i*.35,1,.35,0);
-  const nm=T.mayo||0;if(nm){const s=Math.min(2.5,.95+nm*.25);one(swirlB(0xf6e6ae,2.2,.22),-.108,Y+.001,-.052,0,[s,s*.8,s]);if(nm>=5){const q=Math.min(1.15,.5+nm*.06);one(swirlB(0xf6e6ae,2.2,.22),.0,Y,.0,1,[q*6.5,1.1,q*6.5]);}}
-  const nk=T.karashi||0;if(nk){const s=Math.min(2.4,.72+nk*.28);one(dabB(),.112,Y+.002,.066,2.4,s);}
-  const nt=T.tartar||0;if(nt){one(RMK(),-.100,Y,-.062);one(tarB(.0285,.0085,4),-.100,Y+.0205+Math.min(nt,5)*.0012,-.062,0,[1,1+Math.min(nt,8)*.32,1]);}
+  const nm=T.mayo||0;if(nm){const s=Math.min(2.5,.95+nm*.25);one(swirlB(0xf6e6ae,2.2,.22),-.108,Y+.001,-.052,0,[s,s*.8,s]);if(nm>1)one(swirlB(0xf6e6ae,2.2,.22),-.126,Y+.002,.006,2,[s,s*.8,s]);if(nm>=5){const q=Math.min(1.15,.5+nm*.06);one(swirlB(0xf6e6ae,2.2,.22),.0,Y,.0,1,[q*6.5,1.1,q*6.5]);}}
+  const nk=T.karashi||0;if(nk){const s=Math.min(2.4,.72+nk*.28);one(dabB(),.112,Y+.002,.066,2.4,s);if(nk>1)one(dabB(),.080,Y+.002,.098,1.2,s);}
+  const nt=T.tartar||0;if(nt)[[-.098,-.066],[-.127,.004]].slice(0,nt).forEach(([x,z],i)=>{const k=nt>2?Math.min(nt-1,7):1;one(RMK(),x,Y,z);one(tarB(.0285,.0085,4),x,Y+.0217+(k-1)*.0012,z,i*2,[1+(k-1)*.03,1+k*.32,1+(k-1)*.03]);});
   return g;}
 function seedRand(s){return()=>{s=(s*16807)%2147483647;return s/2147483647;};}
 function makeServed(p){
@@ -1597,6 +1597,7 @@ function hitBox(w,h,d,x,y,z,st){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h
 let hand=null,handV=0;
 function setHand(h){hand=h;handV++;}
 const newPlate=dirt=>({type:'plate',dirt,food:null,tops:{}});
+const topLv=n=>n>2?'多すぎ':n>1?'多め':'普通';
 const isPlate=h=>h&&h.type==='plate';
 function handText(h){
   if(!h)return'なし';
@@ -1608,7 +1609,7 @@ function handText(h){
   if(h.type==='bag')return'ゴミ袋';
   if(h.type==='lost')return`${h.kind}(${h.L.name})`;
   if(h.type==='raw')return`${ITEMS[h.item].name}(生)`;
-  if(h.stack)return`皿 ×${h.stack}`;const bits=[];if(h.food)bits.push(ITEMS[h.food.item].name);TOPS.forEach(t=>{if(h.tops[t.id])bits.push(t.name);});
+  if(h.stack)return`皿 ×${h.stack}`;const bits=[];if(h.food)bits.push(ITEMS[h.food.item].name);TOPS.forEach(t=>{if(h.tops[t.id])bits.push(t.name+(h.tops[t.id]>1?topLv(h.tops[t.id]):''));});
   return bits.length?`皿(${bits.join('・')})`:'皿';
 }
 function doneKey(r){if(r<0.6)return'raw';if(r<0.85)return'underdone';if(r<=1.3)return'ok';if(r<=1.7)return'over';if(r<=2.3)return'burnt';return'charcoal';}
@@ -1618,8 +1619,8 @@ const S={};
 let returns=[];let returnsMesh=new THREE.Group();scene.add(returnsMesh);
 function refreshReturns(){
   scene.remove(returnsMesh);returnsMesh=new THREE.Group();scene.add(returnsMesh);
-  returns.slice(0,5).forEach((p,i)=>{const tray=new THREE.Mesh(GEO.tray,phong(0x4a2416,50));tray.position.set(-4.2-(i%2)*0.03,1.03+i*0.05,-3.08+(i%2?.03:-.02));returnsMesh.add(tray);const pl=makePlate(p);pl.position.set(tray.position.x+.05,tray.position.y+.022,tray.position.z);returnsMesh.add(pl);
-    if(i===0){const b=new THREE.Mesh(GEO.bowl,bowlW);b.position.set(-4.36,tray.position.y+.075,-3.08);returnsMesh.add(b);}});
+  if(returns.length){const m=vis(()=>new THREE.Mesh(fdGeo(FDG.rtr||(FDG.rtr=fdPan([[.196,.166,0],[.204,.174,.016],[.202,.172,.018],[.196,.166,.016],[.190,.160,.006]],.03,LC(0x2a1512),[0,.16,1]))),fdMat(0)));m.position.set(-4.27,.970,-3.06);returnsMesh.add(m);}
+  returns.slice(0,5).forEach((p,i)=>{const pl=makePlate(p);pl.position.set(-4.27+[0,.008,-.006,.010,-.003][i],.988+i*.0215,-3.06+[0,-.005,.007,.004,-.008][i]);pl.rotation.y=i*1.9;returnsMesh.add(pl);});
 }
 S.returns={
   prompt(){if(isPlate(hand))return`返却口に<b>戻す</b>${hand.stack?`(${hand.stack}枚)`:''}`;if(!returns.length)return'返却口';return hand?'手がふさがってる':'返却口の<b>皿を取る</b>';},
@@ -1699,9 +1700,9 @@ TOPS.forEach(t=>{
   {const m=B.mesh(1);if(t.id!=='mayo'&&t.id!=='karashi')m.userData.st0=1;g.add(m);fdShade(g,0,.0005,0,t.id==='cabbage'?.42:.32,t.id==='cabbage'?.42:.34);}
   bottles[t.id]=g;let acc=0;
   S['top_'+t.id]={
-    prompt(){if(!isPlate(hand))return t.name;return`<b>${t.name}</b>を添える`;},
+    prompt(){if(!isPlate(hand))return t.name;const n=hand.tops[t.id]||0;return n?`${t.name} <b>${topLv(n)}</b>`:`<b>${t.name}</b>を添える(長押しで多め)`;},
     press(){if(!isPlate(hand))return toast('皿がない');acc=0;this.add();},
-    hold(dt,ht){if(!isPlate(hand)||ht<.35)return;acc+=dt;while(acc>.22){acc-=.22;this.add();}},
+    hold(dt,ht){if(!isPlate(hand)||ht<.35)return;acc+=dt;const n=hand.tops[t.id]||0,w=n<2?.35:n===2?1:.22;if(acc>w){acc=0;this.add();}},
     add(){hand.tops[t.id]=(hand.tops[t.id]||0)+1;handV++;sfx.squirt(t.id==='lemon'||t.id==='cabbage'?'salt':'mayo');if(t.id==='mayo'||t.id==='karashi'){g.scale.set(1.05,.95,1.05);setTimeout(()=>g.scale.set(1,1,1),90);}}
   };
   hitBox(0.38,0.45,0.42,x,1.12,z,S['top_'+t.id]);
@@ -3038,19 +3039,20 @@ box(0.55,0.95,0.6,darkWood,5.675,0.475,-3.78);box(0.6,0.04,0.66,steel,5.675,0.97
 {const g=new THREE.Group();g.position.set(5.33,0.99,-3.9);scene.add(g);cyl(.05,.052,.26,phong(0x3a2a12,110),0,.13,0,14,g);cyl(.02,.045,.08,phong(0x3a2a12,110),0,.3,0,12,g);cyl(.022,.022,.03,lam(0xd8c890),0,.355,0,8,g);box(.07,.12,.003,lam(0xf4f0e2),0,.14,.051,g);}
 {const g=new THREE.Group();g.position.set(5.62,0.99,-3.9);scene.add(g);cyl(.03,.034,.15,new THREE.MeshPhongMaterial({color:0xf3e070,transparent:true,opacity:.85,shininess:90}),0,.075,0,12,g);cyl(.012,.02,.03,lam(0x2f8a3a),0,.165,0,8,g);[[.07,.03],[-.07,.05]].forEach(([dx,dz])=>{const h=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8,0,Math.PI*2,0,Math.PI/2),lam(0xf2d23a));h.position.set(dx,0,dz);g.add(h);});}
 plane(0.8,0.2,new THREE.MeshLambertMaterial({map:ctex(256,64,(g,w,h)=>{g.fillStyle='#1f2c55';g.fillRect(0,0,w,h);g.fillStyle='#efe6d0';g.font='34px "Dela Gothic One",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ドリンク場',w/2,h/2+2);})}),4.55,2.42,-3.47,0,Math.PI);
+const hallSide=()=>player.z<-3.35;
 function pourSt(key,label){let acc=0;const every=key==='beer'?.27:.2;return{
   prompt(){if(!isGlass(hand))return hand?'手がふさがってる':label;return`<b>${label}</b>を注ぐ(長押し)`;},
-  press(){if(!isGlass(hand))return toast(hand?'手がふさがってる':'先にジョッキ');if(gSum(hand)>=POUR_MAX)return toast('満杯');acc=0;this.add();},
-  hold(dt,ht){if(!isGlass(hand)||gSum(hand)>=POUR_MAX)return;P.prk=key;P.prt=W.t;if(ht<.3)return;acc+=dt;while(acc>every){acc-=every;this.add();}},
+  press(){if(hallSide())return;if(!isGlass(hand))return toast(hand?'手がふさがってる':'先にジョッキ');if(gSum(hand)>=POUR_MAX)return toast('満杯');acc=0;this.add();},
+  hold(dt,ht){if(hallSide()||!isGlass(hand)||gSum(hand)>=POUR_MAX)return;P.prk=key;P.prt=W.t;if(ht<.3)return;acc+=dt;while(acc>every){acc-=every;this.add();}},
   add(){if(gSum(hand)>=POUR_MAX)return;P.prk=key;P.prt=W.t;if(cur===me&&key!=='beer'&&hand.comp.beer<.5&&gSum(hand)-hand.comp.beer<.05)sfx.ice();hand.comp[key]++;handV++;}
 };}
-S.glassRack={prompt(){return hand?'手がふさがってる':'<b>ジョッキを取る</b>';},press(){if(hand)return toast('手がふさがってる');meddle('drinks');setHand(newGlass());sfx.clink(1.2);}};
-hitBox(0.36,0.34,0.4,2.96,1.12,-3.05,S.glassRack);
-hitBox(0.44,0.56,0.45,2.46,1.25,-3.05,pourSt('beer','生ビール'));
-hitBox(0.24,0.4,0.36,3.32,1.13,-3.0,pourSt('whisky','ウイスキー'));
-hitBox(0.24,0.46,0.36,3.6,1.15,-3.0,pourSt('shochu','焼酎'));
-hitBox(0.26,0.36,0.36,3.88,1.1,-3.0,pourSt('lemon','レモン果汁'));
-hitBox(0.3,0.5,0.4,4.2,1.2,-3.02,pourSt('soda','炭酸'));
+S.glassRack={prompt(){return hand?'手がふさがってる':'<b>ジョッキを取る</b>';},press(){if(hallSide())return;if(hand)return toast('手がふさがってる');meddle('drinks');setHand(newGlass());sfx.clink(1.2);}};
+hitBox(0.36,0.34,0.4,2.96,1.12,-3.05,S.glassRack).userData.kt=1;
+hitBox(0.44,0.56,0.45,2.46,1.25,-3.05,pourSt('beer','生ビール')).userData.kt=1;
+hitBox(0.24,0.4,0.36,3.32,1.13,-3.0,pourSt('whisky','ウイスキー')).userData.kt=1;
+hitBox(0.24,0.46,0.36,3.6,1.15,-3.0,pourSt('shochu','焼酎')).userData.kt=1;
+hitBox(0.26,0.36,0.36,3.88,1.1,-3.0,pourSt('lemon','レモン果汁')).userData.kt=1;
+hitBox(0.3,0.5,0.4,4.2,1.2,-3.02,pourSt('soda','炭酸')).userData.kt=1;
 {const o=S.sink,p0=o.prompt,pr0=o.press;o.prompt=function(){return isGlass(hand)?'ジョッキを<b>洗って片付ける</b>':p0.call(this);};o.press=function(){if(isGlass(hand)){setHand(null);washing=.4;sfx.clink(1.3);return;}pr0.call(this);};}
 {const o=S.trash,p0=o.prompt,pr0=o.press;o.prompt=function(){return isGlass(hand)?(gSum(hand)?'中身を<b>捨てる</b>':'空のジョッキ'):p0.call(this);};o.press=function(){if(isGlass(hand)){if(gSum(hand)){hand.comp=newGlass().comp;handV++;sfx.trash();}return;}pr0.call(this);};}
 
@@ -4410,6 +4412,13 @@ addEventListener('blur',resetPtrs);document.addEventListener('visibilitychange',
 // no zooming: pinch (Safari gesture events) and double-tap. Menus and the phone keep normal taps.
 ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+// no magnifier and no text selection on a long press: play surfaces take the touch for themselves (they listen to pointer events);
+// in menus a second quick tap, which would bring the magnifier up, is turned into a plain click by hand
+{const fld=t=>!t||!t.closest||t.closest('input,textarea,select'),play='#c,#act,#sip,.atk,#voice,#actionBtn,#camBtn,#wheelUI,#gasP,#brkP,#odAll,#odB';let tap=0,o=null,q=null;
+  document.addEventListener('selectstart',e=>{const t=e.target.nodeType===3?e.target.parentElement:e.target;if(t&&t.closest&&!t.closest('input,textarea'))e.preventDefault();});
+  document.addEventListener('touchstart',e=>{const t=e.target,c=e.changedTouches[0];q=null;if(fld(t)){o=null;return;}o=[c.clientX,c.clientY,c.identifier];if(t===document.body||t===document.documentElement||t.closest(play)){e.preventDefault();o=null;return;}if(Date.now()-tap<400&&e.touches.length===1){e.preventDefault();q=t;}},{passive:false,capture:true});
+  document.addEventListener('touchend',e=>{const c=e.changedTouches[0],s=o&&c.identifier===o[2]&&Math.hypot(c.clientX-o[0],c.clientY-o[1])<10;tap=s?Date.now():0;if(q&&s){const t=q;setTimeout(()=>t.isConnected&&t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window,clientX:c.clientX,clientY:c.clientY})),0);}q=null;},{capture:true});
+  document.addEventListener('touchcancel',()=>{q=null;tap=0;},{capture:true});}
 {let lastTE=0;document.addEventListener('touchend',e=>{const n=Date.now(),t=e.target;if(n-lastTE<400&&!(t.closest&&t.closest('input,textarea,select,#phone,#actMenu,.ov')))e.preventDefault();lastTE=n;},{passive:false});}
 function clampPitch(){view.pitch=clamp(view.pitch,-1.45,1.1);}
 addEventListener('blur',actUp);
@@ -8244,6 +8253,14 @@ GLFS.vom=H+VOMF+`void main(){vec3 N;float so,th;vec4 k=vomS(vL.xz,N,so,th);if(k.
 GLFS.vomj=H+`void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;float an=N.x*2.6+N.z*3.4,a=n2(vec2(vH*52.,an)),b=n2(vec2(vH*170.,an*2.+5.));vec2 q=cl(vec2(vH*96.,an*1.6));vec3 al=mix(vec3(.31,.215,.088),vec3(.16,.095,.034),smoothstep(.35,.8,a));al=mix(al,vec3(.50,.38,.17),smoothstep(.5,.85,b)*.6);al=mix(al,q.y>.8?vec3(.52,.15,.03):q.y>.5?vec3(.74,.66,.46):vec3(.20,.10,.03),smoothstep(.16,.04,q.x)*.8);
   N=normalize(N+(b-.5)*.5*vec3(.3,1.,.2)+(a-.5)*.4);vec3 R=reflect(-V,N);float nv=clamp(dot(N,V),0.,1.),F=.04+.96*pow(1.-nv,5.);gl_FragColor=vec4(agx(al*.72*(irr(vP,N)*.95+.02)+(envAt(vP,R,.12)*1.1+lampS(vP,R,60.)*.18)*F),1.);}`;
 GLW.splice(0).forEach(f=>f());}
+function izReturn(G){const cut=[[-4.345,-4.095,1.44,1.565,-3.312,-2.868],[-4.6,-3.84,.957,.9745,-3.29,-2.83]];
+  G.children.forEach(o=>{if(!o.name.startsWith('iz_'))return;const p=o.geometry.attributes.position.array,I=o.geometry.index.array,k=15/32767;for(let i=0;i<I.length;i+=3)for(const c of cut){let q=1;for(let j=0;j<3&&q;j++){const a=I[i+j]*4,x=p[a]*k,y=p[a+1]*k,z=p[a+2]*k;q=x>c[0]&&x<c[1]&&y>c[2]&&y<c[3]&&z>c[4]&&z<c[5];}if(q){I[i+1]=I[i+2]=I[i];break;}}});
+  const X=-4.22,B=new Bld(),br=(w,h,d,c,x,p)=>{const b=new Bld();[[0,0,1],[0,0,-1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]].forEach(n=>{const u=n[0]?[0,1,0]:[1,0,0],v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]],o=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,e])=>b.v([(n[0]+a*u[0]+e*v[0])*w/2,(n[1]+a*u[1]+e*v[1])*h/2,(n[2]+a*u[2]+e*v[2])*d/2],n,c,x));b.I.push(o[0],o[1],o[2],o[0],o[2],o[3]);});return B.add(b,p);},ST=[3,.28,1];
+  B.add(fdPan([[.378,.228,.006],[.380,.230,.020],[.374,.224,.021],[.368,.218,.008],[.360,.210,.004]],.03,FST,ST),[X,.957,-3.06]);for(let i=0;i<21;i++)br(.005,.005,.41,FST,ST,[X-.34+i*.034,.9665,-3.06]);
+  B.add(fdLathe([[.001,.001],[.036,.001],[.038,.006],[.038,.108],[.0365,.110],[.0345,.108],[.0345,.010],[.001,.009]],28,LC(0x24406a),[0,.16,1]),[X+.30,.969,-2.94]);const r=seedRand(5);for(let i=0;i<9;i++){const a=i*2.4;B.add(fdLathe([[.0022,0],[.0036,.215],[.001,.217]],7,LC([0x5a2418,0x2c1a14,0x8a5a30][i%3]),[0,.35,1]),[X+.30+Math.cos(a)*.014,.978,-2.94+Math.sin(a)*.014],[Math.sin(a)*.09,0,-Math.cos(a)*.09]);}
+  [-1,1].forEach(s=>br(.0035,.05,.0035,LC(0xcdb48a),[0,.6,1],[X+s*.13,1.552,-3.09]));G.add(B.mesh(0));
+  const T=ctex(512,176,(g,w,h)=>{g.fillStyle='#b98a55';g.fillRect(0,0,w,h);const q=seedRand(9);for(let i=0;i<150;i++){const y=q()*h;g.strokeStyle=q()<.6?`rgba(92,52,20,${.05+q()*.15})`:`rgba(255,222,168,${.05+q()*.12})`;g.lineWidth=.6+q()*2;g.beginPath();g.moveTo(-5,y);g.bezierCurveTo(w*.3,y+q()*12-6,w*.6,y+q()*12-6,w+5,y+q()*10-5);g.stroke();}g.textAlign='center';g.textBaseline='middle';g.font='122px Brush,"Noto Serif JP",serif';[['rgba(255,232,190,.45)',3],['#1c0f07',0]].forEach(([c,o])=>{g.fillStyle=c;['返','却','口'].forEach((t,i)=>g.fillText(t,w/2+(i-1)*140,h/2+6+o));});});
+  const f=new THREE.MeshLambertMaterial({map:T}),e=new THREE.MeshLambertMaterial({color:0x7a5430}),m=new THREE.Mesh(new THREE.BoxGeometry(.34,.117,.016),[e,e,e,e,f,f]);m.position.set(X,1.47,-3.09);m.raycast=()=>{};m.userData.noOcc=1;G.add(m);}
 function izBuild(){if(IZK.on||IZK.state!=='ready')return;vis(()=>{const T=IZK.T,b=IZK.bin,hl=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl))),o0=4+hl;
   occluders(scene); // what blocks the aim is decided by the old walls, on every phone alike
   const U=IZK.U=GLU;
@@ -8265,7 +8282,7 @@ function izBuild(){if(IZK.on||IZK.state!=='ready')return;vis(()=>{const T=IZK.T,
     const o=new THREE.Mesh(g,mk(e.m,e.c[0]==='D'));o.scale.setScalar(15);o.raycast=()=>{};o.userData.noOcc=1;o.name='iz_'+e.c+e.m;if(e.m===99)o.renderOrder=3;(MV[e.c]||G).add(o);if(!MV[e.c]){o.matrixAutoUpdate=false;o.updateMatrix();}});
   // a real mirror over the washbasin
   {const mr=mirrorIn(scene,.43,.59);mr.position.set(8.783,1.45,-5.2);mr.rotation.y=-Math.PI/2;mr.userData.on=()=>{const q=players[me].pos;return q.x>7&&q.z>-7.1&&q.z<-4.8;};G.add(mr);IZK.mr=mr;}
-  pourParts(G);scene.add(G);IZK.g=G;
+  izReturn(G);pourParts(G);scene.add(G);IZK.g=G;
   scene.userData.pools=null;if(W.lightsOff)setShopLights(false,true);IZK.on=true;IZK.bin=null;IZK.key='';});}
 function izUpdate(){const U=IZK.U,on=W.lightsOff?0:1;if(IZK.k==null)IZK.k=on;IZK.fan.rotation.z=fanBlades.rotation.z;IZK.tv.visible=!!on;
   const q=players[me].pos,room=q.x>7.02?1:0,ex=room?1.25:on?2.3:6,dt=.12;IZK.ex=IZK.ex==null?ex:IZK.ex+(ex-IZK.ex)*dt;U.uExp.value=IZK.ex;U.uRef.value=room?.05:on?.035:.006;
@@ -11186,7 +11203,7 @@ function viewUpdate(dt){
   const cp=camPose();camera.position.set(cp[0],cp[1],cp[2]);camera.rotation.set(cp[4]!=null?cp[4]:view.pitch,cp[3],0);drunkCam(dt);drunkEye();camera.updateMatrixWorld&&camera.updateMatrixWorld();
   vis(()=>{updateSelf(dt,cp);drawBalls(dt);});dayEndView();vis(krHud);if(KRK.st!=='idle'||KRA.m)vis(krAudio);
   ray.setFromCamera(center,camera);
-  const hs=(W.outside&&CAR.inCar&&CAR.cam)?[]:ray.intersectObjects(W.store?STORES[W.store].hits:W.home?HOME.hits:(W.outside?OUT.hits:hits),false).filter(x=>(!x.object.userData.tapOnly||doorAim(x.object))&&!(x.object.userData.optional&&!asVeh(x.object.userData,()=>x.object.userData.st.prompt())));let hit=hs[0];if(hit){const pr=hs.find(x=>x.object.userData.prio&&x.distance<hit.distance+1.2);if(pr)hit=pr;}if(blocked(hit))hit=null;aim=hit?hit.object.userData.st:null;aimId=hit?hit.object.userData.hid|0:0;if(hit&&hit.object.userData.veh!=null){const u=hit.object.userData,st=u.st;if(!vehFree(u))aim=MATE_VEH;else if((u.vehT==='bike'?BIKE:CAR).vk!==u.veh)aim=Object.assign({},st,{prompt:()=>asVeh(u,()=>st.prompt())},st.lb?{lb:()=>asVeh(u,()=>st.lb())}:null);}
+  const hs=(W.outside&&CAR.inCar&&CAR.cam)?[]:ray.intersectObjects(W.store?STORES[W.store].hits:W.home?HOME.hits:(W.outside?OUT.hits:hits),false).filter(x=>(!x.object.userData.tapOnly||doorAim(x.object))&&!(x.object.userData.kt&&hallSide())&&!(x.object.userData.optional&&!asVeh(x.object.userData,()=>x.object.userData.st.prompt())));let hit=hs[0];if(hit){const pr=hs.find(x=>x.object.userData.prio&&x.distance<hit.distance+1.2);if(pr)hit=pr;}if(blocked(hit))hit=null;aim=hit?hit.object.userData.st:null;aimId=hit?hit.object.userData.hid|0:0;if(hit&&hit.object.userData.veh!=null){const u=hit.object.userData,st=u.st;if(!vehFree(u))aim=MATE_VEH;else if((u.vehT==='bike'?BIKE:CAR).vk!==u.veh)aim=Object.assign({},st,{prompt:()=>asVeh(u,()=>st.prompt())},st.lb?{lb:()=>asVeh(u,()=>st.lb())}:null);}
   $('#cross').classList.toggle('on',!!aim);
   if(heldV!==handV){heldV=handV;vis(refreshHeld);}
   if(isPlate(hand)&&heldMesh&&heldMesh.userData.stain){heldMesh.userData.stain.material.opacity=Math.min(1,hand.dirt*1.1);heldMesh.userData.grains.visible=hand.dirt>.45;}
