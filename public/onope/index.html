@@ -4551,7 +4551,7 @@ function reset(){
     q.bike=Object.assign({vk:i,x:ap.bike[0],z:ap.bike[1],h:0,v:0,riding:false,arrived:false,warned:false},v?v.bikeM:{g:null,front:null,crank:null,rw:null,fw:null,lampM:null});
     q.hm={mode:'start',nap:0,endHow:null,tvOn:false,lightOn:true,fridgeOpen:false,bathOpen:false};q.carM=v?Object.assign({},v.carM):{};});
   if(OUT.built)showVehicles();}
-  players.forEach((q,i)=>{q.P.bac=0;q.P.phone=false;q.pos.x=i?-.8:0;q.pos.z=-1.95;Object.assign(q.P,{emote:null,scope:false,date:null,hp:100,atk:null,atkT:0,cd:0,lastHurt:-99,hitDone:false});q.hand=null;q.handV=(q.handV||0)+1;q.yaw=0;q.pitch=-.08;q.shoutCD=0;q.act=0;q.actT=0;q.pid=0;q.moved=false;q.run=null;});
+  players.forEach((q,i)=>{q.P.bac=0;q.P.phone=false;q.pos.x=i?-.8:0;q.pos.z=-1.95;Object.assign(q.P,{emote:null,wc:null,scope:false,date:null,hp:100,atk:null,atkT:0,cd:0,lastHurt:-99,hitDone:false});q.hand=null;q.handV=(q.handV||0)+1;q.yaw=0;q.pitch=-.08;q.shoutCD=0;q.act=0;q.actT=0;q.pid=0;q.moved=false;q.run=null;});
   loadPl(cur);view.yaw=0;view.pitch=-.08;input.tap=false;input.atkQ=0;input.shQ=0;
   W.offDay=false;W.commute=startMode==='commute';W.open=!W.commute;W.openAt=W.commute?null:0;W.clockedIn=!W.commute;W.dressed=!W.commute;W.toldDoor=false;W.noOpenEnd=false;
   if(W.commute){W.t=-200;regulars.forEach(r=>scene.remove(r.g));regulars.length=0;W.gasOff=true;gasLamp.material.color.set(0x222222);norenMesh.visible=false;setShopLights(false,true);$('#tickets').hidden=true;}
@@ -4821,7 +4821,7 @@ function updateAvatars(dt){
     if(rid){if(av.g.parent!==OUT.scene)OUT.scene.add(av.g);const K=carPose(q.L.ride),st2=seatOf(K);av.g.position.set(st2.x,-.42,st2.z);av.g.rotation.y=K.h+Math.PI;av.head.rotation.set(-q.pitch*.5,0,0,'YXZ');vis(()=>rigUpdate(av,dt));return;}
     {const sc=lo==='out'?OUT.scene:lo==='home'?HOME.scene:lo.startsWith('store:')?STORES[lo.slice(6)].scene:scene;if(sc&&av.g.parent!==sc)sc.add(av.g);}
     {const ip=ipos(q);av.g.position.set(ip.x,lo==='out'&&q.bike&&q.bike.riding?.3:lo==='out'?groundY(ip.x,ip.z):lo==='shop'?floorAt(ip.x,ip.z):0,ip.z);}av.g.rotation.y=q.yaw+Math.PI;if(q.moved)legsWalk(av,dt,true);if(q.P.sit||q.P.kr&&q.P.kr.seat!=null){av.g.position.y=-.36;av.forceLP='chair';}else if(av.forceLP==='chair')av.forceLP=null;
-    av.head.rotation.set(-q.pitch*.7,0,0,'YXZ');
+    av.head.rotation.set(-q.pitch*.7,0,0,'YXZ');wcFig(av,q,q.yaw,0);
     const bz=q.P.atk==='punch'||(q.P.slashT!=null&&W.t-q.P.slashT<.3);if(bz)armTo(av,1,'punch',dt,20);if(q.P.sip>.35)av.head.rotation.x-=q.P.sip*.22;if(q.P.phone)av.head.rotation.x+=.30;vomLean(av,i);
     {const bk=clamp(((q.P.bac||0)-5)/25,0,1);av.lv=(q.P.bac||0)>=14?2:0;av.g.rotation.z=bk*(.13*Math.sin(W.t*1.1+i)+.05*Math.sin(W.t*2.3))*(q.P.sit||q.bike&&q.bike.riding?0:1);if(bk)av.head.rotation.z=bk*.2*Math.sin(W.t*.8+i);}if(q.P.kr||av.krMic)krPose(av,i,dt);
     const near=(x,z,d)=>lo==='shop'&&Math.hypot(ip0.x-x,ip0.z-z)<d,ip0=av.g.position,hold=()=>vis(()=>figHands(av,{h:q.hand,v:q.handV,sip:q.P.sip||0,phone:!!q.P.phone,mic:av.micOn,busy:bz||!!q.P.emote||!!(q.car&&q.car.inCar&&lo==='out')||!!(q.bike&&q.bike.riding&&lo==='out'),wash:isPlate(q.hand)&&!q.hand.stack&&!q.hand.food&&!!q.act&&near(-3.25,-.9,1.5)&&!q.P.phone,pour:q.P.prk&&W.t-q.P.prt<.36&&!q.P.phone,pk:q.P.prk,bar:lo==='out'&&q.bike&&q.bike.riding?q.bike.front:null},dt));
@@ -4860,7 +4860,7 @@ function doAction(code){if(code>=90&&code<90+WKEYS.length){if(hand&&hand.type!==
   if(code===85){if(!P.jail)arrest('傷害');return;}
   if(code===86){if(P.jail)return;P.hp-=18;P.lastHurt=W.t;if(cur===me){shake=Math.max(shake,.35);sfx.hurt();hurtT=.6;}DEV(cur).fight=1;if(P.hp<=0){P.hp=40;if(hand&&hand.type==='weapon')setHand(null);arrest('銃撃戦');}return;}
   if(code===80){if(W.outside&&!W.transit)transit(()=>enterStore('bpan'));return;}
-if(code>=70&&code<75){if(!P.sit&&!(W.outside&&(CAR.inCar||BIKE.riding||W.ride!=null||W.bride!=null))){P.emote={k:code-70,t:0};if(cur===me)toast('');}return;}
+if(code>=70&&code<75){if(!P.sit&&!P.wc&&!(W.outside&&(CAR.inCar||BIKE.riding||W.ride!=null||W.bride!=null))){P.emote={k:code-70,t:0};if(cur===me)toast('');}return;}
 
   if(code>=40&&code<=45){guestOrder(GUEST_MENU[code-40][0]);return;}if(code===47){guestPay();return;}
   if(code===63){standUp();return;}if(code===48){P.game=true;return;}if(code===49){P.game=false;return;}if(code===62){trainGetOff();return;}
@@ -5124,6 +5124,18 @@ function healthTick(q,dt){const h=health(P),gm=dt*180/W.dur,shop=!W.home&&!W.out
   if(cur!==me)return; // the warnings below are only toasts
   [['pee',80,'トイレに行きたい'],['poo',80,'お腹が痛い'],['hunger',80,'お腹が空いた'],['thirst',80,'喉が渇いた'],['odor',70,'シャワーを浴びたい'],['sleepy',85,'眠い']]
     .forEach(([k,th,msg])=>{if(h[k]>=th&&!h.warn[k]){h.warn[k]=1;toast(msg);}else if(h[k]<th-15)h.warn[k]=0;});}
+// the toilet at home: sit down on it, about two seconds, flush, stand up again (one at a time)
+const WCP={x:1.42,z:1.85,yaw:Math.PI/2,a:.5,b:2.5,c:2.95};
+function wcSit(){if(P.wc||W.transit)return;if(players.some((q,i)=>i!==cur&&q.P.wc&&locOf(i)==='home'&&roomOf(i)===roomOf(cur))){if(cur===me)toast('使用中');return;}P.emote=null;P.wc={t:0,x:player.x,z:player.z,p:0,f:0};}
+const wcEase=t=>{const s=u=>{u=clamp(u,0,1);return u*u*(3-2*u);};return s(t/WCP.a)*(1-s((t-WCP.b)/(WCP.c-WCP.b)));};
+function wcStep(dt){const w=P.wc;if(!w)return;if(!W.home||W.transit||W.slept){P.wc=null;return;}w.t+=dt;if(!w.p&&w.t>=WCP.a){w.p=1;sfx.pee();}if(!w.f&&w.t>=WCP.b){w.f=1;relieve();sfx.flush();if(cur===me)toast('スッキリした');}
+  if(w.t>=WCP.c){player.x=w.x;player.z=w.z;P.wc=null;return;}const k=wcEase(w.t);player.x=w.x+(HX+WCP.x-w.x)*k;player.z=w.z+(WCP.z-w.z)*k;}
+// how far down somebody is right now (looks only)
+const wcK=q=>q&&q.P.wc?wcEase(q.P.wc.t+(MP.on?MP.acc:0)):0;
+// my eyes turn to face away from the tank while I sit down; seated I can look around as far as a neck goes
+function wcView(dt){const q=players[me],w=q&&q.P.wc;if(!w||w.t>WCP.b)return;const d=Math.atan2(Math.sin(view.yaw-WCP.yaw),Math.cos(view.yaw-WCP.yaw)),k=1-Math.exp(-dt*9);if(w.t<WCP.a){view.yaw-=d*k;view.pitch+=(-.16-view.pitch)*k;}else view.yaw-=d-clamp(d,-1.1,1.1);}
+// a figure on the seat: the body faces forward, the head goes with the eyes
+function wcFig(m,q,yw,y){const k=wcK(q);if(k<=0){if(m.wcOn){m.wcOn=0;m.forceLP=null;}return;}m.wcOn=1;const d=Math.atan2(Math.sin(yw-WCP.yaw),Math.cos(yw-WCP.yaw));m.g.position.y=y-.40*k;m.g.rotation.y=yw-d*k+Math.PI;m.head.rotation.y=clamp(d*k,-1.1,1.1);m.forceLP=k>.12?'chair':null;}
 function relieve(){const h=health(P);if(h.pee<12&&h.poo<12)return false;h.pee=0;h.poo=0;return true;}
 function healthView(){const Pm=players[me].P,h=health(Pm),bac=Pm.bac||0,mv=players[me].moved,hr=Math.round(64+bac*.55+(mv?22:0)+(h.sleepy>80?-4:0));
   const drunk=bac<3?['しらふ',0]:bac<12?['ほろ酔い',25]:bac<25?['酔ってる',50]:bac<38?['だいぶ酔った',75]:['泥酔',100];
@@ -6489,8 +6501,8 @@ const _sv=new THREE.Vector3();
 function updateSelf(dt,cp){const sb=selfBody(),sc=camera.parent;SELF.cp=cp;if(!sc)return;if(sb.g.parent!==sc)sc.add(sb.g);
   const inC=W.outside&&CAR.inCar,rideP=W.outside&&W.ride!=null,bike=W.outside&&BIKE.riding;
   sb.g.visible=!(PCV.e>.02||W.slept||W.napUntil!=null||(inC&&CAR.cam)||W.transit);if(!sb.g.visible)return;
-  const seated=inC||rideP||bike,by=inC||rideP?cp[3]-view.yaw:cp[3],fx=-Math.sin(by),fz=-Math.cos(by),back=seated?.06:.17; // the eyes sit in front of the body's axis, so looking down shows the chest, legs and feet
-  sb.forceLP=seated||P.kr&&P.kr.seat!=null?'chair':null;
+  const seated=inC||rideP||bike,wk=wcK(players[me]),by=inC||rideP?cp[3]-view.yaw:cp[3]-wk*Math.atan2(Math.sin(cp[3]-WCP.yaw),Math.cos(cp[3]-WCP.yaw)),fx=-Math.sin(by),fz=-Math.cos(by),back=seated?.06:.17; // the eyes sit in front of the body's axis, so looking down shows the chest, legs and feet
+  sb.forceLP=seated||wk>.12||P.kr&&P.kr.seat!=null?'chair':null;
   // the camera sits just above the front of the chest; body faces where I'm walking/looking
   sb.g.position.set(cp[0]-fx*back,cp[1]-1.62-(inC||rideP?CAR_EYE-1.14:0),cp[2]-fz*back); // in a car seat the eyes sit higher than the body's own eye line (a better view over the bonnet); the body stays in the seat
   sb.g.rotation.set(0,by+Math.PI,0);
@@ -7886,7 +7898,7 @@ function guideText(){
   if(W.slept)return MP.on&&!DAY.choosing?'<b>相方の帰宅</b>待ち':'';
   if(soccerMode()||W.outside&&W.bride!=null||W.store==='police')return'';
   if(W.store==='salon')return'<b>カット・カラー</b>は鏡の前で';if(W.store==='boutique'||W.store==='lab')return'';
-  if(P.sit&&W.store)return'';if(W.store&&W.store.startsWith('trn'))return'';
+  if(P.wc)return'';if(P.sit&&W.store)return'';if(W.store&&W.store.startsWith('trn'))return'';
   if(STN[W.store]){const lx=player.x-STORES[W.store].X;if(player.z>100)return'<b>ホーム</b>へ';
     if(inCarZone(lx,player.z,0)||inCarZone(lx,player.z,1))return crushed()?'満員 降車はアクションから':'まもなく発車';
     const d=nextDeps(W.store,90)[0];return d?`<b>${clockOfGm(d.gm)}</b> ${STN[d.to].n}行 ${trackOf(W.store,d.dir)?2:1}番線`:'本日の運転は終了';}
@@ -8730,7 +8742,7 @@ function buildHome(){vis(()=>{
   hHit(.22,2.0,.62,.2,1.0,1.25,{prompt(){return HOME.bathOpen?'ドアを<b>閉める</b>':'ユニットバスの<b>ドアを開ける</b>';},press(){HOME.bathOpen=!HOME.bathOpen;sfx.door2(HOME.bathOpen);}});
   const inB=()=>player.x>HX+.2&&player.z>.1; // not through the wall from the room
   hHit(1.3,1.3,.7,1.0,1.0,.42,{prompt(){return inB()?'<b>シャワーを浴びる</b>':'';},press(){if(!inB())return;sfx.pour('soda');transit(()=>{const b=P.bac||0;P.bac=Math.max(0,b-8);P.hp=Math.min(100,P.hp+25);health(P).odor=0;hlAdd('sleepy',-12);toast(b>=3?'酔いが醒めた':'さっぱりした');});}});
-  hHit(.55,.8,.6,1.45,.4,1.85,{prompt(){return(P.bac||0)>=20?'トイレで<b>吐く</b>':'<b>トイレに行く</b>';},press(){const b=P.bac||0;transit(()=>{const u=relieve();if(b>=20){P.bac=b-12;toast('少し楽になった');}else toast('スッキリした');});}});
+  hHit(.55,.8,.6,1.45,.4,1.85,{prompt(){return(P.bac||0)>=20?'トイレで<b>吐く</b>':'<b>トイレに行く</b>';},press(){const b=P.bac||0;if(b>=20){transit(()=>{relieve();P.bac=b-12;toast('少し楽になった');});return;}wcSit();}});
   hHit(.4,.4,.5,1.62,.95,1.2,{prompt(){return'洗面台で<b>顔を洗う</b>';},press(){P.bac=Math.max(0,(P.bac||0)-1.5);hlAdd('odor',-6);hlAdd('sleepy',-6);sfx.pour('soda');toast('シャキッとした');}});
   hHit(.2,.22,.1,.29,1.2,-.05,{prompt(){return HOME.lightOn?'電気を<b>消す</b>':'電気を<b>つける</b>';},press(){HOME.lightOn=!HOME.lightOn;sfx.clink(.2);}});
   {const HG=new THREE.Group();HG.position.x=HX;[...S3.children].forEach(o=>HG.add(o));S3.add(HG);S3.updateMatrixWorld(true);HOME.hg=HG;}
@@ -8765,7 +8777,7 @@ function dayWrap(){const i=cur;if(!DAY.notes)DAY.notes=[];
   if(!W.offDay&&!W.clockedIn&&isWorkDay(DAY.n))DAY.notes.push(['権田(店長)',`${newbie(i)}、昨日来なかったよね…? 連絡くらいはしてほしい。今度ちゃんと話そう`]);}
 // staying up too late: at 2:00 you drop wherever you are and wake up at home
 const closeOverlays=()=>{['#rpgUI','#lookUI','#gymUI','#krUI','#labUI','#odB'].forEach(k=>{const e=$(k);if(e)e.hidden=true;});PREVIEW=null;};
-function forceSleep(){if(W.slept)return;cancelTransit();if(cur===me)closeOverlays();if(W.guest){if(W.gSeat!=null)guestStand();guestPay();W.guest=false;}if(W.store==='gym')gymLeft(cur);if(W.store==='karaoke')krLeft();P.ramen=null;P.onTrain=null;P.jail=null;P.game=false;P.sit=null;if(cur===me)rideHum(0);if(W.store)W.store=null;CAR.inCar=false;BIKE.riding=false;W.ride=null;W.bride=null;W.sekkyoNow=false;W.makaSeat=false;
+function forceSleep(){if(W.slept)return;cancelTransit();if(cur===me)closeOverlays();if(W.guest){if(W.gSeat!=null)guestStand();guestPay();W.guest=false;}if(W.store==='gym')gymLeft(cur);if(W.store==='karaoke')krLeft();P.ramen=null;P.onTrain=null;P.jail=null;P.game=false;P.sit=null;P.wc=null;if(cur===me)rideHum(0);if(W.store)W.store=null;CAR.inCar=false;BIKE.riding=false;W.ride=null;W.bride=null;W.sekkyoNow=false;W.makaSeat=false;
   goHome('walk');dayWrap();W.slept=true;allSleptCheck();if(cur===me)toast('寝落ち');}
 function openSleepAsk(){const el=$('#sleepAsk');$('#saSub').textContent=clockFmt(W.t);el.classList.remove('shut');el.hidden=false;}
 function goHome(how){if(!HOME.built)buildHome();HOME.mode='end';HOME.endHow=how;W.home=true;W.outside=false;player.x=HX-.8;player.z=1.5;yaw=0;pitch=-.05;if(cur===me){view.yaw=0;view.pitch=-.05;}HOME.lightOn=false;HOME.tvOn=false;
@@ -8791,7 +8803,7 @@ function makeMirror(w,h){const rt=new THREE.WebGLRenderTarget(640,360),DB=new TH
   return m;}
 // my whole body, only drawn into the mirror (the first-person body has no head)
 function mirrorTwin(dt){if(!HOME.mirror)return;const ok=outfitKey(me);if(!HOME.twin||HOME.twin.of!==ok){if(HOME.twin)HOME.scene.remove(HOME.twin.g);const ty=outfitType(me),t=vis(()=>buildModel(ty,'#e2b08a'));Object.assign(t,{type:ty,skin:'#e2b08a',ctx:t.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,lv:0,of:ok});vis(()=>setExpr(t,'normal'));t.g.visible=false;HOME.scene.add(t.g);HOME.twin=t;}
-  const t=HOME.twin,q=players[me];t.g.position.set(q.pos.x,0,q.pos.z);t.g.rotation.y=view.yaw+Math.PI;t.head.rotation.set(-view.pitch*.7,0,0,'YXZ');if(q.moved)legsWalk(t,dt,true);
+  const t=HOME.twin,q=players[me];t.g.position.set(q.pos.x,0,q.pos.z);t.g.rotation.y=view.yaw+Math.PI;t.head.rotation.set(-view.pitch*.7,0,0,'YXZ');if(q.moved)legsWalk(t,dt,true);wcFig(t,q,view.yaw,0);
   twinArms(t,dt);}
 function twinArms(t,dt){const q=players[me],P=q.P,ph=!!P.phone;if(P.sip>.35)t.head.rotation.x-=P.sip*.22;if(ph)t.head.rotation.x+=.30;vomLean(t,me);t.head.rotation.x=Math.max(-.6,t.head.rotation.x);if(P.atk==='punch')armTo(t,1,'punch',dt,20);vis(()=>{rigUpdate(t,dt);figHands(t,{h:hand,v:handV,sip:P.sip||0,phone:ph,mic:!!(P.kr&&P.kr.mic&&KRK.st==='song'),busy:P.atk==='punch'||!!P.emote},dt);});}
 // 腰ヒット at home works up a sweat: a clear puddle at your feet (like the shop's vomit: hold "use" to wipe it). Both flats share one
@@ -9524,7 +9536,7 @@ function sipStep(q,inp,dt){const k=sipKind(),on=!!(inp.dk&&k&&!P.sipL&&!(k==='g'
   else P.sipG=.3;
   if(hand&&hand.type==='goods'&&hand.left===0&&P.sip<=0){const h=hand;setHand(h.bag&&h.bag.items.length?h.bag:null);sfx.canCrush(GOODS[h.g].k);if(cur===me)toast('飲みきった');}}
 // ---- walking drunk: the heading swims, a lurch to one side every couple of seconds, uneven steps. Same numbers on both phones
-const rooted=()=>!!(W.transit||(W.outside&&(W.ride!=null||CAR.inCar||BIKE.riding))||W.bride!=null||W.makaSeat||W.sekkyoNow||W.gSeat!=null||(P.ramen&&P.ramen.seat!=null)||P.sit||(P.kr&&P.kr.seat!=null)||P.emote||P.jail||P.phone&&W.home);
+const rooted=()=>!!(W.transit||(W.outside&&(W.ride!=null||CAR.inCar||BIKE.riding))||W.bride!=null||W.makaSeat||W.sekkyoNow||W.gSeat!=null||(P.ramen&&P.ramen.seat!=null)||P.sit||(P.kr&&P.kr.seat!=null)||P.emote||P.jail||P.wc||P.phone&&W.home);
 function drunkWalk(mx,mz,t,i,b){const s=clamp((b-5)/25,0,1);if(s<=0)return[mx,mz];const ph=i*2.1,l=Math.hypot(mx,mz),v=(t+ph)/1.9,n=Math.floor(v),r=(Math.imul((n+7)*(i+3),2654435761)>>>0)/4294967296,e=Math.sin((v-n)*Math.PI),lu=(r<.5?-1:1)*(.45+.55*Math.abs(r*2-1))*e*e;
   if(l>.1){const a=s*(.5*Math.sin(t*.9+ph)+.28*Math.sin(t*1.73+ph*2)+.8*lu),c=Math.cos(a),n2=Math.sin(a),k=1-s*.3+s*.28*Math.sin(t*2.3+ph);return[(mx*c-mz*n2)*k+s*.6*lu,(mx*n2+mz*c)*k];}
   if(s>.4){const w=(s-.4)*.32;return[lu*w,Math.sin(t*.7+ph)*w*.45];}return[mx,mz];}
@@ -9714,7 +9726,7 @@ function pourSound(dt){if(!AC||!MIX.bus)return;pourMake();
   players.forEach((q,i)=>{if(i===me||!q.P||!q.P.prk)return;const a=W.t-q.P.prt<.34&&locOf(i)===locOf(me)&&!SHOPMUTE,p=players[me].pos,d=Math.hypot(q.pos.x-p.x,q.pos.z-p.z);pourGain('p'+i,q.P.prk,a?POURV[q.P.prk]*.8/(1+d*.55):0,isGlass(q.hand)?gSum(q.hand)/POUR_MAX:0,dt);});}
 // one short pour (a helper at the taps, a splash)
 function pourSnip(k,dur,vol,f0=.25,f1=.6){if(!AC||!MIX.bus)return;const s=AC.createBufferSource(),pk=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime,F=f=>343/(4*(.026+.112*(1-f)));s.buffer=pourBuf(k);pk.type='peaking';pk.Q.value=4;pk.gain.value=9;pk.frequency.setValueAtTime(F(f0),t);pk.frequency.exponentialRampToValueAtTime(F(f1),t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.setValueAtTime(vol,t+Math.max(.04,dur-.08));g.gain.linearRampToValueAtTime(0,t+dur);s.connect(pk).connect(g).connect(MIX.bus);s.loop=true;s.start(t,Math.random()*2);s.stop(t+dur+.05);}
-Object.assign(sfx,{pour(k){pourSnip(k==='beer'?'beer':k==='water'?'water':'soda',.42,.34);},crewPour(k,x,z,dur){const p=players[me].pos,d=Math.hypot(x-p.x,z-p.z);pourSnip(k,dur,POURV[k]*.8/(1+d*.55),.05,.9);},ice(){[0,.055,.13].forEach((t,i)=>{tone(1900+Math.random()*900,.07,'sine',.035,null,t);tone(3900+Math.random()*1500,.045,'triangle',.022,null,t+.003);burst(.02,3000,.06,'bandpass',t);});}});
+Object.assign(sfx,{pee(){if(!SHOPMUTE)vis(()=>pourSnip('water',1.7,.2,.5,.55));},pour(k){pourSnip(k==='beer'?'beer':k==='water'?'water':'soda',.42,.34);},crewPour(k,x,z,dur){const p=players[me].pos,d=Math.hypot(x-p.x,z-p.z);pourSnip(k,dur,POURV[k]*.8/(1+d*.55),.05,.9);},ice(){[0,.055,.13].forEach((t,i)=>{tone(1900+Math.random()*900,.07,'sine',.035,null,t);tone(3900+Math.random()*1500,.045,'triangle',.022,null,t+.003);burst(.02,3000,.06,'bandpass',t);});}});
 /* ================= the kitchen at work, as it is seen: oil boiling round the food, water in the sink, my hands washing a plate =================
    Follows f.food / f.up / washing from the simulation and never writes back. */
 const KV={on:0,wk:0,q:0,su:0,dt:0,e:0,W:null,P:null,sp:[],st:[],t:0};
@@ -10232,7 +10244,7 @@ const ARREST={'銃撃戦':{fine:300000,why:'街中で発砲し、警察官と撃
 function arrest(kind,note){if(!W.running||P.jail)return;if(P.date)gfEnd(cur,'arrest');const A=ARREST[kind]||{fine:50000,why:note||kind,pay:'罰金'};
   if(W.outside&&CAR.inCar){CAR.inCar=false;CAR.v=0;CAR.engine=false;CAR.doorOpen=false;}if(W.outside&&BIKE.riding){BIKE.riding=false;BIKE.v=0;}W.ride=null;W.bride=null;
   if(W.guest){if(W.gSeat!=null)guestStand();W.guest=false;}if(W.makaSeat){W.makaSeat=false;const j=MAKA.joined.indexOf(cur);if(j>=0)MAKA.joined.splice(j,1);}if(CARRY.c)dropCarry();if(W.store==='gym')gymLeft(cur);if(W.store==='karaoke')krLeft();
-  setHand(null);P.phone=false;P.game=false;P.ramen=null;P.onTrain=null;P.sit=null;W.sekkyoNow=false;
+  setHand(null);P.phone=false;P.game=false;P.ramen=null;P.onTrain=null;P.sit=null;P.wc=null;W.sekkyoNow=false;
   const m=Math.floor(W.t/W.dur*180);W.arrest={m,kind,fine:A.fine,onShift:!W.offDay&&!W.clockedOut&&!W.home};if(W.arrest.onShift){W.clockedOut=true;W.outMins=m;}
   P.jail={t:0,kind,step:0};if(cur===me)toast(`${kind}|連行された`);
   cancelTransit();transit(()=>{W.home=false;W.outside=false;W.store=null;enterStore('police');player.x=STORES.police.X;player.z=.9;yaw=0;pitch=-.1;if(cur===me){view.yaw=0;view.pitch=-.1;}});}
@@ -10584,7 +10596,7 @@ function vbWalk(lx,z){
 // ---- footsteps: only the two players (mine, and my partner's when we're in the same place, quieter with distance). The floor decides the sound.
 const FOOT={};
 
-function footOK(i){const q=players[i];if(!q)return false;const L=i===cur?W:q.L;if(!L||L.slept||L.napUntil!=null||L.transit)return false;if(q.P.sit||q.P.emote)return false;
+function footOK(i){const q=players[i];if(!q)return false;const L=i===cur?W:q.L;if(!L||L.slept||L.napUntil!=null||L.transit)return false;if(q.P.sit||q.P.wc||q.P.emote)return false;
   if(locOf(i)==='out'){const car=i===cur?CAR:q.car,bike=i===cur?BIKE:q.bike;if((car&&car.inCar)||(bike&&bike.riding)||L.ride!=null||L.bride!=null)return false;}return true;}
 function stepSound(k,v,bare){const j=.9+Math.random()*.2;if(bare){burst(.05,520*j,.035*v,'lowpass');tone(85*j,.05,'sine',.03*v);return;}
   if(k==='asph'){burst(.06,1100*j,.05*v,'bandpass');tone(70,.05,'sine',.028*v);}
@@ -11369,7 +11381,7 @@ function applyInput(q,inp,dt){
   if(W.ball&&(!onFootOut()||Math.hypot(W.ball.x-player.x,W.ball.z-player.z)>25)){W.ball=null;if(cur===me&&W.outside)toast('');} // back in the bag when I drive off or walk away
   const ox=player.x,oz=player.z,bm=soccerMode();
   P.bac=Math.max(0,(P.bac||0)-dt*(q.moved?.12:.04));sipStep(q,inp,dt);
-  const riding=W.outside&&W.ride!=null;let mx=inp.mx,mz=inp.mz;if(W.transit||riding||W.bride!=null||(q.sk&&q.sk.t>0)||W.makaSeat||W.sekkyoNow||W.gSeat!=null||(P.ramen&&P.ramen.seat!=null)||(P.jail&&W.store==='police')||P.sit){mx=0;mz=0;}
+  const riding=W.outside&&W.ride!=null;let mx=inp.mx,mz=inp.mz;if(W.transit||riding||W.bride!=null||(q.sk&&q.sk.t>0)||W.makaSeat||W.sekkyoNow||W.gSeat!=null||(P.ramen&&P.ramen.seat!=null)||(P.jail&&W.store==='police')||P.sit||P.wc){mx=0;mz=0;}
   if(P.kr&&P.kr.seat!=null){krSeatStep(mx,mz);mx=0;mz=0;}
   const inCarNow=W.outside&&CAR.inCar;if(!q.run)q.run=runNew();const rk=runStep(q.run,mx,mz,dt,!inCarNow&&!(W.outside&&BIKE.riding)&&canRun());
   if(inCarNow){carStep({mx,mz},dt);mx=0;mz=0;}
@@ -11388,13 +11400,13 @@ function applyInput(q,inp,dt){
   }
   if(q.sk&&q.sk.t>0){q.sk.t-=dt;let nx,nz;if(q.sk.curve){const u=Math.min(1,1-q.sk.t/q.sk.d);[nx,nz]=bez(q.sk,u);}else{nx=player.x+q.sk.dx*dt;nz=player.z+q.sk.dz*dt;}if(W.outside&&walkOut(nx,nz)){player.x=nx;player.z=nz;}q.moved=true;}
   q.vx=(player.x-ox)/dt;q.vz=(player.z-oz)/dt;
-  if(W.running)healthTick(q,dt);if(W.store==='ramen'||P.ramen)ramenTick(dt);if(W.store){trainStep();seatStep();}else P.sit=null;if(P.jail)jailStep(dt);awayStep(dt);
+  if(W.running)healthTick(q,dt);if(W.store==='ramen'||P.ramen)ramenTick(dt);if(W.store){trainStep();seatStep();}else P.sit=null;if(P.wc)wcStep(dt);if(P.jail)jailStep(dt);awayStep(dt);
   if(W.store&&STORES[W.store].open&&!storeOpen(W.store)&&!W.transit){if(cur===me)toast(W.store==='gym'?'閉館':'閉店');if(W.store==='super')sub('店内放送','本日はご来店ありがとうございました。まもなく閉店いたします','quiet');transit(exitStore);}
   if(riding){const rc=rideCar();if(rc){if(rc.inCar)W.rideOn=true;else if(W.rideOn&&Math.abs(rc.v)<.3){exitRide();if(cur===me)toast('');}if(W.ride!=null){const st2=seatOf(rc);player.x=st2.x;player.z=st2.z;}}q.moved=false;}
   if(W.bride!=null){const b=W.outside&&players[W.bride]&&players[W.bride].bike;if(!b||!b.riding||locOf(W.bride)!=='out')exitBikeRide();else{player.x=b.x+Math.sin(b.h)*.6;player.z=b.z+Math.cos(b.h)*.6;q.moved=false;if(inp.a&&!q.act){q.act=1;exitBikeRide();}}}
   if(W.outside&&!W.clockedOut&&!CAR.parked&&!CAR.inCar&&!BIKE.riding&&W.ride==null&&W.bride==null&&inR([-9.6,12,-24.5,-10.7],player.x,player.z)){CAR.parked=true;if(cur===me)toast('到着');}
   else if(W.outside&&!inCarNow)footOutStep();
-  const hb=inp.aid?(W.store?STORES[W.store].hits:W.home?HOME.hits:W.outside?OUT.hits:hits).find(m=>m.userData.hid===inp.aid):null,st=hb&&!W.transit&&!P.phone&&vehFree(hb.userData)&&!(riding&&hb.userData.passOf==null)?hb.userData.st:null;
+  const hb=inp.aid?(W.store?STORES[W.store].hits:W.home?HOME.hits:W.outside?OUT.hits:hits).find(m=>m.userData.hid===inp.aid):null,st=hb&&!W.transit&&!P.wc&&!P.phone&&vehFree(hb.userData)&&!(riding&&hb.userData.passOf==null)?hb.userData.st:null;
   const door=!!(st&&hb.userData.door); // a car door comes before the weapon in my hand or the ball at my feet
   if(krPlaying()&&!(q.act&&q.pid)&&!(hb&&hb.userData.krd))krUse(q,inp,dt);
   else if(gymPlaying()&&!st&&!q.pid){if(inp.a){if(!q.act){q.act=1;q.actT=0;q.pid=0;q.gym=1;gymPress(q);}else q.actT+=dt;}else{if(q.act&&q.gym)gymRelease(q,q.actT);q.act=0;q.pid=0;q.gym=0;}}
@@ -11473,7 +11485,7 @@ function camPose(){const b=camPose0();return PCV.e>0?pcPose(b):b;}
 function camPose0(){{const q=players[me];if(q&&q.P.emote){const p=q.pos,y=view.yaw,d=2.1;return[p.x-Math.sin(y)*d,1.45+(W.outside||W.home||W.store?0:camFloor)+(W.outside?groundY(p.x,p.z):0),p.z-Math.cos(y)*d,y+Math.PI,-.1];}}
   if(W.outside&&W.ride!=null&&players[W.ride]){const K=carPose(W.ride),e=seatOf(K,-.38,-.02);return[e.x,CAR_EYE,e.z,K.h+view.yaw];}
   if(W.outside&&W.bride!=null&&players[W.bride]&&players[W.bride].bike){const b=players[W.bride].bike,ip=ipos(players[W.bride]);return[ip.x+Math.sin(b.h)*.62,1.72,ip.z+Math.cos(b.h)*.62,b.h+view.yaw];}
-  if(W.outside&&CAR.inCar){const K=carPose(me)||CAR,c=Math.cos(K.h),s=Math.sin(K.h);if(CAR.cam){const yw=K.h+view.yaw,d=5.8;return[K.x+Math.sin(yw)*d,1.9,K.z+Math.cos(yw)*d,yw,-.17];}const lx=.38,lz=-.02;return[K.x+c*lx+s*lz,CAR_EYE,K.z-s*lx+c*lz,K.h+view.yaw];}const p=players[me]?(MP.on&&PRED.ok?PRED:ipos(players[me])):player;return[p.x,(W.outside&&BIKE.riding?1.78:players[me]&&(players[me].P.sit||players[me].P.kr&&players[me].P.kr.seat!=null)?1.16:1.62)+(W.outside||W.home||W.store?0:camFloor)+(W.outside&&!BIKE.riding?groundY(p.x,p.z):0),p.z,view.yaw];}
+  if(W.outside&&CAR.inCar){const K=carPose(me)||CAR,c=Math.cos(K.h),s=Math.sin(K.h);if(CAR.cam){const yw=K.h+view.yaw,d=5.8;return[K.x+Math.sin(yw)*d,1.9,K.z+Math.cos(yw)*d,yw,-.17];}const lx=.38,lz=-.02;return[K.x+c*lx+s*lz,CAR_EYE,K.z-s*lx+c*lz,K.h+view.yaw];}const p=players[me]?(MP.on&&PRED.ok&&!players[me].P.wc?PRED:ipos(players[me])):player,wk=wcK(players[me]);return[p.x-.13*wk,-.38*wk+(W.outside&&BIKE.riding?1.78:players[me]&&(players[me].P.sit||players[me].P.kr&&players[me].P.kr.seat!=null)?1.16:1.62)+(W.outside||W.home||W.store?0:camFloor)+(W.outside&&!BIKE.riding?groundY(p.x,p.z):0),p.z,view.yaw];}
 let camFloor=0,onTatami=false;
 // car doors answer the use button while I am on foot (sitting inside they are only tapped)
 function doorAim(m){const u=m.userData;return !!u.door&&onFootOut()&&W.bride==null&&(u.passOf!=null?MP.on:vehFree(u));}
@@ -11526,7 +11538,7 @@ function headBob(dt,cp){const B=WB,q=players[me],S=Math.sin,foot=q&&W.running&&f
   B.R=busy*(-a*l*(.0050+.0210*r)+B.sr);}
 function headEye(cp){const B=WB,c=Math.cos(cp[3]),s=Math.sin(cp[3]);camera.position.x+=c*B.X;camera.position.z-=s*B.X;camera.position.y+=B.Y;camera.rotation.x+=B.P;camera.rotation.y+=B.W;camera.rotation.z+=B.R;}
 function render(dt){
-  shake=Math.max(0,shake-dt*1.2);const Rn=Math.random,cp=camPose(),inC=W.outside&&(CAR.inCar||W.ride!=null);
+  shake=Math.max(0,shake-dt*1.2);wcView(dt);const Rn=Math.random,cp=camPose(),inC=W.outside&&(CAR.inCar||W.ride!=null);
   camera.position.set(cp[0]+(Rn()-.5)*shake*.12,cp[1]+(Rn()-.5)*shake*.12,cp[2]);headBob(dt,cp);
   if(inC){const bf=BASEF+Math.min(16,Math.abs(CAR.v)*.42)+DRK.fov*.6;if(heldMesh)heldMesh.visible=W.ride!=null;if(Math.abs(camera.fov-bf)>.05){camera.fov=bf;camera.updateProjectionMatrix();}}else{const mh=myHand(),sp=players[me]&&players[me].P.scope&&mh&&mh.type==='weapon'&&mh.w==='rifle',tf=sp?14:PCV.e>0?BASEF+(PC_FOV-BASEF)*pcEase():BASEF+DRK.fov+WB.r*6*(1-PHV.e);if(camera.fov!==tf){camera.fov=tf;camera.updateProjectionMatrix();}if(heldMesh&&hand&&hand.type==='weapon'&&hand.w==='knife'){const k=P.slashT!=null?(W.t-P.slashT)/.3:1,e=k>=0&&k<1?Math.sin(k*Math.PI):0;heldMesh.rotation.set(-1.1*e,1.3*e,.6*e);heldMesh.position.set(-.03-.18*e,.07+.08*e,-.12*e);}
     const so=$('#scopeUI');if(so&&so.hidden===sp){so.hidden=!sp;document.body.classList.toggle('scoping',sp);if(sp&&menuOpen)openMenu(false);if(sp)resetPtrs();}if(heldMesh)heldMesh.visible=!sp&&PCV.e<=0;}
