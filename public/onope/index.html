@@ -6584,7 +6584,7 @@ function ballTex(){if(BALL_TEX)return BALL_TEX;const W=1024,H=512,d=new Uint8Arr
       const w=.95+.05*Math.min(1,e*3)-.035*ns(x>>4,y>>4)-.02*ns(x>>1,y>>1),q=(.36+.64*sm)*w,k=(y*W+x)*4;d[k]=c[0]*q;d[k+1]=c[1]*q;d[k+2]=c[2]*q;d[k+3]=255;}}
   const t=BALL_TEX=new THREE.DataTexture(d,W,H);t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;}
 function ballMesh(r){const g=new THREE.Group();g.userData.dynG=1;const m=new THREE.Mesh(new THREE.SphereGeometry(r,32,22),new THREE.MeshStandardMaterial({map:ballTex(),roughness:.38}));g.add(m);g.userData.ball=m;return g;}
-function drawBalls(dt){if(!OUT.scene)return;netStep(dt);if(CDOOR.g){CDOOR.ang+=((CDOOR.open?-1.7:0)-CDOOR.ang)*Math.min(1,dt*6);CDOOR.g.rotation.y=CDOOR.ang;}players.forEach((p,i)=>{const b=ballOf(i);let M=BALLM[i];
+function drawBalls(dt){if(!OUT.scene)return;goalNetStep(dt);if(CDOOR.g){CDOOR.ang+=((CDOOR.open?-1.7:0)-CDOOR.ang)*Math.min(1,dt*6);CDOOR.g.rotation.y=CDOOR.ang;}players.forEach((p,i)=>{const b=ballOf(i);let M=BALLM[i];
   if(!M){M=BALLM[i]=ballMesh(BALL_R);const sh=new THREE.Mesh(new THREE.CircleGeometry(BALL_R*1.1,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));sh.rotation.x=-Math.PI/2;M.userData.sh=sh;OUT.scene.add(M,sh);}
   const on=!!b&&W.outside;M.visible=on;M.userData.sh.visible=on;if(!on){M.userData.seen=false;return;}
   const tg=_bt.set(b.x,b.y,b.z);if(M.position.distanceTo(tg)>2||!M.userData.seen)M.position.copy(tg);else M.position.lerp(tg,1-Math.exp(-dt*22));M.userData.seen=true;
@@ -6603,7 +6603,7 @@ function turfTex(){return fxT('turfA',()=>{const t=ctex(512,512,(g,w,h)=>{const 
       for(const ox of x<30?[0,w]:x>w-30?[0,-w]:[0])for(const oy of y<30?[0,h]:y>h-30?[0,-h]:[0]){g.beginPath();g.moveTo(x+ox,y+oy);g.quadraticCurveTo(x+ox+dx*.5+b,y+oy+dy*.5,x+ox+dx,y+oy+dy);g.stroke();}}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;});}
 const NETS=[];
 function netHit(b,north,sp){const n=NETS.find(q=>q.north===north);if(!n)return;n.t=0;n.x=b.x;n.y=b.y;n.a=Math.min(.42,.10+sp*.022);}
-function netStep(dt){NETS.forEach(n=>{if(n.t>2)return;n.t+=dt;const p=n.g.attributes.position,B=n.base,k=n.a*Math.exp(-n.t*2.6)*(n.t<.09?n.t/.09:Math.cos((n.t-.09)*9)*.5+.5);for(let i=0;i<p.count;i++){const w=n.w[i];if(!w)continue;const dx=B[i*3]-n.x,dy=B[i*3+1]-n.y,q=Math.exp(-(dx*dx+dy*dy)/.38)*k*w;p.setZ(i,B[i*3+2]+n.s*q);}p.needsUpdate=true;});}
+function goalNetStep(dt){NETS.forEach(n=>{if(n.t>2)return;n.t+=dt;const p=n.g.attributes.position,B=n.base,k=n.a*Math.exp(-n.t*2.6)*(n.t<.09?n.t/.09:Math.cos((n.t-.09)*9)*.5+.5);for(let i=0;i<p.count;i++){const w=n.w[i];if(!w)continue;const dx=B[i*3]-n.x,dy=B[i*3+1]-n.y,q=Math.exp(-(dx*dx+dy*dy)/.38)*k*w;p.setZ(i,B[i*3+2]+n.s*q);}p.needsUpdate=true;});}
 function buildCourt(S2,B,PL,ob,cyl,box){const C=COURT,W2=C.x1-C.x0,L=C.z1-C.z0,cz=(C.z0+C.z1)/2,FX0=FENCE.x0,FX1=FENCE.x1,FZ0=FENCE.z0,FZ1=FENCE.z1,fw=FX1-FX0,fl_=FZ1-FZ0;
   // the ground: kerb, turf, wear and pile direction, lines of white fibre
   {const tt=turfTex().clone();tt.needsUpdate=true;tt.repeat.set(fw/.72,fl_/.72);PL(fw,fl_,new THREE.MeshLambertMaterial({map:tt,color:0xf2f4e6}),(FX0+FX1)/2,.008,(FZ0+FZ1)/2,-Math.PI/2);
