@@ -1428,7 +1428,7 @@ function lemTex(){return GLG.lt||(GLG.lt=(()=>{const c=document.createElement('c
 const glNow=()=>performance.now()/1000,_g1=new THREE.Vector3(),_g2=new THREE.Vector3();
 function mugBase(n){const m=new THREE.Group(),U={cold:{value:0},lvY:{value:0},uS:{value:1}},D={U,vol:0,tv:0,fo:0,ag:0,pl:0,t:0,mx:null,own:null,sx:0,sz:0,vx:0,vz:0,px:null};m.userData.mug=D;
   const g=new THREE.Mesh(mugGeo(n),glSh('mug',{uCold:U.cold,uLv:U.lvY,uS:U.uS},Object.assign({side:2,depthWrite:false},GLB)));g.renderOrder=5;D.glass=g;m.add(g);D.n=n;m.traverse(o=>{o.raycast=()=>{};});
-  g.onBeforeRender=()=>mugTick(m);return m;}
+  g.onBeforeRender=()=>{if(D.fr!==renderer.info.render.frame||!D.liq||!D.liq.visible)mugTick(m);};return m;}
 function mugTick(m){const D=m.userData.mug,now=glNow(),dt=Math.min(.05,now-D.t);GLT.value=now%600;if(dt<.004)return;D.t=now;const e=m.matrixWorld.elements,s=Math.hypot(e[4],e[5],e[6])||1;D.U.uS.value=s;if(!D.liq)return;
   if(D.own&&D.own.drinkLeft!=null)D.tv=D.own.drinkLeft;if(!D.hold)D.vol+=clamp(D.tv-D.vol,-dt*.35,dt*.6);
   const x=D.mx||(D.mx=glMix({beer:1})),v=clamp(D.vol,0,1);D.liq.visible=v>.004;D.ag+=((D.pour||0)-D.ag)*Math.min(1,dt*(D.pour?6:.9));D.U.cold.value=x.cold*Math.min(1,v*3);
@@ -1447,7 +1447,7 @@ function glMix(c){let s=0;for(const k in c)s+=c[k]||0;s=s||1;const f=k=>(c[k]||0
   return{beer,sig:new THREE.Vector3(.5+b*1.2+w*3+l*.6,.25+b*8.5+w*58+l*2.2,.2+b*52+w*150+l*22),sca:new THREE.Vector4(b?1.:.97,b?.43:.95,b?.018:.74,b*7+l*34+h*1.2),al:beer?1:.36,fizz:beer?1:Math.min(1,f('soda')*1.5+b),ice:!beer&&b<.5,lem:l>.03&&!beer,cold:beer?1:.8};}
 function glassSet(m,g,left){const D=m.userData.mug,s=g?gSum(g):0,v=clamp(s/POUR_MAX,0,1)*(left==null?1:left);D.tv=v;if(!s)return m;const x=D.mx=glMix(g.comp);
   if(!D.liq){D.lu={uO:{value:new THREE.Vector3()},uU:{value:new THREE.Vector3(0,1,0)},uA:{value:new THREE.Vector3(0,1,0)},uB:{value:new THREE.Vector3()},uH:{value:new THREE.Vector3(0,-99,0)},uSig:{value:new THREE.Vector3()},uSca:{value:new THREE.Vector4()},uF:{value:0},uS:D.U.uS,uAg:{value:0},uFz:{value:0},uAl:{value:1},uCr:{value:0}};
-    D.liq=new THREE.Mesh(liqGeo(D.n),glSh('liq',D.lu,{side:2}));D.liq.renderOrder=3;D.liq.raycast=()=>{};m.add(D.liq);D.vol=D.hold?D.vol:v;D.first=true;D.t=0;}
+    D.liq=new THREE.Mesh(liqGeo(D.n),glSh('liq',D.lu,{side:2}));D.liq.renderOrder=3;D.liq.raycast=()=>{};m.add(D.liq);D.vol=D.hold?D.vol:v;D.first=true;D.t=0;D.liq.onBeforeRender=()=>{D.fr=renderer.info.render.frame;mugTick(m);};}
   D.lu.uSig.value.copy(x.sig);D.lu.uSca.value.copy(x.sca);D.lu.uFz.value=x.fizz;D.lu.uAl.value=x.al;D.lu.uCr.value=x.beer?1:0;return m;}
 GLW.push(()=>{});
 // ===== drink station (north wall, east): beer server + glass showcase fridge
@@ -1728,13 +1728,14 @@ function makeServed(p){
 const hits=[];let HID=0;hits.push=function(...ms){ms.forEach(m=>{m.userData.hid=++HID;});return Array.prototype.push.apply(this,ms);};
 function hitBox(w,h,d,x,y,z,st){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));m.position.set(x,y,z);m.userData.st=st;m.castShadow=false;m.receiveShadow=false;scene.add(m);hits.push(m);return m;}
 let hand=null,handV=0;
-function setHand(h){if(!h&&hand)PUTH={w:CREWSV?PUTBY:cur===me?'me':players[cur].av,t:W.t};else if(h&&!hand&&cur===me)PUTG=null;hand=h;handV++;}
+function setHand(h){const h0=h;if(!h&&hand&&hand.more&&hand.more.length&&!CARRY.c&&!W.outside&&!W.home&&!W.store&&W.running)h={type:'glass',comp:hand.more[0],more:hand.more.slice(1)};if(!h0&&hand)PUTH={w:CREWSV?PUTBY:cur===me?'me':players[cur].av,t:W.t};else if(h&&!hand&&cur===me)PUTG=null;hand=h;handV++;}
 /* ================= setting something down, and taking it up: what leaves a hand travels to its place with the arm, it does not jump there. =================
    The simulation has already put it down; only the picture catches up (putStep), so it never changes what happens. */
 let PUTH=null,PUTBY=null,PUTG=null;const PUTS=[],PUTL={e:0,x:0,y:0,z:0},PT={a:.52,h:.66,v:.42};
 const _uM=[0,1,2,3].map(()=>new THREE.Matrix4()),_uV=[0,1,2,3,4].map(()=>new THREE.Vector3()),_uQ=[0,1,2].map(()=>new THREE.Quaternion()),_uE=new THREE.Euler();
 // o: what now stands on the table. via: a spot on the way (the raised counter: the guest takes it from there), c: that guest, own: tableMugs() moves it
 function putAnim(o,{via=null,c=null,own=null}={}){if(!o||SHOPMUTE||locOf(me)!=='shop'||!PUTH||PUTH.t!==W.t)return;vis(()=>{const mine=PUTH.w==='me',w=mine?null:PUTH.w,A={o,t:0,via,c,own,w,mine};
+  if(mine&&heldMesh&&heldMesh.parent&&heldMesh.userData.xs){A.multi=1;A.s=o.scale.x;A.yaw=view.yaw;if(own)own.putYaw=A.yaw;for(let i=PUTS.length-1;i>=0;i--)if(PUTS[i].mine)putEnd(PUTS[i]),PUTS.splice(i,1);o.updateWorldMatrix(true,false);A.p0=held.getWorldPosition(new THREE.Vector3());A.p1=o.getWorldPosition(new THREE.Vector3());A.end=o.position.clone();o.scale.setScalar(1e-4);PUTS.push(A);return;}
   if(mine){if(!heldMesh||!heldMesh.parent)return;const g=heldMesh,ref=g.userData.mug||g;g.updateWorldMatrix(true,true);A.g=g;A.sc=g.getWorldScale(new THREE.Vector3()).x;A.p0=g.getWorldPosition(new THREE.Vector3());A.q0=g.getWorldQuaternion(new THREE.Quaternion());A.off=ref===g?new THREE.Vector3():ref.position.clone();
     const f=_uV[0].set(0,0,1).applyQuaternion(A.q0);A.yaw=Math.atan2(f.x,f.z);A.q1=new THREE.Quaternion().setFromAxisAngle(_uV[1].set(0,1,0),A.yaw);scene.add(g);heldMesh=null;A.dish=o.userData.plate||null;
     for(let i=PUTS.length-1;i>=0;i--)if(PUTS[i].mine)putEnd(PUTS[i]),PUTS.splice(i,1);}
@@ -1743,19 +1744,21 @@ function putAnim(o,{via=null,c=null,own=null}={}){if(!o||SHOPMUTE||locOf(me)!=='
   if(A.dish){A.dish.rotation.y=A.yaw;}else if(o.userData.plate&&w)o.userData.plate.rotation.y=w.g.rotation.y+Math.PI;PUTS.push(A);putPose(A,0);});}
 const pe=u=>{u=clamp(u,0,1);return u*u*(3-2*u);};
 function putGoal(A){if(A.own){const p=A.own;mugRest(p,_uV[2]);return p.g.localToWorld(_uV[2]);}return _uV[2].copy(A.p1);}
-function putPose(A,dt){const t=A.t,goal=putGoal(A),v=A.via,P=_uV[3],k=pe(t/PT.a),to=v?_uV[4].set(...v):goal;P.copy(A.p0).lerp(to,k);P.y+=.10*Math.sin(Math.PI*k)*(1-.4*k);const k2=v?pe((t-PT.h-.16)/PT.v):0;if(k2>0){P.copy(to).lerp(goal,k2);P.y+=.07*Math.sin(Math.PI*k2);}
+function putPose(A,dt){if(A.multi){A.o.scale.setScalar(A.t<.21?1e-4:A.s);return;}const t=A.t,goal=putGoal(A),v=A.via,P=_uV[3],k=pe(t/PT.a),to=v?_uV[4].set(...v):goal;P.copy(A.p0).lerp(to,k);P.y+=.10*Math.sin(Math.PI*k)*(1-.4*k);const k2=v?pe((t-PT.h-.16)/PT.v):0;if(k2>0){P.copy(to).lerp(goal,k2);P.y+=.07*Math.sin(Math.PI*k2);}
   if(A.g){A.o.scale.setScalar(1e-4);const s=A.sc+(1-A.sc)*k,yw=A.yaw;A.g.scale.setScalar(s);A.g.quaternion.copy(A.q0).slerp(A.q1,pe(t/(PT.a*.8)));if(k2>0)A.g.quaternion.setFromAxisAngle(_uV[1].set(0,1,0),yw+Math.atan2(Math.sin(-yw),Math.cos(-yw))*k2);A.g.position.copy(P).sub(_uV[0].copy(A.off).applyQuaternion(A.g.quaternion).multiplyScalar(s));A.g.updateMatrixWorld(true);}
   else if(!A.own)A.o.position.copy(P).sub(_uV[0].copy(A.p1).sub(A.end));else A.pos=(A.pos||new THREE.Vector3()).copy(P);
   // the arm of whoever serves, then the guest's own
   const arm=(m,i,on)=>{const a=m&&m.rig&&m.rig.arms[i];if(!a)return;if(on){m.g.updateMatrixWorld(true);_uV[1].copy(P);m.rig.chest.worldToLocal(_uV[1]);a.tgt=[_uV[1].x,_uV[1].y+.03,_uV[1].z];a.tgtCurl=.9;a.putT=1;}else if(a.putT){a.putT=0;a.tgt=null;}};
   if(A.w)arm(A.w,0,t<PT.h);if(A.c&&v)arm(A.c,0,t>PT.h&&k2<1);}
-function putEnd(A){if(A.g){if(A.g.parent)A.g.parent.remove(A.g);A.o.scale.setScalar(A.s);}else if(!A.own)A.o.position.copy(A.end);if(A.own)A.own.putA=null;[A.w,A.c].forEach(m=>{const a=m&&m.rig&&m.rig.arms[0];if(a&&a.putT){a.putT=0;a.tgt=null;}});}
+function putEnd(A){if(A.multi)A.o.scale.setScalar(A.s);if(A.g){if(A.g.parent)A.g.parent.remove(A.g);A.o.scale.setScalar(A.s);}else if(!A.own)A.o.position.copy(A.end);if(A.own)A.own.putA=null;[A.w,A.c].forEach(m=>{const a=m&&m.rig&&m.rig.arms[0];if(a&&a.putT){a.putT=0;a.tgt=null;}});}
 function putStep(dt){let lean=0;for(let i=PUTS.length-1;i>=0;i--){const A=PUTS[i];A.t+=dt;const dead=!A.o.parent||A.own&&(!A.o.visible||!A.own.g.parent),end=A.via?PT.h+.16+PT.v:PT.a+.03;if(A.own)A.own.putA=A;
     if(dead||A.t>=end&&!A.done){if(dead||!A.mine){putEnd(A);PUTS.splice(i,1);continue;}putEnd(A);A.g=null;A.done=1;}
     if(!A.done)putPose(A,dt);
     if(A.mine){const c=camera.position,to=A.via?_uV[1].set(...A.via):A.done?_uV[1].copy(A.to):putGoal(A);if(!A.to){A.to=to.clone();const dx=to.x-c.x,dz=to.z-c.z,dy=to.y-(c.y-.24),h=Math.hypot(dx,dz)||1,ex=clamp(Math.hypot(h,dy)-.60,0,.62);PUTL.x=dx/h*ex;PUTL.z=dz/h*ex;PUTL.y=-.26*ex;}
       lean=1;PUTL.e=A.t<PT.a?pe(A.t/(PT.a*.92)):1-pe((A.t-PT.h)/.42);if(A.t>PT.h+.44){lean=0;if(A.done)PUTS.splice(i,1);}}}
   if(!lean)PUTL.e=0;}
+ // a handful goes down to the table together and leaves one there
+function mugDip(){const A=PUTS.find(a=>a.multi&&a.t<.42);if(!A)return;const k=Math.sin(Math.PI*A.t/.42),g=putGoal(A);camera.updateMatrixWorld();const p=camera.worldToLocal(_uV[4].copy(g));p.y+=.10;const h=held.position;h.x+=clamp(p.x+.08-h.x,-.35,.30)*k*.75;h.y+=clamp(p.y-h.y,-.30,.10)*k*.75;h.z+=clamp(p.z-h.z,-.42,.05)*k*.75;}
 function putEye(){const e=PUTL.e;if(e<=0)return;camera.position.x+=PUTL.x*e;camera.position.y+=PUTL.y*e;camera.position.z+=PUTL.z*e;}
 // what is still between my fingers
 const putHeld=()=>{const A=PUTS.find(a=>a.mine&&a.g&&a.t<PT.a+.05);return A?A.g:null;};
@@ -1781,7 +1784,7 @@ function handText(h){
   if(h.type==='weapon')return WEAPONS[h.w].n;
   if(h.type==='basket')return`買い物カゴ ${h.items.length}点 ${yen(basketTotal(h))} (未会計)`;
   if(h.type==='shopbag')return`レジ袋 ${h.items.length}点`;
-  if(h.type==='glass')return glassText(h);
+  if(h.type==='glass')return h.more&&h.more.length?mugText(h):glassText(h);
   if(h.type==='bag')return'ゴミ袋';
   if(h.type==='lost')return`${h.kind}(${h.L.name})`;
   if(h.type==='raw')return`${ITEMS[h.item].name}(生)`;
@@ -2055,8 +2058,8 @@ function slipTex(seatNo,c){
 const seats=SEATX.map((x,i)=>{
   const seat={i,x,c:null,ver:0,plate:null,leaving:null};
   const slip=new THREE.Mesh(new THREE.PlaneGeometry(.15,.225),new THREE.MeshLambertMaterial({color:0xffffff}));slip.position.set(x+.3,1.9475,-3.355);slip.visible=false;scene.add(slip);seat.slip=slip;
-  seat.st={
-    prompt(){const c=seat.c;
+  seat.st={mk(){const c=seat.c;return!c?null:c.wantWater?['water']:c.dOrder?[c.dOrder.kind]:null;},
+    prompt(){const c=seat.c;if(c&&c.state==='peeAsk'&&!c.cs)return'<b>トイレの場所を教える</b>';if(!hand&&spOf(seat))return'<b>長押しで拭く</b>';
       if(W.guest){if(W.gSeat===seat.i)return isPlate(hand)&&!hand.food?'カウンターに<b>皿を置く</b>':isGlass(hand)&&gSum(hand)<.05?'空いたジョッキを<b>置く</b>':'<b>席を立つ</b>';if(W.gSeat==null&&!c&&!seat.plate&&seat.guest==null)return'カウンター<b>に座る</b>';return c?c.name:'カウンター席';}
       if(c&&c.state==='passout'&&!c.cs&&!hand)return W.closed?`<b>${c.name}に声をかける</b>${carrySolo()?'':''}`:`<b>${c.name}を起こす</b>`;
       if(c&&c.state==='passout'&&!c.cs&&isGlass(hand))return`${c.name}に飲み物を<b>ぶっかける</b>`;
@@ -2066,8 +2069,8 @@ const seats=SEATX.map((x,i)=>{
       if(c.state!=='wait')return c.name;
       if(isPlate(hand))return seat.plate?'先に前の皿を下げる':`<b>${c.name}</b>に出す`;
       return c.name;},
-    hold(dt,t){const c=seat.c;if(c&&c.state==='passout'&&!c.cs&&!hand&&W.closed&&carrySolo()&&t>.7&&!CARRY.c)pickUp(c,'seat');},
-    press(){const c=seat.c;
+    hold(dt,t){const c=seat.c;if(!hand&&spOf(seat)){seat.sp.hb.userData.st.hold(dt);return;}if(c&&c.state==='passout'&&!c.cs&&!hand&&W.closed&&carrySolo()&&t>.7&&!CARRY.c)pickUp(c,'seat');},
+    press(){const c=seat.c;if(c&&c.state==='peeAsk'&&!c.cs){peeTell(c);return;}if(!hand&&spOf(seat)){seat.sp.hb.userData.st.press();return;}
       if(W.guest){if(W.gSeat===seat.i){if(isGlass(hand)&&gSum(hand)<.05){setHand(null);sfx.clink(.6);return;}if(isPlate(hand)&&!hand.food){const pl=hand;setHand(null);const mesh=makeServed(pl);mesh.position.set(seat.x,.96,-3.12);scene.add(mesh);seat.plate={data:pl,mesh,owner:null};seat.ver++;sfx.clink(.5);return;}guestStand();return;}if(W.gSeat==null&&!c&&!seat.plate&&seat.guest==null)guestSit(seat);return;}
       if(c&&c.state==='passout'&&!c.cs&&isGlass(hand)){splashPassout(c);return;}
       if(c&&c.state==='passout'&&!c.cs&&!hand&&W.closed){nagPassout(c);return;}
@@ -3241,7 +3244,7 @@ hitBox(0.4,0.4,0.45,8.6,0.95,-5.2,{prompt(){return'手を<b>洗う</b>';},press(
 function updateRooms(dt){
   doors.forEach(d=>{if(d.npcT>0){d.npcT-=dt;if(d.npcT<=0&&d.open&&!players.some(q=>q.pos.x>6.3&&q.pos.x<7.7&&Math.abs(q.pos.z-d.z)<.55)){d.open=false;sfx.door2(false);}}});
   doors.forEach(d=>{const t=d.open?Math.PI/2:0;d.ang+=(t-d.ang)*Math.min(1,dt*6);d.pv.rotation.y=d.ang;});
-  if(TDOOR.ind){const inT=(x,z)=>x>7.05&&x<8.8&&z<-4.9&&z>-7.0,on=!TDOOR.open&&((toiletUser&&toiletUser.state==='inToilet')||players.some(q=>inT(q.pos.x,q.pos.z)));if(on!==TDOOR.ind.on){TDOOR.ind.on=on;TDOOR.ind.m.map=on?TDOOR.ind.occ:TDOOR.ind.vac;TDOOR.ind.m.needsUpdate=true;}}
+  if(TDOOR.ind){const inT=(x,z)=>x>7.05&&x<8.8&&z<-4.9&&z>-7.0,on=!TDOOR.open&&((toiletUser&&(toiletUser.state==='inToilet'||toiletUser.state==='peeIn'&&!toiletUser.path))||players.some(q=>inT(q.pos.x,q.pos.z)));if(on!==TDOOR.ind.on){TDOOR.ind.on=on;TDOOR.ind.m.map=on?TDOOR.ind.occ:TDOOR.ind.vac;TDOOR.ind.m.needsUpdate=true;}}
   lockerDoors.forEach(L=>{const t=L.open?-1.9:0;L.ang+=(t-L.ang)*Math.min(1,dt*7);L.pv.rotation.y=-L.ang;});
   if(handWash>0){handWash-=dt;if(R()<dt*25)addDrop(8.58+(R()-.5)*.1,1.0,-5.2+(R()-.5)*.1,0xdff2fa);}
 }
@@ -3334,12 +3337,12 @@ box(0.55,0.95,0.6,darkWood,5.675,0.475,-3.78);box(0.6,0.04,0.66,steel,5.675,0.97
 plane(0.8,0.2,new THREE.MeshLambertMaterial({map:ctex(256,64,(g,w,h)=>{g.fillStyle='#1f2c55';g.fillRect(0,0,w,h);g.fillStyle='#efe6d0';g.font='34px "Dela Gothic One",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ドリンク場',w/2,h/2+2);})}),4.55,2.42,-3.47,0,Math.PI);
 const hallSide=()=>player.z<-3.35;
 function pourSt(key,label){let acc=0;const every=key==='beer'?.27:.2;return{
-  prompt(){if(!isGlass(hand))return hand?'手がふさがってる':label;return`<b>${label}</b>を注ぐ(長押し)`;},
-  press(){if(hallSide())return;if(!isGlass(hand))return toast(hand?'手がふさがってる':'先にジョッキ');if(gSum(hand)>=POUR_MAX)return toast('満杯');acc=0;this.add();},
-  hold(dt,ht){if(hallSide()||!isGlass(hand)||gSum(hand)>=POUR_MAX)return;P.prk=key;P.prt=W.t;if(ht<.3)return;acc+=dt;while(acc>every){acc-=every;this.add();}},
+  prompt(){if(!isGlass(hand)||mugN(hand)>1)return hand?'手がふさがってる':label;return`<b>${label}</b>を注ぐ(長押し)`;},
+  press(){if(hallSide())return;if(!isGlass(hand)||mugN(hand)>1)return toast(hand?'手がふさがってる':'先にジョッキ');if(gSum(hand)>=POUR_MAX)return toast('満杯');acc=0;this.add();},
+  hold(dt,ht){if(hallSide()||!isGlass(hand)||mugN(hand)>1||gSum(hand)>=POUR_MAX)return;P.prk=key;P.prt=W.t;if(ht<.3)return;acc+=dt;while(acc>every){acc-=every;this.add();}},
   add(){if(gSum(hand)>=POUR_MAX)return;P.prk=key;P.prt=W.t;if(cur===me&&key!=='beer'&&hand.comp.beer<.5&&gSum(hand)-hand.comp.beer<.05)sfx.ice();hand.comp[key]++;handV++;}
 };}
-S.glassRack={prompt(){return hand?'手がふさがってる':'<b>ジョッキを取る</b>';},press(){if(hallSide())return;if(hand)return toast('手がふさがってる');meddle('drinks');setHand(newGlass());sfx.clink(1.2);}};
+S.glassRack={prompt(){return hand?mugN(hand)===1&&gSum(hand)?'<b>置いて、次を取る</b>':'手がふさがってる':'<b>ジョッキを取る</b>';},press(){if(hallSide())return;if(mugN(hand)===1&&gSum(hand)&&!mugPut())return toast('置く場所がない');if(hand)return toast('手がふさがってる');meddle('drinks');setHand(newGlass());sfx.clink(1.2);}};
 hitBox(0.36,0.34,0.4,2.96,1.12,-3.05,S.glassRack).userData.kt=1;
 hitBox(0.44,0.56,0.45,2.46,1.25,-3.05,pourSt('beer','生ビール')).userData.kt=1;
 hitBox(0.24,0.4,0.36,3.32,1.13,-3.0,pourSt('whisky','ウイスキー')).userData.kt=1;
@@ -3465,7 +3468,7 @@ function witnessVomit(v){
     else say(o,'うわっ…','quiet');});
 }
 function smellCheck(c,dt){
-  if(c.gara||c.lv>=2)return;const m=messes.find(M=>M.kind!=='glass'&&Math.hypot(M.x-c.g.position.x,M.z-c.g.position.z)<2.8);if(!m)return;
+  if(c.gara||c.lv>=2)return;const m=messes.find(M=>(!M.kind||M.kind==='pee')&&Math.hypot(M.x-c.g.position.x,M.z-c.g.position.z)<2.8);if(!m)return;
   if(c.state==='wait')c.pat-=dt*.5;
   if(!c.smelled){c.smelled=1;say(c,pick(['…なんか、酸っぱい臭いがする…','…うっ、なんか臭う…']),'quiet');}
 }
@@ -3533,6 +3536,7 @@ function updateSick(c,dt){
 function updateCustomer(c,dt){
   if(c.cs){c.st+=dt;absorb(c,dt);updateCombat(c,dt);return;}
   if(c.sickCD>0)c.sickCD-=dt;
+  if(MIS.has(c.state)){c.st+=dt;absorb(c,dt);updateMis(c,dt);return;}
   if(SICK_STATES.has(c.state)){c.st+=dt;absorb(c,dt);updateSick(c,dt);return;}
   if(c.state==='walkIn'&&!c.doorDone&&c.g.position.x>=-6.25){c.state='atDoor';c.st=0;}
   if(c.state==='atDoor'||c.state==='toReg'||c.state==='payWait'){c.st+=dt;absorb(c,dt);updateExtra(c,dt);return;}
@@ -3541,7 +3545,7 @@ function updateCustomer(c,dt){
   if(c.state==='linger'){
     const s=c.seat;c.lingerT+=dt;setExpr(c,c.lv>=2?'happy':'normal');armTo(c,1,'counter',dt,4);if(!c.sipPh)armTo(c,0,'counter',dt,4);
     const [y]=lookPlayer(c);headTo(c,c.lv>=2?Math.sin(c.st*.7)*.4:y*.3,.15,0,dt,2);
-    const busy=c.dOrder||c.addWant||c.wantWater||(c.dGlass&&c.dGlass.left>.02)||c.sipPh>0;
+    const busy=c.dOrder||spOf(s)||c.addWant||c.wantWater||(c.dGlass&&c.dGlass.left>.02)||c.sipPh>0;
     if(!busy){c.idle=(c.idle||0)+dt;if(c.idle>3){say(c,c.gara?'…ごっそさん':pick(BYE_N),'quiet');startLeave(c,true);}}else c.idle=0;
     if(c.lingerT>240&&!c.sipPh){if(c.dOrder){c.dOrder=null;s.ver++;}if(c.dGlass)c.dGlass.left=0;}
   }
@@ -4104,6 +4108,7 @@ function updateExtra(c,dt){
 // shouting: いらっしゃいませ / はーい、ただいま / ありがとうございました
 let shoutCD=0;
 function answerCall(p){
+  if(p.state==='peeAsk'){peeTell(p);return;}
   p.calling=false;
   if(p.addWant){p.addWant=false;const o=makeOrder(p.addItem);p.addItem=null;p.order=o;p.ate=false;p.state='wait';p.st=0;p.pat=p.maxPat*.9;p.nag=false;p.redo=0;p.calledFood=false;p.seat.ver++;setSlip(p.seat);
     later(()=>{if(W.running&&p.state==='wait')say(p,p.gara?`追加で${ITEMS[o.item].name}や${o.req?'。'+o.req:''}`:`追加で${ITEMS[o.item].name}お願いします${o.req?'。'+o.req:''}`,'');},700);}
@@ -4228,15 +4233,6 @@ function sgBreakGlass(p){p.mugMesh.visible=false;p.drinkLeft=0;sfx.glass();W.bro
   say(p,'あっ…','');later(()=>{if(W.running){sgSay(1,'うわ、割ったーwww','loud',p);later(()=>{if(W.running&&SG.leader&&regulars.includes(SG.leader)){say(SG.leader,'すんませーん! グラス割っちゃいましたー!','loud');SG.leader.calling=true;}},900);}},500);
   W.log.push({name:p.name,line:'(グラスを割った)'});SG.needBeer++;}
 function sgVomit(p){p.sg='vomit';p.vt=0;}
-function addShards(x,z){
-  const m=new THREE.Group();m.position.set(x,.004,z);scene.add(m);
-  const pd=new THREE.Mesh(new THREE.CircleGeometry(.22,16),new THREE.MeshPhongMaterial({color:0xd89a28,transparent:true,opacity:.55,shininess:120}));pd.rotation.x=-Math.PI/2;m.add(pd);
-  for(let i=0;i<14;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(.02+R()*.04,.004,.015+R()*.03),new THREE.MeshPhongMaterial({color:0xe6f2f4,transparent:true,opacity:.6,shininess:150,specular:0xffffff}));s.position.set((R()-.5)*.4,.004,(R()-.5)*.4);s.rotation.y=R()*3;m.add(s);}
-  const handle=new THREE.Mesh(new THREE.TorusGeometry(.028,.008,6,10,Math.PI),glassMat);handle.position.set(.05,.01,.04);handle.rotation.x=-Math.PI/2;m.add(handle);
-  const M={m,x,z,amt:1,sc:1,kind:'glass'};
-  M.hb=hitBox(.6,.14,.6,x,.07,z,{prompt(){return hand?'手がふさがってる':'<b>長押しで片付ける</b>';},press(){if(!hand)this.hold(.12);},hold(dt){if(hand)return;M.amt-=dt*.4;m.scale.setScalar(Math.max(.04,M.amt));if(R()<dt*6)sfx.coin();if(M.amt<=0)removeMess(M);}});
-  messes.push(M);return M;
-}
 // the table: serve drinks/food, then clear the mess after they leave
 const tableMess=()=>messes.find(M=>M.m.position.y>.5&&Math.abs(M.x-SG.tx)<.5&&Math.abs(M.z-SG.tz)<.7);
 const SGT={
@@ -4250,7 +4246,7 @@ const SGT={
     if(SG.clutter&&!sgAlive().length&&!hand){this.hold(.1);return;}
     const al=sgAlive().filter(p=>p.sg==='seated'&&!p.cs);
     if(isGlass(hand)&&SG.needBeer>0){const p=al.find(m=>!m.mugMesh.visible||m.drinkLeft<=.05);if(!p)return toast('空きジョッキなし');if(!gSum(hand))return toast('空のジョッキ');const g=hand;setHand(null);servedMsg(g,'大学生の卓');
-      sgServeBeer(g);return;}
+      sgServeBeer(g);mugChain({x:SG.tx,z:SG.tz},()=>SG.needBeer>0&&sgAlive().some(p=>p.sg==='seated'&&!p.cs&&(!p.mugMesh.visible||p.drinkLeft<=.05))?['beer']:null,g=>sgServeBeer(g));return;}
     if(isPlate(hand)&&hand.food&&SG.food){const pl=hand;setHand(null);sgServeFood(pl);return;}
     if(hand)toast('頼まれてない');
   },
@@ -4490,7 +4486,7 @@ function updateParties(dt){
 // at closing time everyone wraps up in turn
 function partiesClosing(){PARTIES.forEach((P,i)=>{if(P.st==='party'||P.st==='walk'){P.closeAt=W.t+12+i*8+R()*5;}});}
 function partiesCloseStep(){PARTIES.forEach(P=>{if(P.closeAt&&W.t>=P.closeAt&&(P.st==='party'||P.st==='walk')){P.closeAt=0;P.drinks.length=0;P.foods.length=0;partyLeave(P,false);}});}
-function partyReset(){PARTIES.length=0;PID=0;SLOTS.forEach(s=>{if(s.clutter)scene.remove(s.clutter);s.party=null;s.clutter=null;s.sg=false;s.plates=0;s.vs=[];});W.partyT=null;}
+function partyReset(){MUGT.fill(null);mugTV++;KNK.length=0;GUIDE.forEach(G=>{scene.remove(G.hb);const j=hits.indexOf(G.hb);if(j>=0)hits.splice(j,1);});GUIDE.length=0;seats.forEach(s=>s.sp=null);SLOTS.forEach(s=>s.sp=null);W.misT=null;PARTIES.length=0;PID=0;SLOTS.forEach(s=>{if(s.clutter)scene.remove(s.clutter);s.party=null;s.clutter=null;s.sg=false;s.plates=0;s.vs=[];});W.partyT=null;}
 const partyPayer=()=>PARTIES.find(P=>P.leader&&regulars.includes(P.leader)&&P.leader.ps==='payWait'&&!P.leader.cs);
 
 /* ---- one interface for "a table that wants things" (the student table or a party), used by the crew, the pass shelf and the tickets ---- */
@@ -4510,22 +4506,169 @@ function clutterKeys(){const L=[];if(SG.clutter&&!sgAlive().length)L.push('sg');
 const clutterSpot=k=>k==='sg'?SG_SPOT():(s=>s.kind==='table'?[s.x,-5.3,Math.PI]:[s.x,-7.95,Math.PI])(SLOTS[+k.slice(1)]);
 const clearClutter=k=>k==='sg'?sgClear():clearSlot(SLOTS[+k.slice(1)]);
 // the player at a table / zashiki
-SLOTS.forEach(s=>{s.st={
-  prompt(){if(s.sg)return SGT.prompt();const P=s.party;
+SLOTS.forEach(s=>{s.st={mk(){return s.sg?['beer']:s.party?s.party.drinks:null;},
+  prompt(){if(s.sg)return SGT.prompt();const P=s.party;if(!hand&&spOf(s))return'<b>長押しで拭く</b>';
     if(s.clutter&&!(P&&P.st==='party'))return hand?'散らかった卓':`<b>長押しで${s.name}を片付ける</b>`;
     if(!P||P.st!=='party')return s.name;
     if(isGlass(hand)){const k=gKind(hand);return P.drinks.includes(k)?`<b>${s.name}に出す</b>(${DRINKS[k].name})`:P.drinks.length?`${s.name}(${P.drinks.map(d=>DRINKS[d].name).join('・')}待ち)`:`頼まれてない`;}
     if(isPlate(hand)&&hand.food&&!hand.stack)return P.foods.includes(hand.food.item)?`<b>${s.name}に${ITEMS[hand.food.item].name}を出す</b>`:`${s.name}(${ITEMS[hand.food.item].name}は頼まれてない)`;
     return`${partyName(P)}${P.drinks.length?` 飲${P.drinks.length}`:''}${P.foods.length?` 料理${P.foods.length}`:''}`;},
-  press(){if(s.sg)return SGT.press();const P=s.party;
+  press(){if(s.sg)return SGT.press();const P=s.party;if(!hand&&spOf(s)){s.sp.hb.userData.st.press();return;}
     if(s.clutter&&!(P&&P.st==='party')){if(!hand)this.hold(.1);return;}
     if(!P||P.st!=='party')return;
-    if(isGlass(hand)){if(!P.drinks.includes(gKind(hand)))return toast(P.drinks.length?`注文は|${P.drinks.map(d=>DRINKS[d].name).join('・')}`:'頼まれてない');const g=hand;setHand(null);servedMsg(g,s.name);partyServeDrink(P,g);return;}
+    if(isGlass(hand)){if(!P.drinks.includes(gKind(hand)))return toast(P.drinks.length?`注文は|${P.drinks.map(d=>DRINKS[d].name).join('・')}`:'頼まれてない');const g=hand;setHand(null);servedMsg(g,s.name);partyServeDrink(P,g);mugChain(s,()=>P.st==='party'&&P.drinks.length?P.drinks:null,g=>partyServeDrink(P,g));return;}
     if(isPlate(hand)&&hand.food&&!hand.stack){if(!P.foods.includes(hand.food.item))return toast('頼まれてない');const pl=hand;setHand(null);partyServeFood(P,pl);return;}
     if(hand)toast('頼まれてない');},
-  hold(dt){if(s.sg)return SGT.hold(dt);if(hand||!s.clutter||(s.party&&s.party.st==='party'))return;s.clearP=(s.clearP||0)+dt/1.6;if(R()<dt*5)sfx.clink(.9);
+  hold(dt){if(s.sg)return SGT.hold(dt);if(!hand&&spOf(s)){s.sp.hb.userData.st.hold(dt);return;}if(hand||!s.clutter||(s.party&&s.party.st==='party'))return;s.clearP=(s.clearP||0)+dt/1.6;if(R()<dt*5)sfx.clink(.9);
     if(s.clearP>=1){s.clearP=0;const st=clearSlot(s);setHand(st);toast(`${s.name}|片付け 完了`);}}};
   hitBox(s.kind==='table'?.8:1.2,.35,s.kind==='table'?1.2:.8,s.x,s.kind==='table'?.9:.85,s.z,s.st);});
+
+/* ================= several mugs at once: poured mugs stand on the mat in front of the taps, and up to six go out in two hands =================
+   hand = {type:'glass',comp,more:[comp…]}: comp is the one that is served or poured next. Running with them slops the drinks over, and a greedy load slips. */
+const MUGMAX=6,MGP=i=>[2.99+i*.168,.962,-2.735],MUGT=[null,null,null,null,null,null],cSum=c=>{let s=0;for(const k in c)s+=c[k];return s;};let mugTV=0;
+const mugN=h=>isGlass(h)?1+(h.more?h.more.length:0):0,mugAll=h=>[h.comp,...(h.more||[])],mugCnt=()=>MUGT.reduce((a,c)=>a+(c?1:0),0);
+function mugText(h){const n={};mugAll(h).forEach(c=>{const k=drinkName({comp:c});n[k]=(n[k]||0)+1;});return Object.keys(n).map(k=>(k==='空'?'空ジョッキ':k)+(n[k]>1?'×'+n[k]:'')).join('・');}
+function mugPut(){const i=MUGT.indexOf(null);if(i<0)return false;MUGT[i]=hand.comp;mugTV++;setHand(null);sfx.clink(.7);return true;}
+function mugTake(){const n=mugN(hand);if(n>=MUGMAX||hand&&!n)return false;const i=MUGT.findIndex(c=>c);if(i<0)return false;const c=MUGT[i];MUGT[i]=null;mugTV++;if(!hand)setHand({type:'glass',comp:c,more:[]});else{hand.more=(hand.more||[]).concat([c]);handV++;}sfx.clink(1+n*.06);return true;}
+// the mug that was asked for comes to the front
+function mugPick(L){if(!L||!L.length||mugN(hand)<2||L.includes(gKind(hand)))return;const i=hand.more.findIndex(c=>L.includes(gKind({comp:c})));if(i<0)return;const m=hand.more.slice(),c=m[i];m[i]=hand.comp;hand={...hand,comp:c,more:m};handV++;}
+S.mugs={prompt(){const n=mugCnt(),h=mugN(hand);if(hand&&!h)return n?'手がふさがってる':'';if(h)return n&&h<MUGMAX?'<b>置く</b>　長押しで<b>まとめて持つ</b>':n<6?'ジョッキを<b>置く</b>':'置く場所がない';return n>1?'ジョッキを<b>取る</b>　長押しで<b>まとめて</b>':n?'ジョッキを<b>取る</b>':'';},
+  press(){P.mgA=0;P.mgT=0;},
+  hold(dt,t){if(t<.30)return;P.mgT-=dt;if(P.mgT<=0){P.mgT=.17;if(mugTake())P.mgA=1;}},
+  up(){if(P.mgA||hallSide())return;if(mugN(hand)){if(!mugPut())toast('置く場所がない');}else if(!hand)mugTake();else toast('手がふさがってる');}};
+hitBox(1.08,.20,.20,3.41,1.03,-2.735,S.mugs).userData.kt=1;
+// one tap at a table and the rest of its drinks follow, one after the other
+function mugChain(P_,more,give){if(!isGlass(hand)||!more())return;laterP(()=>{if(!W.running||!isGlass(hand)||Math.hypot(player.x-P_.x,player.z-P_.z)>2.6)return;const L=more();if(!L)return;mugPick(L);if(!L.includes(gKind(hand)))return;const g=hand;setHand(null);give(g);mugChain(P_,more,give);},430);}
+// carrying them: a walk is safe; at a run the surface climbs, the glasses rattle, then it goes over the rim
+function mugStep(q,dt,rk){if(P.slpT>0)P.slpT-=dt;if(W.outside||W.home||W.store){P.slo=0;return;}
+  if(rk>.55&&!(P.slpT>0)){const M=messes.find(M=>(M.kind==='wet'||M.kind==='pee')&&Math.hypot(M.x-player.x,M.z-player.z)<.24+.10*M.sc);if(M){P.slpT=2.6;if(R()<.6){q.run=runNew();sfx.thud();if(cur===me){shake=Math.max(shake,.30);}const n=mugN(hand);if(n)mugDrop(q,Math.min(n,n>3?2:1));else sub('あなた','うわっ、すべっ…!','');return;}}}
+  const n=mugN(hand);if(!n){P.slo=0;return;}
+  P.slo=clamp((P.slo||0)+(rk>.25?dt*rk*(n<2?.24:n<4?.52:1):-dt*1.4),0,1.5);
+  if(P.slo>.3&&rk>.25){P.slR=(P.slR||0)-dt;if(P.slR<=0){P.slR=.17-.05*P.slo;if(cur===me)sfx.rattle(n,P.slo);}}
+  if(P.slo<1){P.slT=0;return;}
+  P.slT=(P.slT||0)-dt;if(P.slT>0)return;P.slT=.60;
+  if(n>3&&R()<.17){mugDrop(q,1);return;}
+  const L=mugAll(hand).filter(c=>cSum(c)>6.2);if(!L.length)return;const c=L[R()*L.length|0],s=cSum(c),k=1-Math.min(1.3,s-6)/s,fx=player.x-Math.sin(yaw)*.38,fz=player.z-Math.cos(yaw)*.38;
+  addWet(fx,fz,{comp:c,sc:.42});for(const j in c)c[j]*=k;handV++;P.slN=(P.slN||0)+1;W.spill=(W.spill||0)+1;sfx.splash(.5);if(P.slN===1)sub('あなた','っとと…','quiet');}
+function mugDrop(q,n){let c=null;for(let i=0;i<n&&hand;i++){if(hand.more&&hand.more.length){const m=hand.more.slice();c=m.pop();hand={...hand,more:m};handV++;}else{c=hand.comp;setHand(null);}
+    addShards(player.x-Math.sin(yaw)*.42+(R()-.5)*.35,player.z-Math.cos(yaw)*.42+(R()-.5)*.35,c);}
+  P.slo=0;q.run=runNew();W.broken=(W.broken||0)+n;sfx.glass();if(cur===me)shake=Math.max(shake,.22);sub('あなた','失礼しましたー!!','loud');
+  const o=persons().find(o=>awake(o)&&Math.hypot(o.g.position.x-player.x,o.g.position.z-player.z)<4.5);if(o&&R()<.7)later(()=>{if(W.running&&awake(o))say(o,pick(o.gara?['おいおい、何割っとんねん','もったいなっ!']:['うわ、びっくりしたぁ…','大丈夫ですか!?','あらら…']),'quiet');},700);}
+
+/* ================= wet floors, tables and broken glass ================= */
+const LQC=c=>{const s=cSum(c)||1,b=(c.beer||0)/s,w=(c.whisky||0)/s;return b>.4?[.62,.34,.07,1]:w>.05?[.52,.34,.14,.12]:[.42,.44,.42,.18];};
+function addWet(x,z,o={}){const y=o.y||.004,kind=o.kind||'wet',sc=o.sc||.5;
+  if(kind==='wet'){const L=messes.filter(M=>M.kind==='wet'),near=L.find(M=>Math.hypot(M.x-x,M.z-z)<.30);if(near){near.amt=1;near.sc=Math.min(.95,near.sc+.10);vis(()=>{near.vm.scale.setScalar(near.sc);messShow(near);});return near;}if(L.length>=6)removeMess(L[0]);}
+  const m=new THREE.Group();m.position.set(x,y,z);scene.add(m);const M={m,x,z,amt:1,sc,kind,dry:kind==='wet'?100:0,wv:{t:0,g:o.g||.45}};
+  M.hb=hitBox(.6,.12,.6,x,y+.05,z,{prompt(){return hand?'手がふさがってる':'<b>長押しで拭く</b>';},press(){if(!hand)this.hold(.12);},hold(dt){if(hand)return;M.amt-=dt*.55;messShow(M);if(R()<dt*7)sfx.wipe();if(M.amt<=0)removeMess(M);}});
+  M.vm=vis(()=>wetMesh(x,y,z,sc,o.pee?[.60,.52,.20,0]:LQC(o.comp||{})));if(o.mug)vis(()=>{const g=makeMug(true);g.rotation.order='YXZ';m.add(g);M.fm=g;M.fa=o.mug;});messes.push(M);return M;}
+function wetMesh(x,y,z,sc,c){const U={uG:{value:.15},uA:{value:1},uC:{value:new THREE.Vector3(c[0],c[1],c[2])},uFo:{value:c[3]},uSd:{value:new THREE.Vector2(Math.random()*40,Math.random()*40)}},g=GLG.wet||(GLG.wet=(()=>{const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);g.setAttribute('th',new THREE.BufferAttribute(new Float32Array(4),1));return g;})());
+  const m=new THREE.Mesh(g,glSh('wet',U,Object.assign({depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2},GLB)));m.position.set(x,y,z);m.scale.setScalar(sc);m.renderOrder=2;m.raycast=()=>{};m.userData.noOcc=1;m.userData.U=U;scene.add(m);return m;}
+// a mug come apart: the heavy base, the handle, and bent pieces of the wall, all cut from the mug itself
+function shardGeo(){if(GLG.shd)return GLG.shd;const s=mugGeo(24),P=s.attributes.position.array,I=s.index.array,H=28*24,rn=seedRand(977),C={},p=[],t=[],T=s.attributes.th.array;
+  for(let i=0;i<I.length;i+=3){let x=0,y=0,z=0;for(let k=0;k<3;k++){const v=I[i+k]*3;x+=P[v]/3;y+=P[v+1]/3;z+=P[v+2]/3;}const a=((Math.atan2(z,x)/6.2832+1)%1)*7,q=Math.floor(a),k=I[i]>=H?'h':y<.027?'b':'w'+q+(y>.075+.028*Math.sin(a*5.1)+.012*Math.sin(a*13)?'u':'d');(C[k]=C[k]||[]).push(I[i],I[i+1],I[i+2]);}
+  const M=new THREE.Matrix4(),E=new THREE.Euler(),v=new THREE.Vector3();let n=0;
+  for(const k in C){const c=new THREE.Vector3(),L=C[k];L.forEach(i=>c.add(v.set(P[i*3],P[i*3+1],P[i*3+2])));c.multiplyScalar(1/L.length);
+    const ang=Math.atan2(c.z,c.x),r=k==='b'?.03:k==='h'?.15:.06+rn()*.17,w=rn()*6.283;let Q;if(k==='b')Q=new THREE.Matrix4().makeRotationFromEuler(E.set(.0,rn()*6,0));else if(k==='h')Q=new THREE.Matrix4().makeRotationFromEuler(E.set(Math.PI/2,0,rn()*6,'YXZ'));
+    else Q=new THREE.Matrix4().makeRotationFromEuler(E.set(0,rn()*6.28,0,'XYZ')).multiply(new THREE.Matrix4().makeRotationFromEuler(E.set(0,0,(rn()<.5?1:-1)*Math.PI/2+(rn()-.5)*.25))).multiply(new THREE.Matrix4().makeRotationFromEuler(E.set(0,ang,0)));
+    let lo=1;const o=[];L.forEach(i=>{v.set(P[i*3]-c.x,P[i*3+1]-c.y,P[i*3+2]-c.z).applyMatrix4(Q);lo=Math.min(lo,v.y);o.push(v.x,v.y,v.z,T[i]);});for(let i=0;i<o.length;i+=4){p.push(o[i]+Math.cos(w)*r,o[i+1]-lo+.0005,o[i+2]+Math.sin(w)*r);t.push(Math.max(o[i+3],k==='b'||k==='h'?0:.34));}n++;}
+  return GLG.shd=glGeo(p,p.map((_,i)=>i).slice(0,p.length/3),t);}
+function addShards(x,z,c){const m=new THREE.Group();m.position.set(x,.004,z);scene.add(m);
+  vis(()=>{const s=new THREE.Mesh(shardGeo(),glSh('shd',{},Object.assign({side:2,depthWrite:false},GLB)));s.rotation.y=Math.random()*6.283;s.renderOrder=5;s.raycast=()=>{};s.userData.noOcc=1;m.add(s);});
+  const M={m,x,z,amt:1,sc:1,kind:'glass',wv:{t:0,g:.35}};c=c||{beer:6};
+  M.vm=vis(()=>wetMesh(x,.004,z,cSum(c)>1?.95:.12,LQC(c)));
+  M.hb=hitBox(.6,.14,.6,x,.07,z,{prompt(){return hand?'手がふさがってる':'<b>長押しで片付ける</b>';},press(){if(!hand)this.hold(.12);},hold(dt){if(hand)return;M.amt-=dt*.4;messShow(M);if(R()<dt*6)sfx.shard();if(M.amt<=0)removeMess(M);}});
+  messes.push(M);return M;}
+Object.assign(sfx,{
+  rattle(n,k){const v=.012+.03*k;for(let i=0;i<(n>3?3:n>1?2:1);i++){const d=Math.random()*.09,f=2100+Math.random()*1500;tone(f,.07,'sine',v,null,d);tone(f*2.41,.04,'sine',v*.5,null,d);}if(k>.75)burst(.10,900,.03+.03*k,'lowpass',.02);},
+  splash(k=1){burst(.16,1300,.22*k,'bandpass');burst(.26,3400,.13*k,'bandpass',.03);burst(.10,480,.20*k,'lowpass',.01);},
+  knock(){tone(1150,.10,'triangle',.10);tone(2750,.12,'sine',.05);burst(.03,900,.3,'lowpass');[.16,.27,.35].forEach((d,i)=>tone(980-i*60,.05,'triangle',.05-.012*i,null,d));this.splash(.9);burst(.5,2600,.07,'bandpass',.12);},
+  shard(){for(let i=0;i<2;i++)tone(2600+Math.random()*2600,.07,'triangle',.022,null,Math.random()*.08);burst(.03,5200,.05,'highpass');}});
+
+/* ================= guests' little accidents: a mug goes over, no time for the toilet, a stroll into the kitchen =================
+   Each can be headed off or cleared up with one tap or a wipe; left alone it gets worse, and with other staff on they step in. */
+const MIS=new Set(['peeAsk','peeGo','peeWait','peeIn','peeOops','lostGo','lostIn']),KNK=[],GUIDE=[],LKS=[[3.7,-2.12],[1.15,-2.08],[-1.5,-2.08]];
+const wcBusy=c=>!!(toiletUser&&toiletUser!==c)||players.some((q,i)=>locOf(i)==='shop'&&q.pos.x>7.05&&q.pos.x<8.8&&q.pos.z<-4.9&&q.pos.z>-7.0);
+const misCrew=()=>CREW_NOW.find(p=>crewIn(p)&&!p.seat&&p.post.role!=='boss'&&p.post.role!=='slack');
+const spOf=s=>s.sp&&messes.includes(s.sp)?s.sp:null;
+function misOut(c){c.resume=c.state;c.resumeSt=c.st;c.st=0;c.sipPh=0;placeGlassRest(c);c.phone.visible=false;c.path=null;c.body.rotation.x=0;}
+function mishapStep(dt){
+  messes.slice().forEach(M=>{if(M.dry){M.amt-=dt/M.dry;if(M.amt<=0)removeMess(M);else messShow(M);}});
+  for(let i=GUIDE.length-1;i>=0;i--){const G=GUIDE[i];if(!customers.includes(G.c)||G.c.cs||(G.c.state!=='lostGo'&&G.c.state!=='lostIn')){scene.remove(G.hb);const j=hits.indexOf(G.hb);if(j>=0)hits.splice(j,1);GUIDE.splice(i,1);}else G.hb.position.set(G.c.g.position.x,.95,G.c.g.position.z);}
+  for(let i=KNK.length-1;i>=0;i--){const K=KNK[i],P_=K.P,c=K.c,here=P_?P_.st==='party'&&regulars.includes(K.p)&&!K.p.cs:customers.includes(c)&&!c.cs;K.t+=dt;const say_=(l,s='')=>say(P_?K.p:c,l,s);
+    if(!here){KNK.splice(i,1);if(P_&&messes.includes(K.M))removeMess(K.M);continue;}
+    if(!messes.includes(K.M)){KNK.splice(i,1);if(K.self||W.closed)continue;if(P_){P_.drinks.push(K.kind);P_.waitT=0;P_.leader.calling=false;}else if(SEATED.has(c.state)&&!c.dOrder){c.dOrder={kind:DRINKS[K.kind]?K.kind:'beer',strong:false};c.dWait=0;c.calling=false;c.seat.ver++;}
+      say_(c&&c.gara?'…すまんな。同じの、もう一杯くれや':pick(['ほんとすみません…! 同じの、もう1杯いいですか…?','ありがとうございます…! すみません、同じのもう1つ…']));continue;}
+    if(K.t>24&&!K.n){K.n=1;(P_?P_.leader:c).calling=true;say_(c&&c.gara?'おい、拭くもん!':'すみませーん、拭くもの…!');}
+    if(K.t>80){K.self=1;removeMess(K.M);(P_?P_.leader:c).calling=false;if(P_)P_.bad=1;else c.pat-=20;W.mild=(W.mild||0)+1;say_(c&&c.gara?'…もうええわ。自分で拭いたで':'…おしぼりで拭いときました','quiet');}}
+  if(!W.open||W.closed||W.offDay||W.t>W.dur*.95)return;
+  W.misT=(W.misT==null?100+R()*70:W.misT)-dt;if(W.misT>0)return;
+  const cu=customers.filter(c=>!c.cs&&!c.sick&&!(c.sickCD>0)&&!c.calling&&(c.state==='eat'||c.state==='linger')&&!c.sipPh&&!(c.dGlass&&c.dGlass.gulp)),k1=regulars.filter(p=>p.party&&p.party.st==='party'&&!spOf(p.party.slot)&&p.ps==='seated'&&!p.cs&&p.mugMesh.visible&&p.drinkLeft>.25&&!(p.cheers>0)),k2=cu.filter(c=>c.dGlass&&c.glassMesh&&c.dGlass.kind!=='water'&&c.dGlass.left>.25&&!spOf(c.seat)),
+    k3=toiletUser?[]:cu.filter(c=>c.drinksHad>0&&!c.peeD),k4=cu.filter(c=>c.drinksHad>0&&!c.peeD&&(c.lv>=1||c.bac>=7)&&!GUIDE.length),O=[];
+  if(k1.length)O.push([1.2,()=>knockOver(null,pick(k1))]);if(k2.length)O.push([.7,()=>knockOver(pick(k2),null)]);if(k3.length)O.push([1,()=>peeAsk(pick(k3))]);if(k4.length)O.push([1.1,()=>lostGo(pick(k4))]);
+  if(!O.length){W.misT=12;return;}W.misT=105+R()*90;let r=R()*O.reduce((a,o)=>a+o[0],0);for(const o of O){r-=o[0];if(r<=0){o[1]();return;}}O[0][1]();}
+// ---- a mug goes over
+function knockOver(c,p){let x,y,z,kind,comp;sfx.knock();
+  if(p){const a=p.g.rotation.y,ty=p.party.slot.ty,q=p.zashiki?.38:.36;x=p.g.position.x+Math.sin(a)*q;z=p.g.position.z+Math.cos(a)*q;y=ty+.004;kind=p.dKind||'beer';p.mugMesh.visible=false;p.drinkLeft=0;}
+  else{const s=c.seat;x=s.x-.24;z=-3.86;y=.774;kind=c.dGlass.kind;c.dGlass.left=0;c.glassMesh.visible=false;}
+  comp=kind==='beer'?{beer:8}:kind==='highball'?{whisky:2,soda:6}:{shochu:2,soda:5,lemon:1};
+  const M=addWet(x,z,{y,kind:'spill',sc:.60,comp,g:.8,mug:p?p.g.rotation.y+.7:.6});(p?p.party.slot:c.seat).sp=M;KNK.push({M,P:p?p.party:null,p,c,kind,t:0});
+  const w=p||c;setExpr(w,'scared');say(w,c&&c.gara?'うおっ!?':'あっ!!','');
+  later(()=>{if(!W.running||w.cs)return;const o=p&&partyAlive(p.party).find(q=>q!==p&&q.ps==='seated');if(o)say(o,pick(['うわっ、つめたっ!','ちょ、スマホスマホ!!','あーあー、なにやってんの…']),'');},900);
+  later(()=>{if(!W.running||w.cs||!messes.includes(M))return;w.calling=true;if(p)p.party.leader.calling=true;say(w,c&&c.gara?'すまん、こぼしてもうた! 拭くもんくれ!':'すみませーん! こぼしちゃいましたー!!','loud');},2100);}
+// ---- the toilet
+function peeAsk(c){misOut(c);c.peeD=1;c.state='peeAsk';c.calling=true;c.gd=0;say(c,c.gara?'兄ちゃん、便所どこや!?':'すみません、トイレどこですか…!?','');}
+function peeTell(c,by){if(c.state!=='peeAsk')return;c.calling=false;c.gd=1;c.state='peeGo';c.st=0;c.path=null;if(by)say(by,'お手洗い、奥の右側でーす!','');else sub('あなた','奥の右側です!','');later(()=>{if(W.running&&c.state==='peeGo')say(c,c.gara?'おう、すまん!':'ありがとうございます…!','quiet');},700);}
+function lostGo(c){misOut(c);c.peeD=1;c.state='lostGo';c.li=-1;c.lt=0;say(c,c.gara?'…ちょっと便所行ってくるわ…ヒック':'ちょっと、おトイレぇ〜…','quiet');}
+function lostBack(c,by){if(c.state!=='lostGo'&&c.state!=='lostIn')return;c.state='fromToilet';c.st=0;c.path=null;c.body.rotation.z=0;setExpr(c,'happy');if(by)say(by,'お客さーん、そこ厨房っすよー! こちらでーす','');else sub('あなた','お客さん、こちらです〜','');later(()=>{if(W.running&&c.state==='fromToilet')say(c,c.gara?'お? …おぉ、すまんすまん':'あれぇ…? あ、すみませぇん…','quiet');},800);}
+const misStand=(c,t)=>{const g=c.g,k=Math.min(1,t/.7);g.position.y=-.24*(1-k);g.position.z=-4.3-.45*k;g.rotation.y=k*Math.PI/2;legsWalk(c,1/30,false);return k>=1;};
+function updateMis(c,dt){const g=c.g,s=c.seat,t=c.st;switch(c.state){
+  case'peeAsk':{setExpr(c,'scared');c.body.rotation.z=Math.sin(t*9)*.035;armTo(c,1,t%4<2.4?'raise':'counter',dt,8);armTo(c,0,'counter',dt,5);
+    if(t>4&&misCrew()){peeTell(c,misCrew());break;}if(t>7&&c.gd===0){c.gd=-1;say(c,c.gara?'おい! 便所! どこや言うとんねん!':'あの…!! トイレ…!!','loud');}
+    if(t>14){c.calling=false;c.gd=0;c.state='peeGo';c.st=0;c.path=null;c.wp=1;say(c,'もう…自分で探します…!!','');}
+    break;}
+  case'peeGo':{setExpr(c,'scared');
+    if(!c.path){if(t<.7){misStand(c,t);break;}g.position.y=0;c.path=c.wp?findPath(g.position.x,g.position.z,-5.4,-5.0):findPath(g.position.x,g.position.z,6.2,-6.3);}
+    c.body.rotation.z=Math.sin(t*11)*.03;armTo(c,0,'belly',dt,6);
+    if(followPath(c,dt,c.wp?1.75:1.55)){if(c.wp){c.wp=0;c.wl=1;c.path=null;say(c,'ここじゃない…!!','');}
+      else if(c.wl){c.state='peeOops';c.st=0;c.path=null;}else if(!wcBusy(c)){toiletUser=c;c.path=findPath(g.position.x,g.position.z,8.0,-6.35);c.state='peeIn';c.st=0;c.fl=0;}else{c.state='peeWait';c.st=0;c.path=null;say(c,c.gara?'おい、入っとんのか!?':'え、入ってる…!?','');}}
+    break;}
+  case'peeWait':{setExpr(c,'scared');legsWalk(c,dt,false);faceTo(c,Math.PI/2,dt,6);c.body.rotation.z=Math.sin(t*10)*.05;armTo(c,0,'belly',dt,6);armTo(c,1,t%3<.8?'raise':'belly',dt,6);
+    if(t>6&&!c.kn){c.kn=1;sfx.clink(.2);say(c,'まだですか…!? もう限界…!!','loud');}
+    if(!wcBusy(c)){toiletUser=c;c.path=findPath(g.position.x,g.position.z,8.0,-6.35);c.state='peeIn';c.st=0;c.fl=0;}else if(t>13){c.state='peeOops';c.st=0;}
+    break;}
+  case'peeIn':{if(c.path){if(!followPath(c,dt,1.55)){c.st=0;break;}c.path=null;c.st=0;break;}
+    c.body.rotation.z*=.8;setExpr(c,t>1?'happy':'scared');legsWalk(c,dt,false);faceTo(c,Math.PI/2,dt,6);armTo(c,0,'belly',dt,5);armTo(c,1,'belly',dt,5);
+    if(t>5.4&&!c.fl){c.fl=1;sfx.flush();}if(t>7){toiletUser=null;c.state='fromToilet';c.st=0;c.path=null;say(c,c.gara?'ふぅ〜…生き返ったわ':'はぁ〜…間に合ったぁ…','quiet');}
+    break;}
+  case'peeOops':{setExpr(c,'sick');legsWalk(c,dt,false);c.body.rotation.z*=.9;c.body.rotation.x=Math.min(.16,t*.12);headTo(c,0,.4,0,dt,3);armTo(c,0,'belly',dt,6);armTo(c,1,'belly',dt,6);
+    if(!c.op){c.op=1;say(c,'あっ……','');addWet(g.position.x+.04,g.position.z+.06,{kind:'pee',pee:1,sc:.74,g:.22});const o=persons().find(o=>o!==c&&awake(o)&&Math.hypot(o.g.position.x-g.position.x,o.g.position.z-g.position.z)<4.5);if(o)later(()=>{if(W.running&&awake(o))say(o,pick(['えっ…','…見なかったことにしよ']),'quiet');},1600);}
+    if(t>2.8&&c.op===1){c.op=2;say(c,'……見なかったことに、してください……','quiet');}
+    if(t>5.2){c.body.rotation.x=0;W.money+=1000;popMoney('+¥1,000');say(c,'これ…クリーニング代です……','quiet');startLeave(c,c.ate?true:'drinks');}
+    break;}
+  case'lostGo':{setExpr(c,'happy');if(!c.path){if(t<.7){misStand(c,t);break;}g.position.y=0;c.path=findPath(g.position.x,g.position.z,...LKS[0]);}
+    c.body.rotation.z=Math.sin(t*2.2)*.07;if(g.position.z>-3.3&&!GUIDE.some(G=>G.c===c)){const hb=hitBox(.62,1.6,.62,g.position.x,.95,g.position.z,{prompt(){return`<b>${c.name}を席へ案内する</b>`;},press(){lostBack(c);}});hb.userData.prio=true;GUIDE.push({c,hb});}
+    if(followPath(c,dt,1.0)){c.state='lostIn';c.st=0;c.li=0;c.path=null;say(c,c.gara?'お? なんやここ、厨房やんけ':'わぁ〜、厨房だぁ…','');}
+    break;}
+  case'lostIn':{c.lt+=dt;if(c.lt>5&&misCrew()){lostBack(c,misCrew());break;}
+    if(c.path){c.body.rotation.z=Math.sin(c.lt*2.2)*.07;if(followPath(c,dt,.85)){c.path=null;c.st=0;c.sd=0;}break;}
+    legsWalk(c,dt,false);c.body.rotation.z=Math.sin(c.lt*1.5)*.05;
+    if(c.li<3){faceTo(c,c.li===1?0:Math.PI*.8,dt,3);headTo(c,Math.sin(c.lt*.9)*.5,.12,0,dt,2);if(c.li&&!c.sd){c.sd=1;say(c,c.li===1?'…あれぇ、トイレどこぉ…?':pick(['いい匂〜い…','唐揚げ、1個もらっていい?']),'quiet');}
+      if(t>5){c.li++;c.sd=0;c.path=c.li<3?findPath(g.position.x,g.position.z,...LKS[c.li]):findPath(g.position.x,g.position.z,2.46,-2.2);}break;}
+    // nobody came: the beer tap is right there
+    faceTo(c,Math.PI,dt,5);armTo(c,0,'counter',dt,5);if(!c.sd){c.sd=1;say(c,c.gara?'お、セルフかいな。気が利くのぉ':'あ、セルフサービスだぁ〜♪','loud');sfx.pour('beer');}
+    if(t>3.2){W.log.push({name:c.name,line:'(厨房で勝手に生ビールを注いで飲んだ)'});if(c.glassMesh)scene.remove(c.glassMesh);c.dGlass={comp:{beer:9},abv:DRINKS.beer.abv,kind:'beer',left:1,label:'生ビール'};c.glassMesh=makeGlassMesh(c.dGlass,1);scene.add(c.glassMesh);placeGlassRest(c);c.dOrder=null;c.seat.ver++;c.sipT=4;say(c,'うまぁ〜い','quiet');c.state='fromToilet';c.st=0;c.path=null;}
+    break;}}}
+
+// ---- as it is seen: the mugs on the mat, the ones between my fingers, a puddle spreading, a mug rolling over
+const MGV={v:-1,m:[],L:null,GL:{k:'mug',z:[],o:[0,0,0]}},FAN=[0,-1.32,-2.62];
+function mugFan(o,L,x,y,mir,from=0){const X=[];L.forEach((c,i)=>{const a=FAN[i+from]*(mir?-1:1),g=mugBase(24),D=g.userData.mug;D.keep=1;g.position.set(x-.0815*Math.cos(a),y-.072,.0815*Math.sin(a));g.rotation.y=a;glassSet(g,{comp:c},1);D.vol=D.tv;g.traverse(q=>{q.frustumCulled=false;q.raycast=()=>{};q.userData.noFX=1;});o.add(g);X.push(g);});return X;}
+function heldLeft(h){if(MGV.L){held.parent.remove(MGV.L);MGV.L=null;}const L=isGlass(h)&&h.more?h.more.slice(2):[];if(!L.length)return;const o=MGV.L=new THREE.Group();mugFan(o,L,0,0,1);held.parent.add(o);}
+function leftPose(){const o=MGV.L;if(!o)return;o.visible=!phoneShown&&!!heldMesh&&heldMesh.visible&&held.visible;const h=held.position,D=HDP;o.position.set(-(h.x-D.sx)+D.sx,h.y-.004,h.z);o.rotation.set(-held.rotation.x,Math.PI-held.rotation.y,-held.rotation.z,'YXZ');o.rotation.set(0,Math.PI+.16,0);o.rotateX(-.05);}
+function mishVis(dt,on){if(!on)return;
+  if(MGV.v!==mugTV){MGV.v=mugTV;vis(()=>MUGT.forEach((c,i)=>{let g=MGV.m[i];if(c&&!g){g=MGV.m[i]=mugBase(48);g.userData.mug.keep=1;const p=MGP(i);g.position.set(...p);g.rotation.y=-.9-.12*(i%2);scene.add(g);}if(g){g.visible=!!c;if(c){glassSet(g,{comp:c},1);const D=g.userData.mug;D.vol=D.tv;if(D.liq)D.liq.visible=D.tv>0;}}}));}
+  messes.forEach(M=>{const w=M.wv;if(!w)return;if(w.t<9){w.t+=dt;M.vm.userData.U.uG.value=1-.85*Math.exp(-w.t/w.g);}
+    if(M.fm&&w.t<9){const t=w.t,f=Math.min(1,t/.26),e=f*f,r=Math.exp(-Math.max(0,t-.26)*1.9)*Math.sin(Math.max(0,t-.26)*6.5)*.9;M.fm.rotation.set(-e*Math.PI/2,M.fa+Math.PI,0);M.fm.rotateY(r+.9);M.fm.position.set(Math.sin(M.fa)*.02*e+r*.035*Math.cos(M.fa),.0415*e,Math.cos(M.fa)*.02*e-r*.035*Math.sin(M.fa));}});}
 
 /* ================= days off: drop in at 呑兵衛 as a customer (opens at 18:00, run by whoever is on that day) ================= */
 const GUEST_MENU=[['beer','d'],['highball','d'],['sour','d'],...ITEM_KEYS.map(k=>[k,'f'])];
@@ -4732,7 +4875,7 @@ function actUp(){input.act=false;}
 /* ================= held item ================= */
 const held=new THREE.Group();held.position.set(.22,-.31,-.42);camera.add(held);
 let heldV=-1,heldMesh=null;const HELD0={p:[0,0,0],r:[0,0,0]};
-function refreshHeld(){const same=heldMesh&&heldMesh.userData.mug&&isGlass(hand);
+function refreshHeld(){const same=heldMesh&&heldMesh.userData.mug&&isGlass(hand)&&mugN(hand)<2&&!heldMesh.userData.xs;heldLeft(hand);
   if(!same){if(heldMesh){held.remove(heldMesh);heldMesh=null;}
   if(hand){const G=gripKind(hand);if(G.k==='mug')G.o=[0,0,0];heldMesh=hand.type==='goods'&&isDrinkGood(hand.g)?heldDrink(hand):isGlass(hand)?heldMug(hand):itemMesh(hand);heldMesh.userData.gk=G;
     if(!heldMesh.userData.sip&&!heldMesh.userData.mug){heldMesh.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};});HELD0.p=G.k==='hang'?[.02,.085-G.o[1]*heldMesh.scale.x,-.10]:G.two?[-.22,.075,-.12]:hand.type==='weapon'?[-.03,.07,.0]:G.k==='rim'?[-.065,.115,-.10]:[-.045,.095,-.05];HELD0.r=G.k==='hang'?[0,Math.PI/2,0]:hand.type==='weapon'?[0,0,0]:G.k==='rim'&&!G.two?[.55,0,0]:G.two?[.30,0,0]:G.k==='palm'||G.k==='ball'?[.28,0,0]:[.12,0,-.10];heldMesh.position.set(...HELD0.p);heldMesh.rotation.set(...HELD0.r);}held.add(heldMesh);}}
@@ -4767,7 +4910,7 @@ function reset(){
   cops.forEach(p=>scene.remove(p.g));cops.length=0;messes.slice().forEach(removeMess);spawnRegulars();toiletUser=null;doors.forEach(d=>{d.open=false;d.npcT=0;});
   seats.forEach(s=>{s.c=null;if(s.plate)scene.remove(s.plate.mesh);s.plate=null;s.leaving=null;s.guest=null;s.ver++;setSlip(s);});
   fryers.forEach(f=>{if(f.mesh)f.basket.remove(f.mesh);f.food=null;f.mesh=null;f.up=false;});menuReset();W.sabaT=-999;SG.vs=[];
-  shelf=null;refreshShelf();setHand(null);
+  shelf=null;refreshShelf();if(hand)hand.more=null;setHand(null);
   const dirty=DAY.n<=1?0:CARRYDAY.ret;returns=Array.from({length:dirty},()=>newPlate(.8+R()*.2));refreshReturns();
   rack=Array.from({length:PLATES-dirty},()=>newPlate(0));refreshRack();PASS.forEach(sl=>{sl.pl=null;sl.seat=null;sl.ck=null;refreshPass(sl);});seats.forEach(s=>s.bk=null);
   subsEl.innerHTML='';PUTS.splice(0).forEach(putEnd);PUTH=PUTG=null;
@@ -4983,7 +5126,7 @@ async function mpResumeBoot(){let d=null;try{let raw=sessionStorage.getItem('ope
     step();};
   join();}
 function hashState(){let h=RS|0;const mix=v=>{h=Math.imul(h^(Math.round(v*100)|0),2654435761)>>>0;};
-  mix(W.money);mix(customers.length);mix(regulars.length);mix(messes.length);players.forEach((p,i)=>{mix(p.pos.x);mix(p.pos.z);const c=i===cur?CAR:p.car;if(c){mix(c.x);mix(c.z);}const b=ballOf(i);if(b){mix(b.x);mix(b.z);}});persons().forEach(p=>{mix(p.g.position.x);mix(p.g.position.z);});mix(menuHash());return h>>>0;}
+  mix(W.money);mix(mugCnt());players.forEach((p,i)=>mix(mugN(i===cur?hand:p.hand)));mix(W.misT||0);mix(customers.length);mix(regulars.length);mix(messes.length);players.forEach((p,i)=>{mix(p.pos.x);mix(p.pos.z);const c=i===cur?CAR:p.car;if(c){mix(c.x);mix(c.z);}const b=ballOf(i);if(b){mix(b.x);mix(b.z);}});persons().forEach(p=>{mix(p.g.position.x);mix(p.g.position.z);});mix(menuHash());return h>>>0;}
 function quantize(){const q=v=>Math.round(v*1e4)/1e4;players.forEach((p,i)=>{p.pos.x=q(p.pos.x);p.pos.z=q(p.pos.z);const b=ballOf(i);if(b)['x','z','y','vx','vz','vy'].forEach(k=>b[k]=q(b[k]));});
   players.forEach((p,i)=>{const c=i===cur?CAR:p.car,b=i===cur?BIKE:p.bike;if(c)['x','z','h','v','st','rpm'].forEach(k=>c[k]=q(c[k]));if(b)['x','z','h','v'].forEach(k=>b[k]=q(b[k]));});persons().forEach(p=>{const g=p.g.position;g.x=q(g.x);g.y=q(g.y);g.z=q(g.z);p.g.rotation.y=q(p.g.rotation.y);});}
 function startMulti(seed){
@@ -7005,7 +7148,7 @@ function figPhone(c){if(!c.myPhone){c.myPhone=vis(phoneProp);c.rig.arms[0].hand.
 function figSet(ob,g,G){const M=_fM[3].copy(gripT(G)),s=ob.scale.x;M.elements[12]*=s;M.elements[13]*=s;M.elements[14]*=s;M.invert().premultiply(g.M).decompose(ob.position,ob.quaternion,_gV[1]);}
 // o: {h: what is in the hand, v: its version, sip, phone, mic, wash, pour}
 function figHands(c,o,dt){const r=c.rig;if(!r.fg)return false;const h=o.h,A=r.arms,dk=h&&h.type==='goods'&&isDrinkGood(h.g);c.g.updateMatrixWorld(true);
-  if(c.hv!==o.v){c.hv=o.v;const mug=c.item&&c.item.userData.mug;if(mug&&isGlass(h))vis(()=>glassSet(c.item,h,1));else{if(c.item&&c.item.parent)c.item.parent.remove(c.item);c.item=null;c.gk=gripKind(h);if(h){c.item=vis(()=>itemMesh(h));c.item.traverse(q=>{q.raycast=()=>{};q.userData.noFX=1;q.frustumCulled=false;});}}}
+  if(c.hv!==o.v){c.hv=o.v;const mug=c.item&&c.item.userData.mug,nx=mugN(h);if(c.item2){if(c.item2.parent)c.item2.parent.remove(c.item2);c.item2=null;}if(mug&&isGlass(h)&&nx<2&&!c.item.userData.xs)vis(()=>glassSet(c.item,h,1));else{if(c.item&&c.item.parent)c.item.parent.remove(c.item);c.item=null;c.gk=gripKind(h);if(h){c.item=vis(()=>itemMesh(h));if(nx>1){vis(()=>{c.item.userData.xs=mugFan(c.item,h.more.slice(0,2),.0815,.072,0,1);if(nx>3){c.item2=mugBase(24);c.item2.userData.mug.keep=1;glassSet(c.item2,{comp:h.more[2]},1);mugFan(c.item2,h.more.slice(3),.0815,.072,1,1);c.item2.traverse(q=>{q.raycast=()=>{};q.userData.noFX=1;q.frustumCulled=false;});}});}c.item.traverse(q=>{q.raycast=()=>{};q.userData.noFX=1;q.frustumCulled=false;});}}}
   const busy=o.busy,s=o.phone||o.mic?1:0,G=c.gk,it=c.item;let L=null,Rr=null,gl=null,gr=null;const put=(i,g,O)=>{if(i){L=O;gl=g;}else{Rr=O;gr=g;}};
   if(it){it.visible=!busy||h.type!=='weapon';if(dk)drinkState(it,h);const g=c_g(c,s,G.k,...G.z),ph=A[s].hand;if(it.parent!==ph)ph.add(it);figSet(it,g,G);const sp=dk||h.type==='glass'?o.sip||0:0;
     if(!busy){const kd=h.type==='weapon'?'weapon':G.two?'raw':G.k,O=figPlace(c,GPOS[kd],s,G.k==='mug'||G.k==='hang',_fM[0]);
@@ -7013,7 +7156,7 @@ function figHands(c,o,dt){const r=c.rig;if(!r.fg)return false;const h=o.h,A=r.ar
         const e=sp*sp*(3-2*sp),lf=h.type==='glass'?clamp(gSum(h)/6,0,1):h.left==null?1:h.left,an=(h.type==='glass'?.35+1.0*(1-lf):.95+.70*(1-lf))*e,hj=r.headJ,m=hj.localToWorld(_gV[2].set(0,.052,.112)),up=_gV[3].set(0,Math.cos(an),-Math.sin(an)),q=_gQ[2].setFromEuler(_gE.set(an,0,0));
         const M=_fM[1].compose(_gV[1].set(0,0,0),q,_f1);if(s)M.premultiply(_fMir).multiply(G.k==='mug'?_fMz:_fMir);M.premultiply(_fR).premultiply(_fM[2].extractRotation(c.g.matrixWorld));_gQ[1].setFromRotationMatrix(M);
         const off=G.k==='mug'?_gV[0].set(-.0815,.073,-.040):_gV[0].set(0,h.type==='goods'?({can:.060,small:.055,cup:.055,bottle:.10,big:.15}[GOODS[h.g].k]||.06):.06,-.018);off.applyQuaternion(_gQ[1]).negate().add(m);O.decompose(_gV[1],_gQ[0],_gV[3]);_gV[1].lerp(off,e);_gQ[0].slerp(_gQ[1],e);O.compose(_gV[1],_gQ[0],_f1);}
-      put(s,g,O);if(G.two&&!s)put(1,c_g(c,1,G.k,...G.z),figPlace(c,GPOS.raw,1,0,new THREE.Matrix4()));
+      put(s,g,O);if(c.item2){c.item2.visible=!s;if(!s){const g1=c_g(c,1,'mug');if(c.item2.parent!==A[1].hand)A[1].hand.add(c.item2);figSet(c.item2,g1,G);put(1,g1,figPlace(c,GPOS.mug,1,1,new THREE.Matrix4()));}}if(G.two&&!s)put(1,c_g(c,1,G.k,...G.z),figPlace(c,GPOS.raw,1,0,new THREE.Matrix4()));
       if(o.wash&&h.type==='plate'){const M=new THREE.Matrix4().compose(new THREE.Vector3(-3.252,1.055,-.952),new THREE.Quaternion().setFromEuler(new THREE.Euler(-.5,0,0)),_f1),eye=r.headJ.getWorldPosition(new THREE.Vector3()),y=new THREE.Vector3(0,1,0).transformDirection(M),z=eye.sub(_gV[0].setFromMatrixPosition(M));z.addScaledVector(y,-z.dot(y)).normalize();M.makeBasis(new THREE.Vector3().crossVectors(y,z),y,z).setPosition(-3.252,1.055,-.952);
         const g1=c_g(c,1,G.k,...G.z);if(it.parent!==A[1].hand)A[1].hand.add(it);figSet(it,g1,G);put(1,g1,M);const sw=spongeFor(M,glNow(),1,new THREE.Matrix4());if(!c.spg){c.spg=vis(sponge);A[0].hand.add(c.spg);}const g0=c_g(c,0,'palm',.092,.018,.060);c.spg.position.setFromMatrixPosition(g0.M);c.spg.quaternion.setFromRotationMatrix(g0.M);c.spg.visible=true;put(0,g0,sw);}else if(c.spg)c.spg.visible=false;}}
   else if(c.spg)c.spg.visible=false;
@@ -7047,6 +7190,7 @@ function selfHands(dt){const m=SELF.m;if(!m||!m.g.visible||!m.rig.fg||!m.g.paren
   if(G){const w=KV.e>0&&KV.spg&&G.round,i=w?0:s;g[i]=c_g(m,i,G.k,...G.z);T[i]=gripWorld(it,G,_gM[0],eye);
     if(G.two&&!ph){g[1]=c_g(m,1,G.k,...G.z);T[1]=gripWorld(it,G,_gM[1],eye);}
     if(w){const e=KV.e*KV.e*(3-2*KV.e);g[1]=c_g(m,1,G.k,...G.z);T[1]=_gM[1].copy(T[0]);if(e>.25){g[0]=c_g(m,0,'palm',.092,.018,.060);KV.spg.updateWorldMatrix(true,false);T[0]=_gM[0].copy(KV.spg.matrixWorld);}}}
+  if(MGV.L&&MGV.L.visible&&!ph&&!off&&it&&!pg){g[1]=c_g(m,1,'mug');T[1]=gripWorld(MGV.L,MGV.GL,_gM[1],eye);}
   if(PV.bk&&PV.be>0&&!ph&&!off){const st=PSTN[PV.bk],B=PV.bt[PV.bk];if(st&&B){g[1]=c_g(m,1,'cyl',gripR(st.g)*.1*st.gs);T[1]=gripWorld(B,PV.gG&&PV.gG.b===PV.bk?PV.gG:(PV.gG={b:PV.bk,o:[0,st.h*.36,0]}),_gM[1]);armSide(T[1],A[1]);}}
   for(const k in TOOLS){const t=TOOLS[k],i=t.hand;if(t.me&&!ph&&!off){g[i]=c_g(m,i,'cyl',t.R);T[i]=armSide(gripWorld(t.g,t.G,_gM[i]),A[i]);rate=12;}}
   if(mic&&!ph){g[0]=c_g(m,0,'cyl',.0145);T[0]=gripWorld(STORES.karaoke.krMy,GMIC,_gM[0]);}
@@ -7391,7 +7535,7 @@ function jobHall(p){
   if(ck){p.clr=ck;p.clrP=0;p.q=[{go:clutterSpot(ck)},{until:dt=>{armTo(p,0,'chop',dt,6);armTo(p,1,'chop',dt,6);headTo(p,0,-.5,0,dt,4);if(!clutterKeys().includes(ck))return true;p.clrP+=dt/2.4;if(R()<dt*5)sfx.clink(.9);
       if(p.clrP>=1){const st=clearClutter(ck);if(st)crewCarry(p,st);return true;}return false;}},
     {fn:()=>{p.clr=null;if(!p.ch)return;p.q.push({go:SPOT.retH},{wait:.3},{fn:()=>{returnPlates(p.ch);crewCarry(p,null);}});}}];return true;}
-  const M=messes.find(M=>M.m.position.y<.3&&!M.ck);
+  const M=messes.find(M=>(M.m.position.y<.3||M.kind==='spill')&&!M.ck);
   if(M){M.ck=p;const [x,z]=nearestWalkablePt(M.x,M.z+.45);p.q=[{go:[x,z,Math.atan2(M.x-x,M.z-z)]},
     {until:dt=>{if(messes.indexOf(M)<0)return true;armTo(p,0,'chop',dt,6);armTo(p,1,'chop',dt,6);headTo(p,0,-.6,0,dt,4);M.amt-=dt*.3;messShow(M);if(R()<dt*5)sfx.wipe();if(M.amt<=0){removeMess(M);if(R()<.5)say(p,'はーい、きれいになりましたー','quiet');return true;}return false;}}];return true;}
   return null;}
@@ -7535,7 +7679,7 @@ function crewStep(dt){if(!CREW_NOW.length)return;const mins=W.t/W.dur*180;
         if(D('reg'))Q.push({go:SPOT.reg},{fn:()=>{p.regT=W.t+40+(R()<.2?30:0);say(p,'レジ締めやっとくね','quiet');}});
         p.q=Q;return;}
       if(D('dish')&&(returns.length||customers.length)){if(!jobDish(p,true)&&!p.q.length)p.q=[{wait:1}];return;}
-      if(D('hall')&&(messes.some(M=>M.m.position.y<.3)||seats.some(s=>s.plate)||clutterKeys().length||customers.some(c=>c.state==='passout'&&!c.wk))&&jobHall(p))return;
+      if(D('hall')&&(messes.some(M=>M.m.position.y<.3||M.kind==='spill')||seats.some(s=>s.plate)||clutterKeys().length||customers.some(c=>c.state==='passout'&&!c.wk))&&jobHall(p))return;
       if(D('reg')&&p.regT){if(W.t<p.regT||customers.length)return;if(!W.regDone){W.regDone=true;sub(p.name,W.t-p.regT>1?'…よし、レジ合った!(30分数え直した)':'レジ締め、OKです','quiet');}}
       {const po=customers.find(c=>c.state==='passout'&&!c.cs&&!c.wk);
         if(po&&MALE.has(p.crew)&&W.t>W.dur+20){po.wk=p;p.q=[{go:SPOT.seatH(po.seat)},{fn:()=>say(p,'…しゃーない、俺が外まで連れてきます','')},{wait:2.5,pose:'chop'},
@@ -8872,6 +9016,19 @@ void main(){vec3 V=normalize(cameraPosition-vP),Z=normalize(vN);if(dot(Z,V)<0.)Z
   float nn=n2(vL.xz*24.+uSp.xy*9.)*.55+n2(vL.xz*62.-uSp.xy*14.)*.45,near=exp(-dot(vL.xz-uSp.xy,vL.xz-uSp.xy)*160.),su=uSu*smoothstep(.60-.32*near-.08*uSu,.70-.22*near-.05*uSu,nn+.08)*(1.-.92*sh*uK);vec2 c1=cl(vL.xz*260.),c2=cl(vL.xz*620.);float bb=.98+.26*smoothstep(.18,-.05,c1.x)+.16*smoothstep(.16,.0,c2.x);
   float wh=clamp(max(su*.94,uK*.10*sh+cov*.03*uK),0.,1.);float a=clamp((F*cov+wh),0.,1.);vec3 c=(s*F*cov*(1.-su*.7)+vec3(.97,.985,1.)*E*bb*wh);a*=1.-smoothstep(.160,.166,R0);gl_FragColor=vec4(agx(c/max(F*cov+wh,.01))*a,a);}`;
 GLFS.drop=H+`uniform vec3 uTi;void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);float nv=clamp(dot(N,V),0.,1.),F=.05+.95*pow(1.-nv,3.);vec3 R=reflect(-V,N),c=envAt(vP,refract(-V,N,.75),.2)*uTi+envAt(vP,R,.05)*F+lampS(vP,R,60.)*.8+uTi*irr(vP,N)*.12;gl_FragColor=vec4(agx(c),.35+.6*F);}`;
+// something spilt: a thin flat pool with a rounded rim, drops thrown around it, a little foam where it was beer
+GLFS.wet=H+`uniform float uG,uA,uFo;uniform vec3 uC;uniform vec2 uSd;
+float wh_(vec2 p){float s=.66+.62*(n2(p*1.9+uSd)-.5)+.34*(n2(p*4.6+uSd+5.)-.5)+.08*(n2(p*13.+uSd)-.5);return s*(.18+.82*uG)-length(p)*.98-(1.-uA)*.62;}
+void main(){vec2 p=vL.xz*2.;float r=length(p),t=wh_(p),e=.012;vec2 c=cl(p*6.5+uSd);float dr=smoothstep(.02,-.06,c.x)*step(.70,c.y)*smoothstep(1.,.78,r)*step(r*.95,.25+uG)*smoothstep(.25,.6,uA);
+  float in_=max(smoothstep(0.,.022,t),dr);if(in_<.01)discard;vec2 g=vec2(wh_(p+vec2(e,0.))-t,wh_(p+vec2(0.,e))-t)/e;g*=exp(-max(t,0.)*22.)*.55;g+=(vec2(n2(vP.xz*38.),n2(vP.zx*38.+7.))-.5)*.035;
+  vec3 V=normalize(cameraPosition-vP),N=normalize(vec3(-g.x,1.,-g.y));float nv=clamp(dot(N,V),0.,1.),F=.03+.97*pow(1.-nv,5.);vec3 R=reflect(-V,N);R.y=abs(R.y);vec3 s=envAt(vP,R,.05)*1.25+lampS(vP,R,300.),E=irr(vP,vec3(0.,1.,0.));
+  float d=smoothstep(0.,.35,t),a0=mix(.16,.34,d),rim=exp(-pow((t-.012)*70.,2.))*.16;
+  vec2 b=cl(p*34.+uSd),b2=cl(p*80.);float fo=uFo*smoothstep(.50,.86,n2(p*4.2+uSd*2.)*.55+n2(p*11.)*.25+n2(p*29.)*.20+.10*exp(-t*9.))*(.30+.70*max(smoothstep(.10,-.10,b.x),.6*smoothstep(.10,-.05,b2.x)))*smoothstep(0.,.05,t);
+  float a=clamp(F+(a0+rim)*(1.-F)+fo*.8*(1.-F),0.,1.);vec3 o=s*F+uC*uC*E*.42*(a0+rim)*(1.-F)+vec3(1.,.95,.84)*E*fo*.62*(1.-F);gl_FragColor=vec4(agx(o/max(a,.01))*a,a)*in_;}`;
+
+// broken glass: thick bits, pale at the broken edges, catching the lamps
+GLFS.shd=H+`void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;float nv=clamp(dot(N,V),0.,1.),F=.05+.95*pow(1.-nv,4.);vec3 R=reflect(-V,N);float g=n2(vP.xz*420.),gl=pow(n2(vP.xz*130.+vP.y*90.),9.)*3.;
+  vec3 s=envAt(vP,R,.04)*1.5+lampS(vP,R,90.),E=irr(vP,N);float w=clamp(.05+.16*vH+.34*pow(1.-nv,2.2)+.05*g,0.,.8);vec3 c=vec3(.80,.93,.90)*E*(.55+.35*vH)*w+s*(F+.05)+vec3(1.,.96,.88)*gl*uW.x*.8;float a=clamp(w+F+gl*.6,0.,1.);gl_FragColor=vec4(agx(c/max(a,.01))*a,a);}`;
 GLFS.vom=H+VOMF+`void main(){vec3 N;float so,th;vec4 k=vomS(vL.xz,N,so,th);if(k.a<.01)discard;vec3 V=normalize(cameraPosition-vP),R=reflect(-V,N),L=normalize(vec3(clamp(vP.x,-5.6,5.6)*.85+.35,2.55,vP.z>-3.45?-1.9:-5.2)-vP);float nv=clamp(dot(N,V),0.,1.),F=.035+.965*pow(1.-nv,5.);
   vec3 c=k.rgb*.66*(irr(vP,N)*.62+vec3(1.,.94,.84)*uW.x*.62*max((dot(N,L)+.25)/1.25,0.)+.02)+(envAt(vP,R,mix(.10,.32,so))*1.1+lampS(vP,R,mix(210.,60.,so))*mix(.55,.22,so))*F*1.5;vec3 N1=normalize(N+vec3(n2(vP.xz*63.)-.5+(n2(vP.xz*150.)-.5)*.5,0.,n2(vP.zx*57.+4.)-.5+(n2(vP.zx*140.)-.5)*.5)*.36*(1.-so)),R1=reflect(-V,N1);float gl=smoothstep(.02,.09,th)*(1.-.55*so)*uW.x;vec3 e=envAt(vP,R1,.06);c+=(lampS(vP,R1,260.)*.10+e*smoothstep(.10,.55,dot(e,vec3(.333)))*.13+vec3(1.,.95,.86)*pow(max(dot(R1,normalize(vec3(.25,.82,-.42))),0.),260.)*.30)*gl;gl_FragColor=vec4(agx(c),min(1.,k.a+dot(c,vec3(.333))*gl*.15));}`;
 GLFS.vomj=H+`void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;float an=N.x*2.6+N.z*3.4,a=n2(vec2(vH*52.,an)),b=n2(vec2(vH*170.,an*2.+5.));vec2 q=cl(vec2(vH*96.,an*1.6));vec3 al=mix(vec3(.31,.215,.088),vec3(.16,.095,.034),smoothstep(.35,.8,a));al=mix(al,vec3(.50,.38,.17),smoothstep(.5,.85,b)*.6);al=mix(al,q.y>.8?vec3(.52,.15,.03):q.y>.5?vec3(.74,.66,.46):vec3(.20,.10,.03),smoothstep(.16,.04,q.x)*.8);
@@ -9841,7 +9998,7 @@ Object.assign(sfx,{tamb(){burst(.05,1500,.12,'bandpass');[0,.012,.028].forEach(d
 /* ================= drinks in the hand: a real can, bottle or cup, gripped; hold 飲む and it goes down for exactly as long as I hold =================
    How much is left, when it is empty and what it does to me live in the simulation (hand.left, P.sip); hands, tilt and level are only drawn. */
 const SIPT={can:6,bottle:8,small:2.6,big:22,cup:4.5},isSipGood=h=>!!h&&h.type==='goods'&&!!h.paid&&isDrinkGood(h.g);
-function sipKind(){if(P.phone||CARRY.c||W.transit||P.jail||(W.outside&&(CAR.inCar||BIKE.riding)))return'';if(isSipGood(hand))return'g';return isGlass(hand)&&gSum(hand)>.05&&locOf(cur)==='shop'?'l':'';}
+function sipKind(){if(P.phone||CARRY.c||W.transit||P.jail||(W.outside&&(CAR.inCar||BIKE.riding)))return'';if(isSipGood(hand))return'g';return isGlass(hand)&&mugN(hand)<2&&gSum(hand)>.05&&locOf(cur)==='shop'?'l':'';}
 function sipStep(q,inp,dt){const k=sipKind(),on=!!(inp.dk&&k&&!P.sipL&&!(k==='g'&&hand.left<=0));if(!inp.dk){P.sipL=0;P.sipS=0;}
   if(on&&k==='g'&&!hand.open){hand.open=1;if(hand.left==null)hand.left=1;P.sipD=.5;sfx.canOpen(GOODS[hand.g].k);}
   if(P.sipD>0)P.sipD-=dt;else P.sip=clamp((P.sip||0)+(on?dt/.42:-dt/.34),0,1);
@@ -9936,7 +10093,7 @@ function heldPose(dt){const sip=heldMesh&&heldMesh.userData.sip,gl=!sip&&heldMes
   HDP.on=1;const D=HDP,tg=MP.on?((input.drk&&!P.sipL&&!(sip&&hand.left<=0)&&(sip?hand.open&&!(P.sipD>0):1))?1:0):P.sip||0;D.e+=clamp(tg-D.e,-dt/.34,dt/.42);if(!MP.on)D.e=tg;const e=D.e*D.e*(3-2*D.e),lf=sip?(hand.left==null?1:hand.left):clamp(gSum(hand)/6,0,1),mr=phoneShown?-1:1;
   let dy=view.yaw-D.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));D.yaw=view.yaw;const dp=view.pitch-D.pitch;D.pitch=view.pitch;D.sx+=(clamp(dy*.5,-.05,.05)-D.sx*.0)*1-D.sx*Math.min(1,dt*9);D.sy+=clamp(dp*.4,-.04,.04)-D.sy*Math.min(1,dt*9);
   const mv=players[me]&&players[me].moved,t=performance.now()/1000,w=mv?1:.12,k=DRK.k,gu=e>.98&&(P.sipG||0)<.2?Math.sin((P.sipG||0)/.2*Math.PI)*.004:0;
-  if(gl){mugPose(dt,e,lf,mr,gu,w,t,k);return;}const x0=.165*mr,y0=sip?-.170:-.235,z0=-.37;held.position.set(x0+(-.006-x0)*e+D.sx+Math.sin(bob*.5)*.007*w+Math.sin(t*.8)*.012*k*(1-e),y0+(-.112-y0)*e+D.sy*(1-e)+Math.abs(Math.cos(bob*.5))*.007*w+Math.sin(t*1.4)*.002+gu,z0+(-.168-z0)*e);
+  if(gl){mugPose(dt,e,lf,mr,gu,w,t,k);const sl=P.slo||0;if(sl>.05&&!phoneShown){held.position.y+=Math.sin(t*23)*.004*sl;held.position.x+=Math.sin(t*17.3)*.004*sl;held.rotation.z+=Math.sin(t*19)*.05*sl;}if(mugN(hand)>1)held.position.x+=.035;leftPose();mugDip();return;}if(MGV.L)MGV.L.visible=false;const x0=.165*mr,y0=sip?-.170:-.235,z0=-.37;held.position.set(x0+(-.006-x0)*e+D.sx+Math.sin(bob*.5)*.007*w+Math.sin(t*.8)*.012*k*(1-e),y0+(-.112-y0)*e+D.sy*(1-e)+Math.abs(Math.cos(bob*.5))*.007*w+Math.sin(t*1.4)*.002+gu,z0+(-.168-z0)*e);
   held.rotation.set((.12+(1.16+.78*(1-lf)-.12)*e),(.10*mr)*(1-e),(-.10*mr)*(1-e)+Math.sin(t*1.1)*.10*k*(1-e));
   if(sip){sip.rotation.y=-.34*mr*(1-e);drinkState(sip,hand);
     const s=skyMode(),am=W.outside||W.home&&!HOME.lightOn?(s==='day'?1:s==='dusk'?.86:.74):1;if(D.am!==am||D.n!==DKA.length){D.am=am;D.n=DKA.length;DKA.forEach(m=>{if(m.isMeshMatcapMaterial)m.color.copy(m.userData.c0).multiplyScalar(am);});}}}
@@ -9967,7 +10124,7 @@ function pourParts(G){const L=[];for(const k of['whisky','shochu','lemon']){cons
   const src=mugGeo(24),P=src.attributes.position,N=src.attributes.normal,T=src.attributes.th,p=[],n=[],t=[],ix=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++){const a=(i*2+j)*.8+2,c=Math.cos(a),s=Math.sin(a),o=p.length/3;for(let v=0;v<P.count;v++){const x=P.getX(v),y=-P.getY(v),z=P.getZ(v),q=N.getX(v),w=-N.getY(v),r=N.getZ(v);p.push(2.95-.115+i*.115+x*c+z*s,.96+.012+.1455+y,-3.06-.11+j*.11-x*s+z*c);n.push(q*c+r*s,w,-q*s+r*c);t.push(T.getX(v));}for(let v=0;v<src.index.count;v++)ix.push(o+src.index.getX(v));}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('th',new THREE.Float32BufferAttribute(t,1));g.setIndex(ix);const m=new THREE.Mesh(g,glSh('mug',{uCold:{value:0},uLv:{value:0},uS:{value:1}},Object.assign({side:2,depthWrite:false},GLB)));m.renderOrder=5;m.raycast=()=>{};m.userData.noOcc=1;G.add(m);}
 const _a1=new THREE.Vector3(),_a2=new THREE.Vector3(),_a3=new THREE.Vector3(0,-1,0),_qa=new THREE.Quaternion(),_qb=new THREE.Quaternion(),_qc=new THREE.Quaternion(),_ea=new THREE.Euler();
-function heldMug(h){const o=new THREE.Group(),m=mugBase(48),D=m.userData.mug;D.hold=1;m.position.set(-.0815,-.0720,0);o.add(m);o.userData.mug=m;o.traverse(q=>{q.frustumCulled=false;q.raycast=()=>{};});glassSet(m,h,1);PV.c=null;return o;}
+function heldMug(h){const o=new THREE.Group(),m=mugBase(48),D=m.userData.mug;D.hold=1;m.position.set(-.0815,-.0720,0);o.add(m);o.userData.mug=m;o.traverse(q=>{q.frustumCulled=false;q.raycast=()=>{};});glassSet(m,h,1);PV.c=null;if(h.more&&h.more.length)o.userData.xs=mugFan(o,h.more.slice(0,2),0,0,0,1);return o;}
 // ---- the stream: a tube along a path that is worked out again every frame
 const JET={n:18,k:8};function jet(){if(JET.m)return JET;const g=new THREE.BufferGeometry(),{n,k}=JET;JET.p=new Float32Array(n*k*3);JET.q=new Float32Array(n*k*3);JET.h=new Float32Array(n*k);const I=[];for(let i=0;i<n-1;i++)for(let j=0;j<k;j++){const a=i*k+j,b=i*k+(j+1)%k;I.push(a,a+k,b,b,a+k,b+k);}
   g.setAttribute('position',new THREE.BufferAttribute(JET.p,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('normal',new THREE.BufferAttribute(JET.q,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('th',new THREE.BufferAttribute(JET.h,1).setUsage(THREE.DynamicDrawUsage));g.setIndex(I);
@@ -10122,7 +10279,7 @@ function vomPhong(U){const m=new THREE.MeshPhongMaterial({color:0xffffff,shinine
     s.fragmentShader='varying vec3 vLp;\n'+VOMN+VOMF+s.fragmentShader.replace('#include <map_fragment>','vec3 vN_;float so,th;vec4 vc=vomS(vLp.xz,vN_,so,th);if(vc.a<.01)discard;diffuseColor=vec4(mix(vec3(dot(pow(vc.rgb,vec3(.4545)),vec3(.333))),pow(vc.rgb,vec3(.4545)),.80)*.92,vc.a);').replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(vN_,0.)).xyz);');};
   m.customProgramCacheKey=()=>'vomP';return m;}
 function vomPuddle(sc,x,y,z,s,inShop){vomBake();const U=VMU(),m=new THREE.Mesh(VMT.g,inShop?glSh('vom',U,{depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}):vomPhong(U)),a=Math.random()*6.283;m.position.set(x,y,z);m.rotation.y=a;m.scale.setScalar(s);U.uRt.value.set(Math.cos(a),Math.sin(a));m.renderOrder=2;m.raycast=()=>{};m.userData.noOcc=1;m.userData.U=U;sc.add(m);return m;}
-function messShow(M){if(M.vm)M.vm.userData.U.uA.value=clamp(M.amt,0,1);else M.m.scale.setScalar(Math.max(.04,M.amt)*M.sc);}
+function messShow(M){if(M.vm)M.vm.userData.U.uA.value=clamp(M.amt,0,1);if(!M.vm||M.kind==='glass')M.m.scale.setScalar(Math.max(.04,M.amt)*M.sc);}
 
 // ---- the stream: each piece of it left the mouth a little earlier than the one above; the three heaves show as thick and thin
 const VMH=[[.30,.80,1],[1.42,.58,.8],[2.34,.36,.55]],VMD=3.3,VMF=VMH.reduce((a,h)=>a+h[1]*h[2],0);
@@ -10175,7 +10332,7 @@ let VMB=null;function vomBuf(){if(VMB)return VMB;const sr=22050,n=sr*3.4|0,b=AC.
 sfx.vomit=function(c){if(!AC||!MIX.bus||SHOPMUTE)return;vis(()=>{const s=AC.createBufferSource(),g=AC.createGain(),p=players[me].pos,q=c&&c.g?c.g.position:c&&c.pos,d=q?Math.hypot(q.x-p.x,q.z-p.z):0;s.buffer=vomBuf();const k=c&&(c.kitT||c.type);s.playbackRate.value=(k&&k.fem?1.16:1)*(.97+Math.random()*.06);g.gain.value=.62/(1+.34*d);s.connect(g).connect(MIX.bus);s.start();});};
 // made ready a while after the shop opened, so that nothing halts the first time
 function vomWarm(){if(!VMT.C){if(!VMT.it)VMT.it=vomGen();return;}VMT.snd=1;vis(()=>{if(!VMT.J.length)VMT.J.push(vomJet());const t=new THREE.Scene(),J=VMT.J[0];if(J.on)return;const p=vomPuddle(t,0,0,0,1,true);t.add(J.m);t.add(J.d);J.m.visible=J.d.visible=true;renderer.compile(t,camera);J.m.visible=J.d.visible=false;t.remove(J.m);t.remove(J.d);t.remove(p);});}
-function kitVis(dt){if(!KV.on)kitBuild();if(KV.pre){const f=KV.pre.pop();f?fdGeo(f()):KV.pre=null;}const inShop=locOf(me)==='shop',e=washPose(dt);menuVis(dt,inShop);if(!inShop){KV.P.visible=false;KV.W.m.visible=KV.O.m.visible=false;return;}GLT.value=glNow()%600;const rn=Math.random;
+function kitVis(dt){if(!KV.on)kitBuild();if(KV.pre){const f=KV.pre.pop();f?fdGeo(f()):KV.pre=null;}const inShop=locOf(me)==='shop',e=washPose(dt);menuVis(dt,inShop);mishVis(dt,inShop);if(!inShop){KV.P.visible=false;KV.W.m.visible=KV.O.m.visible=false;return;}GLT.value=glNow()%600;const rn=Math.random;
   // ---- the fryers
   fryers.forEach((f,i)=>{const u=f.basket.parent&&f.oilU;if(!u)return;const inOil=!!f.food&&!f.up&&!W.gasOff&&f.basket.position.y<.90,r=f.food?f.food.r:0,v=inOil?clamp(1.18-r*.52,.16,1):0;f.vv=(f.vv||0)+(v-(f.vv||0))*Math.min(1,dt*(v>(f.vv||0)?7:2.2));u.uV.value=f.vv;u.uB.value+=((W.gasOff?0:1)-u.uB.value)*Math.min(1,dt*.6);
     const c=f.mesh&&f.mesh.children;if(f.food&&c){const fl=inOil?.035+.045*clamp(r*.9,0,1):0;f.fl=(f.fl||0)+(fl-(f.fl||0))*Math.min(1,dt*4);f.mesh.position.y=.004+f.fl;c.forEach((m,k)=>{const y0=m.userData.y0!=null?m.userData.y0:(m.userData.y0=m.position.y,m.userData.r0=m.rotation.x,m.position.y);const b=f.vv*(inOil?1:0);m.position.y=y0+b*.0045*Math.sin(GLT.value*(5+k)+k*2);m.rotation.x=m.userData.r0+b*.07*Math.sin(GLT.value*(3.4+k*.7)+k);});
@@ -11880,7 +12037,7 @@ function sampleInput(){
 }
 // hold the stick the same way and the walk turns into a run. Only square roots and products: identical on every phone
 const RUN_T=.9,runNew=()=>({x:0,z:-1,t:0,k:0}),runMul=k=>1+k*(W.outside?1.15:W.store==='gym'?.35:.60);
-function canRun(){return !(CARRY.c||P.phone||P.sip>.3||P.scope||P.emote||isPlate(hand)||isGlass(hand)||(hand&&hand.type==='tray'));}
+function canRun(){return !(CARRY.c||P.phone||P.sip>.3||P.scope||P.emote||isPlate(hand)||(hand&&hand.type==='tray'));}
 function runStep(r,mx,mz,dt,can){const l=Math.sqrt(mx*mx+mz*mz);if(!can||l<.75||mz>l*.4){r.t=0;r.k=Math.max(0,r.k-dt*4);return r.k;}
   const x=mx/l,z=mz/l;if(x*r.x+z*r.z<(r.k>0?.80:.93)){r.x=x;r.z=z;r.t=0;}else{const a=Math.min(1,dt*1.5),nx=r.x+(x-r.x)*a,nz=r.z+(z-r.z)*a,n=Math.sqrt(nx*nx+nz*nz)||1;r.x=nx/n;r.z=nz/n;r.t+=dt;}
   r.k=r.t>RUN_T?Math.min(1,r.k+dt*2.2):Math.max(0,r.k-dt*3);return r.k;}
@@ -11906,7 +12063,7 @@ function applyInput(q,inp,dt){
   if(P.emote){if(Math.hypot(mx,mz)>.25||P.sit)P.emote=null;else{P.emote.t+=dt;if(P.emote.k===0&&W.home&&!P.emote.sw&&P.emote.t>1.6){P.emote.sw=1;addSweat(player.x-Math.sin(yaw)*.3,player.z-Math.cos(yaw)*.3,roomOf(cur));if(cur===me)toast('汗だくだ');}if(P.emote.t>=EMOTE_T)P.emote=null;mx=0;mz=0;}}
   const l=Math.hypot(mx,mz);q.moved=l>.1;
   if(l>.001){
-    const sp=2.4*(CARRY.c?.6:1)*(W.store==='gym'?1.7:1)*runMul(rk),sn=Math.sin(yaw),cs=Math.cos(yaw);
+    const sp=2.4*(CARRY.c?.6:1)*(W.store==='gym'?1.7:1)*runMul(rk)*(mugN(hand)>3?.92:1)*(P.slpT>2.1?.25:1),sn=Math.sin(yaw),cs=Math.cos(yaw);
     const nx=player.x+(cs*mx+sn*mz)*sp*dt,nz=player.z+(-sn*mx+cs*mz)*sp*dt;
     const ps=(W.outside||W.home||W.store)?[]:persons().filter(p=>p.g.position.y>-.1),others=players.filter((o,j)=>o!==q&&!W.home&&locOf(j)===locOf(cur)&&!(o.car&&o.car.inCar&&W.outside)),wk=W.store?storeWalk:W.home?walkHome:(W.outside?walkOut:walkable);
     const okP=(x,z)=>wk(x,z)&&!ps.some(p=>{const a=Math.hypot(p.g.position.x-x,p.g.position.z-z);return a<.38&&a<Math.hypot(p.g.position.x-player.x,p.g.position.z-player.z);})
@@ -11914,6 +12071,7 @@ function applyInput(q,inp,dt){
     if(okP(nx,nz)){player.x=nx;player.z=nz;}else if(okP(nx,player.z))player.x=nx;else if(okP(player.x,nz))player.z=nz;
     if(rk>0)runHit(q.run,Math.hypot(player.x-ox,player.z-oz),l*sp*dt);
   }
+  mugStep(q,dt,l>.1?rk:0);
   if(q.sk&&q.sk.t>0){q.sk.t-=dt;let nx,nz;if(q.sk.curve){const u=Math.min(1,1-q.sk.t/q.sk.d);[nx,nz]=bez(q.sk,u);}else{nx=player.x+q.sk.dx*dt;nz=player.z+q.sk.dz*dt;}if(W.outside&&walkOut(nx,nz)){player.x=nx;player.z=nz;}q.moved=true;}
   q.vx=(player.x-ox)/dt;q.vz=(player.z-oz)/dt;
   if(W.running)healthTick(q,dt);if(W.store==='gymlob')lobStep();if(W.store==='ramen'||P.ramen)ramenTick(dt);if(W.store){trainStep();seatStep();}else P.sit=null;if(P.wc)wcStep(dt);if(P.sh)shStep(q,inp,dt);if(P.jail)jailStep(dt);awayStep(dt);
@@ -11923,6 +12081,7 @@ function applyInput(q,inp,dt){
   if(W.outside&&!W.clockedOut&&!CAR.parked&&!CAR.inCar&&!BIKE.riding&&W.ride==null&&W.bride==null&&inR([-9.6,12,-24.5,-10.7],player.x,player.z)){CAR.parked=true;if(cur===me)toast('到着');}
   else if(W.outside&&!inCarNow)footOutStep();
   const hb=inp.aid?(W.store?STORES[W.store].hits:W.home?HOME.hits:W.outside?OUT.hits:hits).find(m=>m.userData.hid===inp.aid):null,st=hb&&!W.transit&&!P.wc&&!P.sh&&!P.bd&&!P.phone&&vehFree(hb.userData)&&!(riding&&hb.userData.passOf==null)?hb.userData.st:null;
+  if(st&&st.mk&&mugN(hand)>1)mugPick(st.mk());
   const door=!!(st&&hb.userData.door); // a car door comes before the weapon in my hand or the ball at my feet
   if(krPlaying()&&!(q.act&&q.pid)&&!(hb&&hb.userData.krd))krUse(q,inp,dt);
   else if(gymPlaying()&&!st&&!q.pid){if(inp.a){if(!q.act){q.act=1;q.actT=0;q.pid=0;q.gym=1;gymPress(q);}else q.actT+=dt;}else{if(q.act&&q.gym)gymRelease(q,q.actT);q.act=0;q.pid=0;q.gym=0;}}
@@ -11986,7 +12145,7 @@ function simWorldIn(dt){
   if(W.commute&&!W.open){W.taskT-=dt;if(W.taskT<=0){W.taskT=.4;withPlayer(me,renderTasks);}if(W.t>=W.dur*.85&&!W.noOpenEnd){W.noOpenEnd=true;noOpenShame();}}
   customers.slice().forEach(c=>{if(W.running)updateCustomer(c,dt);});if(!W.running)return;
   crewStep(dt);if(!W.running)return;
-  updateRooms(dt);updateRegulars(dt);updateStudents(dt);updateParties(dt);updateCops(dt);updateAmbience();if(!W.running)return;
+  mishapStep(dt);updateRooms(dt);updateRegulars(dt);updateStudents(dt);updateParties(dt);updateCops(dt);updateAmbience();if(!W.running)return;
   persons().forEach(p=>rigUpdate(p,dt));
   updateDecor(dt);updateAruaru(dt);updateStaffPhone(dt);{const m=SHOPMUTE;SHOPMUTE=false;try{updateCarry(dt);}finally{SHOPMUTE=m;}}if(!W.running)return; // carrying happens outside too
   if(W.policeT!=null){W.policeT-=dt;const cp=$('#copP');if(cp.hidden){cp.hidden=false;bumpPill('#copP');}const t=Math.max(0,Math.ceil(W.policeT));$('#copN').textContent=`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
@@ -12028,7 +12187,7 @@ function viewUpdate(dt){
   ray.setFromCamera(center,camera);
   const hs=(W.outside&&CAR.inCar&&CAR.cam)||P.bd||P.sh?[]:ray.intersectObjects(W.store?STORES[W.store].hits:W.home?HOME.hits:(W.outside?OUT.hits:hits),false).filter(x=>(!x.object.userData.tapOnly||doorAim(x.object))&&!(x.object.userData.kt&&hallSide())&&!(x.object.userData.optional&&!asVeh(x.object.userData,()=>x.object.userData.st.prompt())));let hit=hs[0];if(hit){const pr=hs.find(x=>x.object.userData.prio&&x.distance<hit.distance+1.2);if(pr)hit=pr;}if(blocked(hit))hit=null;aim=hit?hit.object.userData.st:null;aimId=hit?hit.object.userData.hid|0:0;if(hit&&hit.object.userData.veh!=null){const u=hit.object.userData,st=u.st;if(!vehFree(u))aim=MATE_VEH;else if((u.vehT==='bike'?BIKE:CAR).vk!==u.veh)aim=Object.assign({},st,{prompt:()=>asVeh(u,()=>st.prompt())},st.lb?{lb:()=>asVeh(u,()=>st.lb())}:null);}
   $('#cross').classList.toggle('on',!!aim);
-  if(heldV!==handV){heldV=handV;vis(refreshHeld);}
+  if(heldV!==handV&&!PUTS.some(a=>a.multi&&a.t<.21)){heldV=handV;vis(refreshHeld);}
   if(isPlate(hand)&&heldMesh&&heldMesh.userData.stain){heldMesh.userData.stain.material.opacity=Math.min(1,hand.dirt*1.1);heldMesh.userData.grains.visible=hand.dirt>.45;}
   
   {$('#hpP').hidden=P.hp>=99;const hi=$('#hpI');hi.style.width=P.hp+'%';hi.style.background=P.hp>60?'var(--ok)':P.hp>30?'var(--oil)':'var(--shu)';}
@@ -12085,7 +12244,7 @@ propsWhen(()=>setTimeout(()=>vis(()=>{phoneRig();}),1200));
 setTimeout(mpResumeBoot,0);
 runTitle();
 if(window.__TEST__)window.__G={WB,FEED,updateStore,addSweat,sweatTick,SWT,sweatTex,playerVomit,vomStart,vomGuest,vomBake,vomBuf,addMess,messes,messShow,VMT,removeMess,customers_:()=>customers,persons,gripKind,armGrip,phoneMask,KV,FDG,fdMat,TREL,PV,PSN,pourBuf,pourSnip,mugTick,pm_:()=>predictMe(),fig_:{buildModel,rigUpdate,outfitType,OUT,armTo,vis},DRK,DPP,SELF,figHands,gripFor,players_:()=>players,drunkWalk,sipStep,setHand,heldO:()=>heldMesh,input_:input,krT_:()=>krT(),KRK,KRS,KRA,krStart,krIn,krP,krHud,krTv,krWalk,openKrUI,player_:()=>player,withPlayer,tlFrame,SHK,occluders,skyMode,carHolder,vkDress,VK,startCommute,sfx,toast,sub,popMoney,SMP,goalFlash,playerShout,stTrain,trainSeg,nextDeps,gmNow,rushNow,arrest,R_,rTurn,rBuy,rGacha,noOpenShame,GLINE,RAMEN,health,TOPS_W,GYM,gymStart,gymStop,gymRelease,gymPress,gymMember,STORES,enterStore,applyLook,lookOf,lookCode,openLookUI,wearItem,outfitKey,OWN,forceSleep,dayWrap,get gOrd(){return W.gOrd;},leaveHome,enterCar,get trays(){return trays;},CARRYDAY,openGuestShop,enterAsGuest,guestSit,guestOrder,guestKeys,startPassout,sleepNow,exitHome,enterHome,crewReact,PARTIES,SLOTS,spawnParty,trySpawnParty,staffN,tgtKeys,partyServeDrink,partyServeFood,groupCards,PASS,putPass,sgServeBeer,sgServeFood,setJob,SEKKYO,GLINE,meddle,fryers,get rack(){return rack;},lineThreads,LW,JOB_NAME,setSky,NIGHT,buildOut,CREW_NOW,crewToday,MAKA,DAY,CREW,isWorkDay,OWN,SOCCER,get player(){return player;},faceUpdate,buildModel,NORMAL_TYPES,setExpr,renderer,THREE,occluders,walkHome,storeWalk,buildStore,W,P,get customers(){return customers;},regulars,cops,seats,player,messes,S,doors,setHand,getHand:()=>hand,newGlass,serveDrink,drinkLabel,spawn,hitPerson,playerAttack,findPath,persons,setYaw:v=>{yaw=v;view.yaw=v;},BIKE,render,canvas,camera,CARRY,pickUp,carryUse,startPassout,goOutsideFront,drawTownMap,HOME,DRV,goHome,leaveHome,openingTasks,RETA,get startMode(){return startMode;},CAR,OUT,goOutside,doAction,get view(){return view;},openMenu,setPitch:v=>{pitch=v;view.pitch=v;},MP,get players(){return players;},get me(){return me;},walkOut,otherCars,OOBST,walkable,floorAt,BANK,STORES,GOODS,storeOpen,gameClock,actionItems,locOf,VEH,aptOf,seedR,simStep,sampleInput,input,hashState,quantize,startMulti,hits,get later(){return LATER;},withPlayer,toSolo,update,startGame,get toiletUser(){return toiletUser;},trays,shout:playerShout,regQueue,SG,SGT,startStudents,returners,lostItems,dropLost,startClosing,closingTasks,get returns(){return returns;},setShopLights,endGame};
-if(window.__TEST__)Object.assign(window.__G,{GR,EG,SB,POT,TOOLS,MNV,S_:S,VES,ITEMS,TOPS,REQS,newV,grillPut,grillTurn,eggPour,eggRoll,sabaPut,makeServed,evaluate,jobFry,devFree,FRONT,GX,RAWX,COLDX,runSave,resumeRun,runGet,LN,dawn,buildLobby,buildAmbulance,ambKit,parkedCar,patrolBar,IZK,TL,tlFrame,makePlate,makeFood,PHV,armTo,rigUpdate,bakeFig,FIGS,placePax,walkOut,WALKX,DRIVE,PROPS,propPut,propMerge,renderer,OUT,HOME,mainScene:scene,frozenCheck,FROZEN,LamOrig,PhoOrig,OOBST,MAPB,VEH,goalEvent,CPRED,rookieMP,get BANK(){return BANK},rainDay,missionTick,dayAftermath,nextDay,AMBS,COPS_LIVE,ambulanceFor,nearWoman,gfList,GFM,gfAct,DAY,WRECKABLE,OWN,get handG(){return hand},get HKIT(){return HKIT},doAction,get heldMesh(){return heldMesh},bpWalk,get hand(){return hand},C4S,FXL,outfitType,buildModel,applyLook,setExpr,undressGuest,get CARRY(){return CARRY},NORMAL_TYPES,HX,emoteArms,emoteBody,rigUpdate,get input(){return input},sweatSurface,vbWalk,get AC(){return AC},FOOT,initAudio,vCaption,get BIKE(){return BIKE},get CAR(){return CAR}});
+if(window.__TEST__)Object.assign(window.__G,{MUGT,MGV,KNK,GUIDE,mugN,mugPut,mugTake,mugDrop,addWet,addShards,knockOver,peeAsk,lostGo,lostBack,peeTell,mishapStep,mugSetAll:L=>{L.forEach((c,i)=>MUGT[i]=c);mugTV++;},GR,EG,SB,POT,TOOLS,MNV,S_:S,VES,ITEMS,TOPS,REQS,newV,grillPut,grillTurn,eggPour,eggRoll,sabaPut,makeServed,evaluate,jobFry,devFree,FRONT,GX,RAWX,COLDX,runSave,resumeRun,runGet,LN,dawn,buildLobby,buildAmbulance,ambKit,parkedCar,patrolBar,IZK,TL,tlFrame,makePlate,makeFood,PHV,armTo,rigUpdate,bakeFig,FIGS,placePax,walkOut,WALKX,DRIVE,PROPS,propPut,propMerge,renderer,OUT,HOME,mainScene:scene,frozenCheck,FROZEN,LamOrig,PhoOrig,OOBST,MAPB,VEH,goalEvent,CPRED,rookieMP,get BANK(){return BANK},rainDay,missionTick,dayAftermath,nextDay,AMBS,COPS_LIVE,ambulanceFor,nearWoman,gfList,GFM,gfAct,DAY,WRECKABLE,OWN,get handG(){return hand},get HKIT(){return HKIT},doAction,get heldMesh(){return heldMesh},bpWalk,get hand(){return hand},C4S,FXL,outfitType,buildModel,applyLook,setExpr,undressGuest,get CARRY(){return CARRY},NORMAL_TYPES,HX,emoteArms,emoteBody,rigUpdate,get input(){return input},sweatSurface,vbWalk,get AC(){return AC},FOOT,initAudio,vCaption,get BIKE(){return BIKE},get CAR(){return CAR}});
 if(window.__TEST__){Object.assign(window.__G,{LN,lnTick,lineThreads,lnReply,GFUI,GFPH,GF_Q,GF_M});window.__G.setCarEye=v=>{CAR_EYE=v;};window.__G.PPL=PPL;window.__G.AV=AV;window.__G.avTick=avTick;window.__G.CREW_LOOK=CREW_LOOK;window.__G.outfitType=outfitType;window.__G.STAFF_K=STAFF_K;window.__G.STAFF_S=STAFF_S;window.__G.MEDIC=MEDIC;window.__G.WT=[...WOMEN_TYPES,...GARA_TYPES,COP_TYPE,...(typeof STAFF_TYPES!=='undefined'?STAFF_TYPES:[])];}
 camera.position.set(0,1.62,.2);
 {const _bm=buildModel;buildModel=function(t,s){const m=_bm(t,s);m.blob=blob(m.g,0,.02,.6,.48,.012);return m;};}
