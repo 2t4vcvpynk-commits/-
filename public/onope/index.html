@@ -9644,9 +9644,13 @@ vec3 envAt(vec3 P,vec3 R,float r){R+=vec3(1e-5);vec3 a,b,o;float k;
 `;
 const IZ_VS=`attribute vec4 nq,tc;attribute vec2 lm,uv0;varying vec2 vL,vU;varying vec3 vN,vP;varying vec4 vT;varying float vR;
 void main(){vL=lm;vU=uv0;vR=nq.w;vT=vec4(pow(tc.rgb,vec3(2.2))*8.,tc.a);vec4 w=modelMatrix*vec4(position.xyz,1.);vP=w.xyz;vN=mat3(modelMatrix)*nq.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position.xyz,1.);}`;
-const FLR_GL=`if(uFK>0.&&vP.y<.014&&vN.y>.9&&mt<.5){vec4 q=uFM*vec4(vP+vec3(uOX,0.,uOZ),1.);vec2 u=q.xy/q.w+N.xz*.035,d=vec2(.0028,.0065)*(.5+ro);float b=1.7+ro*2.4;
+const FLR_GL=`if(uFK>0.&&vP.y<.014&&vN.y>.9&&mt<.5){vec4 q=uFM*vec4(vP+vec3(uOX,0.,uOZ),1.);vec2 u=q.xy/q.w+N.xz*.035,d=vec2(.0028,.0065)*(.5+ro);float b=1.0+ro*2.6;
     vec3 m=(texture2D(tF,u+d,b).rgb+texture2D(tF,u-d,b).rgb+texture2D(tF,u+vec2(d.x,-d.y),b).rgb+texture2D(tF,u-vec2(d.x,-d.y),b).rgb)*.25;
-    gl_FragColor.rgb=mix(agx(al*l),m,uFK*(.10+.50*pow(1.-clamp(dot(vec3(0.,1.,0.),V),0.,1.),3.)));}`;
+    float fk=uFK*(.17+.70*pow(1.-clamp(dot(vec3(0.,1.,0.),V),0.,1.),3.2));
+#ifndef NRM
+fk*=.35;
+#endif
+m=m*m*(.92+4.5*smoothstep(.86,.99,min(m.r,min(m.g,m.b))));gl_FragColor.rgb=agx(al*l*(1.-.34*uFK)*(1.-fk*.55)+m*fk*1.5);}`;
 const IZ_FS=IZ_COMMON+`uniform sampler2D tA,tL,tB;varying vec2 vL,vU;varying vec3 vN,vP;varying vec4 vT;varying float vR;
 #ifdef NRM
 uniform sampler2D tN;
@@ -9899,10 +9903,10 @@ vec3 envAt(vec3 P,vec3 R,float r){R+=vec3(1e-5);vec3 t=max((uB1-P)/R,(uB0-P)/R);
 `;
 const SH_VS='uniform float uSC;'+IZ_VS.replace('vP=w.xyz;','vP=position.xyz*uSC;'),SH_FS=IZ_FS.replace(IZ_COMMON,SH_COMMON).replace('float bk=bank(vP),e=','float e=').replace('mix(bk,1.,GLOW)','mix(uW.x,1.,GLOW)').replace('mix(vec3(.05,.085,.15),vec3(1.),bk)','uL').replace('mix(vec3(.05,.085,.15),vec3(1.),bank(vP))','uL').replace('uniform sampler2D tA,tL,tB;','uniform sampler2D tA,tL;uniform vec3 uDay;uniform float uOX,uOZ;').replace('normalize(cameraPosition-vP)','normalize(cameraPosition-vec3(uOX,0.,uOZ)-vP)')
   .replace(/uW\.x/g,'1.').replace(/uW\.y/g,'1.').replace('uniform vec3 uL;','').split('sq(texture2D(tL,vL).rgb)*2.*uL+sq(texture2D(tB,vL).rgb)*2.').join('lmap()').replace('void main(){vec3 N=','vec3 lmap(){vec4 t=texture2D(tL,vL);return sq(t.rgb)*2.+uDay*pow(t.a,2.2)*2.;}\nvoid main(){vec3 N=')
-  .replace(/vec3 ld=normalize\(vec3\(clamp[^;]*;/,'vec3 ld=vec3(0.,1.,0.);').replace('void main(){vec3 N=','uniform sampler2D tF;uniform mat4 uFM;uniform float uFK;\nvoid main(){vec3 N=').replace('*mix(oc,1.,.3)),1.);','*mix(oc,1.,.3)),1.);\n  '+FLR_GL);
+  .replace(/vec3 ld=normalize\(vec3\(clamp[^;]*;/,'vec3 ld=vec3(0.,1.,0.);').replace('void main(){vec3 N=','uniform sampler2D tF;uniform mat4 uFM;uniform float uFK;\nvoid main(){vec3 N=').replace('*mix(oc,1.,mix(.3,.5,mt))*(1.+.28*mt)),1.);','*mix(oc,1.,mix(.3,.5,mt))*(1.+.28*mt)),1.);\n  '+FLR_GL).replace('uniform float uOX,uOZ;','uniform float uOX,uOZ,uGl;').replace('float nv=clamp(dot(N,V),0.,1.),lu=','float gk=0.;if(uGl>0.&&vP.y<.03&&vP.y>-.03&&vN.y>.8){gk=uGl;N=normalize(mix(N,vec3(0.,1.,0.),.95));ro=mix(ro,.12,.85);}float nv=clamp(dot(N,V),0.,1.),lu=');if(!SH_FS.includes('uFM*')||!SH_FS.includes('gk=uGl'))console.error('floor gloss lost');const SHGL={konbini:.95,super:.9,lobby:.6,gym:.55,sta:.35,stu:.35,ste:.35,lab:.6,police:.35,ramen:.25,karaoke:.4};
 const SHDAY={day:[1.05,1.12,1.25],dusk:[.42,.27,.2],night:[.012,.014,.022]};
 function shAttach(S){const K=SHK[S.kit];if(!K||K.state!=='ready'||S.kg||IZK.state!=='ready')return;vis(()=>{const T=K.T,b=K.bin,hl=new DataView(b).getUint32(0,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl))),H=J.m,o0=4+hl,v3=a=>new THREE.Vector3(...a),SC=J.sc||15;
-  const U=S.kU={uB0:{value:v3(J.b.slice(0,3))},uB1:{value:v3(J.b.slice(3))},uPr:{value:v3(J.p)},uExp:{value:K.ex},uRef:{value:.1},tE:{value:null},uDay:{value:new THREE.Vector3()},uSC:{value:J.sc||15},uOX:{value:S.X},uOZ:{value:S.kz||0},tF:FLR.t,uFM:FLR.m,uFK:FLR.k};
+  const U=S.kU={uB0:{value:v3(J.b.slice(0,3))},uB1:{value:v3(J.b.slice(3))},uPr:{value:v3(J.p)},uExp:{value:K.ex},uRef:{value:.1},tE:{value:null},uDay:{value:new THREE.Vector3()},uSC:{value:J.sc||15},uOX:{value:S.X},uOZ:{value:S.kz||0},uGl:{value:SHGL[S.kit]||0},tF:FLR.t,uFM:FLR.m,uFK:FLR.k};
   {const rt=new THREE.WebGLRenderTarget(512,384,{depthBuffer:false,stencilBuffer:false});rt.texture.generateMipmaps=false;S.kRT=rt;U.tE.value=rt.texture;const sc=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{a:{value:T.env},uDay:U.uDay},depthTest:false,depthWrite:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:'precision highp float;varying vec2 u;uniform sampler2D a;uniform vec3 uDay;void main(){vec3 l=texture2D(a,vec2(u.x,u.y*.5)).rgb,x=texture2D(a,vec2(u.x,u.y*.5+.5)).rgb;gl_FragColor=vec4(sqrt(l*l+x*x*uDay),1.);}'}));q.frustumCulled=false;sc.add(q);S.kEnv=[sc,new THREE.OrthographicCamera(-1,1,1,-1,0,1)];S.kMode='';}
   const G=new THREE.Group(),MC=new Map();G.position.set(S.X,0,S.kz||0);
@@ -12045,6 +12049,7 @@ function buildPolice(S,G,B,C,PL,hit){ // looks: shop/police
   standIn(S,G,[-3,3,-3,3,2.6],[[-.78,.78,-.4,.4,.735,0xb9b7ac],[2.57,2.99,-2.96,-1.2,1.8,0xa4a9aa],[-2.92,-2.32,1.62,2.72,.72,0xb9b7ac],[1.67,2.73,2.94,3,2.11,0xc9c7ba]]);
   {const ty={...COP_TYPE,name:'刑事',top:0x3a3a40,pants:0x2a2a2e,cop:0,suit:1,tie:0x5a1a1a,shirt:0xf2f2f0,hair:0x2a2a2a,hs:'short',old:1},cl=buildModel(ty,'#d8b08a');cl.g.position.set(0,0,-1.25);G.add(cl.g);
     S.clerks.push({...cl,type:ty,skin:'#d8b08a',ctx:cl.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,bac:0,lv:0});setExpr(S.clerks[0],'annoyed');}
+  {const mr=mirrorIn(S.scene,2.18,1.0);mr.position.set(-2.938,1.55,.35);mr.rotation.y=Math.PI/2;mr.material.fragmentShader=mr.material.fragmentShader.replace('vec3(.93,.96,.98)','vec3(.50,.55,.56)');G.add(mr);}
   {const pl=new THREE.PointLight(0xffffff,.35,8,1.5);pl.position.set(0,2.4,0);G.add(pl);}
   hit(1.2,2.2,.3,2.2,1.1,2.85,{prompt(){return P.jail?'(まだ帰れない)':'警察署を<b>出る</b>';},press(){if(P.jail)return toast('話は終わっていない');transit(exitStore);}});}
 // the next day's group chat / the boss hears about it
@@ -13137,7 +13142,7 @@ function drawBpan(S,dt){S.t=(S.t||0)+dt;
       g.fillStyle='#ff3a5a';const px=w*.5+Math.sin(t*.4)*60,py=h*.5+Math.cos(t*.3)*30;g.beginPath();g.arc(px,py,5+2*Math.sin(t*6),0,7);g.fill();g.fillStyle='#e8e8e8';g.font='700 12px monospace';g.fillText('TRACKING  '+px.toFixed(0)+','+py.toFixed(0),8,16);}
     v.tx.needsUpdate=true;});}
   if(cur===me){const z=player.z<-.3?'room':'store';if(z!==S.zone){if(z==='room')vCaption('別班準備室','BEPPAN OPERATIONS ROOM');else if(S.zone==='')vCaption('みなと町　路地裏の倉庫','BACK ALLEY STOREROOM');S.zone=z;}}}
-function updateStore(dt){const S=STORES[W.store];if(!S||!S.built)return;if(S.winSky)updWinSky(S);if(S.gwin){const md=skyMode();if(S.gwin.md!==md){S.gwin.md=md;S.gwin.m.color.copy((md==='day'?S.gwin.d:md==='dusk'?S.gwin.k:S.gwin.n).color);}}if(S.kind==='gym')drawGym(S,dt);if(S.kind==='ramen')drawRamen(S);if(S.kind==='karaoke')drawKaraoke(S,dt);if(S.kind==='lab')drawLab(S,dt);if(S.kind==='vbase')drawVivant(S,dt);if(S.kind==='bpan')drawBpan(S,dt);if(STN[S.kind])drawStation(S,dt);if(S.kind==='trn0'||S.kind==='trn1')drawRide(S,dt);if(S.kind==='salon'||S.kind==='boutique')mirrorTwinIn(S.scene,dt);
+function updateStore(dt){const S=STORES[W.store];if(!S||!S.built)return;if(S.winSky)updWinSky(S);if(S.gwin){const md=skyMode();if(S.gwin.md!==md){S.gwin.md=md;S.gwin.m.color.copy((md==='day'?S.gwin.d:md==='dusk'?S.gwin.k:S.gwin.n).color);}}if(S.kind==='gym')drawGym(S,dt);if(S.kind==='ramen')drawRamen(S);if(S.kind==='karaoke')drawKaraoke(S,dt);if(S.kind==='lab')drawLab(S,dt);if(S.kind==='vbase')drawVivant(S,dt);if(S.kind==='bpan')drawBpan(S,dt);if(STN[S.kind])drawStation(S,dt);if(S.kind==='trn0'||S.kind==='trn1')drawRide(S,dt);if(S.kind==='salon'||S.kind==='boutique'||S.kind==='police')mirrorTwinIn(S.scene,dt);
   S.clerks.forEach((c,i)=>{c.t=(c.t||0)+dt;if(c.feed){rigUpdate(c,dt);return;}armTo(c,0,'counter',dt,3);armTo(c,1,i%2?'counter':'hang',dt,3);headTo(c,Math.sin(c.t*.4+i)*.3,.05,0,dt,2);rigUpdate(c,dt);});
   S.shoppers.forEach(p=>{shopperStep(S,p,dt);rigUpdate(p,dt);});}
 Object.assign(sfx,{chime(){[880,698,880,698].forEach((f,i)=>tone(f,.18,'sine',.06,null,i*.16));},
