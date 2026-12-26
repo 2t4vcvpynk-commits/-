@@ -7517,7 +7517,7 @@ function releaseTc(p){const t=p.tc;if(t&&t.key==null){if(t.ck===p)t.ck=null;if(t
 const hallFor=p=>CREW_NOW.some(q=>q!==p&&crewIn(q)&&q.does&&q.does.has('hall'))||players.some((q,i)=>{const d=myJobOf(i);return d.includes('hall')&&!d.includes('fry');});
 function jobFry(p){if(W.gasOff){p.q=[{go:SPOT.gas},{wait:.8,pose:'chop'},{fn:()=>{if(W.gasOff){W.gasOff=false;gasLamp.material.color.set(0xff8a2a);say(p,'え、フライヤーの火ついてないじゃん! つけとくね','');}}}];return true;}
   const dish=rack.length||returns.length,can=it=>devFree(it)&&(ITEMS[it].v||dish);
-  const s=seats.find(s=>{const c=s.c;return c&&c.state==='wait'&&!c.ck&&!c.cs&&!s.plate&&!PASS.some(x=>x.pl&&x.seat===s.i)&&can(c.order.item);});
+  const s=seats.find(s=>{const c=s.c;return c&&c.state==='wait'&&!c.ck&&!c.hd&&!c.cs&&!s.plate&&!PASS.some(x=>x.pl&&x.seat===s.i)&&can(c.order.item);});
   let key=null,kit=null;if(!s)for(const k of tgtKeys()){const it=openFood(k);if(it&&can(it)){key=k;kit=it;break;}}
   if(!s&&!key)return null;
   const c=s?s.c:null,it=s?c.order.item:kit,want=s?c.order.tops:STD[it],doneAt=p.crew==='早川 莉子'?1.0:.92+R()*.3;
@@ -7544,11 +7544,12 @@ function jobFry(p){if(W.gasOff){p.q=[{go:SPOT.gas},{wait:.8,pose:'chop'},{fn:()=
   return true;}
 function kitchenHandOff(p,s,c,it,key){const who=s?`${s.i+1}番さん`:tgtName(key),slot=hallFor(p)&&PASS.find(x=>!x.pl);
   const spare=pl=>{if(!shelf){shelf=pl;refreshShelf();say(p,`${ITEMS[it].name}、盛り付け台に置いとくね`,'quiet');}};
-  if(slot)p.q.push({go:[slot.x,-2.25,Math.PI]},{fn:()=>{const sl=slot.pl?PASS.find(x=>!x.pl):slot,pl=p.ch;crewCarry(p,null);releaseTc(p);
-    if(sl){putPass(sl,pl,s?s.i:key);say(p,`${who}、${ITEMS[it].name}あがりましたー! ホールお願いしまーす!`,'quiet');}else spare(pl);}});
-  else if(s)p.q.push({go:SPOT.pass(s.x)},{fn:()=>{const pl=p.ch;crewCarry(p,null);releaseTc(p);
+  const direct=()=>{if(s)p.q.push({go:SPOT.pass(s.x)},{fn:()=>{const pl=p.ch;crewCarry(p,null);releaseTc(p);
     if(s.c===c&&c.state==='wait'&&!s.plate){crewServeFood(s,pl);if(R()<.6)say(p,pickL('fry',{n:s.i+1,d:ITEMS[it].name}),'quiet');}else spare(pl);}});
-  else p.q.push({go:tgtSpot(key)},{fn:()=>{const pl=p.ch;crewCarry(p,null);releaseTc(p);if(serveFoodTo(key,pl))say(p,`お待たせしましたー、${ITEMS[it].name}です!`,'quiet');else spare(pl);}});}
+  else p.q.push({go:tgtSpot(key)},{fn:()=>{const pl=p.ch;crewCarry(p,null);releaseTc(p);if(serveFoodTo(key,pl))say(p,`お待たせしましたー、${ITEMS[it].name}です!`,'quiet');else spare(pl);}});};
+  if(slot)p.q.push({go:[slot.x,-2.25,Math.PI]},{fn:()=>{const sl=slot.pl?PASS.find(x=>!x.pl):slot,pl=p.ch;if(!sl)return direct();crewCarry(p,null);releaseTc(p);
+    {putPass(sl,pl,s?s.i:key);say(p,`${who}、${ITEMS[it].name}あがりましたー! ホールお願いしまーす!`,'quiet');}}});
+  else direct();}
 // 洗い場: return window → (scrape leftovers) → sink → rack
 function jobDish(p,force){if(!returns.length||(!force&&rack.length>=RACK_MAX))return null;
   p.q=[{go:SPOT.ret},{wait:.35},{fn:()=>{if(!returns.length)return false;const pl=returns.shift();refreshReturns();crewCarry(p,pl);sfx.clink(.5);
@@ -7575,20 +7576,25 @@ function passTarget(sl){const pl=sl.pl;if(!pl||!pl.food)return null;
   const ok=s=>s&&s.c&&s.c.state==='wait'&&!s.c.cs&&!s.plate&&s.c.order.item===pl.food.item&&!s.c.hd;
   return ok(seats[sl.seat])?seats[sl.seat]:seats.find(ok)||null;}
 // ホール: greet, carry plates out from the pass, clear finished plates to the return window, mop up, register if 三好 is off
-function jobHall(p){
-  const ad=customers.find(c=>c.state==='atDoor'&&!c.greeted&&!c.gk);
-  if(ad&&W.open&&!W.closed){ad.gk=p;p.q=[{go:SPOT.door},{fn:()=>{if(ad.state==='atDoor'){ad.greeted=true;say(p,pick(['いらっしゃいませー! おひとり様ですか? こちらどうぞー!','いらっしゃいませー! カウンターどうぞー!']),'');}}},{wait:1}];return true;}
-  const wi=customers.find(c=>c.state==='walkIn'&&!c.hina);
-  if(wi&&W.open&&!W.closed){wi.hina=1;wi.maxPat*=1.15;wi.pat*=1.15;p.q=[{go:SPOT.door},{fn:()=>{const t=pickL('hall');if(!wi.gk)say(p,t,'quiet');setExpr(p,'happy');}},{wait:1.4}];return true;}
-  const sl=PASS.find(x=>x.pl&&!x.ck&&passTarget(x));
-  if(sl){sl.ck=p;p.q=[{go:[sl.x,-4.85,0]},{fn:()=>{sl.ck=null;const t=passTarget(sl);if(!t)return false;const pl=takePass(sl);crewCarry(p,pl);
+// plates waiting on the pass: out to the guest, or back to the window when nobody wants them any more. min: only those that have stood there this long
+const passFull=()=>PASS.every(x=>x.pl);
+function jobCarry(p,min){
+  const kt=!p.does.has('hall')&&p.does.has('fry'),sl=PASS.find(x=>x.pl&&!x.ck&&W.t-(x.at||0)>=(min||0)&&passTarget(x));
+  if(sl){sl.ck=p;p.q=[{go:kt?[sl.x,-2.25,Math.PI]:[sl.x,-4.85,0]},{fn:()=>{sl.ck=null;const t=passTarget(sl);if(!t)return false;const pl=takePass(sl);crewCarry(p,pl);
       if(typeof t==='string'){p.tc={key:t,item:pl.food.item,carry:1};p.q.push({go:tgtSpot(t)},{fn:()=>{const pl=p.ch;crewCarry(p,null);releaseTc(p);if(serveFoodTo(t,pl))say(p,`お待たせしましたー、${ITEMS[pl.food.item].name}です!`,'quiet');else backToPass(pl);}});}
       else{t.c.hd=p;const c=t.c;p.q.push({go:SPOT.seatH(t)},{fn:()=>{const pl=p.ch;crewCarry(p,null);c.hd=null;
         if(t.c===c&&c.state==='wait'&&!t.plate){crewServeFood(t,pl);say(p,`${t.i+1}番さん、${ITEMS[pl.food.item].name}お待たせしましたー!`,'quiet');}else backToPass(pl);}});}}}];return true;}
   // a plate nobody is waiting for any more goes cold on the shelf: take it back to the return window
   const old=PASS.find(x=>x.pl&&!x.ck&&!passTarget(x)&&W.t-(x.at||0)>25);
-  if(old){old.ck=p;p.q=[{go:[old.x,-4.85,0]},{fn:()=>{old.ck=null;if(!old.pl||passTarget(old))return false;const pl=takePass(old);pl.fresh=0;crewCarry(p,pl);say(p,'これ冷めちゃったんで下げますねー','quiet');}},
-    {go:SPOT.retH},{wait:.3},{fn:()=>{returnPlates(p.ch);crewCarry(p,null);}}];return true;}
+  if(old){old.ck=p;p.q=[{go:kt?[old.x,-2.25,Math.PI]:[old.x,-4.85,0]},{fn:()=>{old.ck=null;if(!old.pl||passTarget(old))return false;const pl=takePass(old);pl.fresh=0;crewCarry(p,pl);say(p,'これ冷めちゃったんで下げますねー','quiet');}},
+    {go:kt?SPOT.ret:SPOT.retH},{wait:.3},{fn:()=>{returnPlates(p.ch);crewCarry(p,null);}}];return true;}
+  return null;}
+function jobHall(p){
+  const ad=customers.find(c=>c.state==='atDoor'&&!c.greeted&&!c.gk);
+  if(ad&&W.open&&!W.closed){ad.gk=p;p.q=[{go:SPOT.door},{fn:()=>{if(ad.state==='atDoor'){ad.greeted=true;say(p,pick(['いらっしゃいませー! おひとり様ですか? こちらどうぞー!','いらっしゃいませー! カウンターどうぞー!']),'');}}},{wait:1}];return true;}
+  const wi=customers.find(c=>c.state==='walkIn'&&!c.hina);
+  if(wi&&W.open&&!W.closed){wi.hina=1;wi.maxPat*=1.15;wi.pat*=1.15;p.q=[{go:SPOT.door},{fn:()=>{const t=pickL('hall');if(!wi.gk)say(p,t,'quiet');setExpr(p,'happy');}},{wait:1.4}];return true;}
+  if(jobCarry(p))return true;
   const po=customers.find(c=>c.state==='passout'&&!c.cs&&!c.wk&&c.st>6);
   if(po){po.wk=p;let n=0;const s=po.seat,tryWake=()=>{if(po.state!=='passout'||po.cs)return false;n++;
       if(n<3){say(p,n===1?'お客様ー、大丈夫ですかー?':'お客様、起きられますかー? お水いりますか?','quiet');say(po,wakeLines(n-1),'quiet');return;}
@@ -7609,7 +7615,7 @@ function jobHall(p){
   if(M){M.ck=p;const [x,z]=nearestWalkablePt(M.x,M.z+.45);p.q=[{go:[x,z,Math.atan2(M.x-x,M.z-z)]},
     {until:dt=>{if(messes.indexOf(M)<0)return true;armTo(p,0,'chop',dt,6);armTo(p,1,'chop',dt,6);headTo(p,0,.6,0,dt,4);M.amt-=dt*.3;messShow(M);if(R()<dt*5)sfx.wipe();if(M.amt<=0){removeMess(M);if(R()<.5)say(p,'はーい、きれいになりましたー','quiet');return true;}return false;}}];return true;}
   return null;}
-const backToPass=pl=>{const sl=PASS.find(x=>!x.pl);if(sl)putPass(sl,pl,null);else if(!shelf){shelf=pl;refreshShelf();}};
+const backToPass=pl=>{const sl=PASS.find(x=>!x.pl);if(sl)putPass(sl,pl,null);else if(!shelf){shelf=pl;refreshShelf();}else returnPlates(pl);};
 // (a claim counts only while that person is really on the way to do it)
 const regHeld=o=>!!(o.rk&&o.rk.rj===o&&crewIn(o.rk)&&o.rk.q.length);
 function jobReg(p,late=0){const at=(o,sec,pay)=>{o.rk=p;p.rj=o;p.q=[{go:SPOT.reg},{wait:sec,pose:'counter'},{fn:()=>{o.rk=null;p.rj=null;pay();}}];return true;};
@@ -7622,7 +7628,7 @@ function jobReg(p,late=0){const at=(o,sec,pay)=>{o.rk=p;p.rj=o;p.q=[{go:SPOT.reg
 const regDuty=p=>p.does.has('reg')?jobReg(p):p.does.has('hall')?jobReg(p,5):false;
 function crewWork(p){const D=t=>p.does.has(t);if(regDuty(p))return;
   if(D('fry')&&(!rack.length&&D('dish')?jobDish(p):0))return;
-  if(D('fry')&&jobFry(p))return;if(D('hall')&&(PASS.some(x=>x.pl&&!x.ck&&passTarget(x))||seats.some(s=>s.plate&&!s.bk&&(!s.c||s.plate.owner!==s.c)))&&jobHall(p))return;if(D('drinks')&&jobDrink(p))return;if(D('dish')&&jobDish(p))return;if(D('hall')&&jobHall(p))return;if(p.post.role==='reg'&&!D('hall')&&jobHall(p))return;
+  if(D('fry')&&(jobCarry(p,passFull()?0:40)||jobFry(p)))return;if(D('hall')&&(PASS.some(x=>x.pl&&!x.ck&&passTarget(x))||seats.some(s=>s.plate&&!s.bk&&(!s.c||s.plate.owner!==s.c)))&&jobHall(p))return;if(D('drinks')&&jobDrink(p))return;if(D('dish')&&jobDish(p))return;if(D('hall')&&jobHall(p))return;if(D('fry')&&!D('hall')&&jobCarry(p,6))return;if(p.post.role==='reg'&&!D('hall')&&jobHall(p))return;
   const h=homeOf(p),d=Math.hypot(p.g.position.x-h[0],p.g.position.z-h[1]);
   if(D('hall')&&R()<.3){const f=pick(SPOT.floor);p.q=[{go:f},{wait:1.5+R()*2.5}];return;}
   if(d>.3)p.q=[{go:h}];else p.q=[{wait:.6+R()*.8}];}
@@ -7763,7 +7769,7 @@ function crewClose(p){p.ct=null;if(MAKA.on){if(!p.seat&&p!==MAKA.cook&&MAKA.ph<3
   if(MAKA.done){p.q=[{wait:1}];return;}
   if(jobReg(p,p.does.has('reg')?0:3))return;
   const D=t=>p.does.has(t),late=lateOn()&&lateOrders();
-  if(late&&p.post.role!=='slack'){if(D('fry')&&jobFry(p)||D('drinks')&&jobDrink(p)||D('hall')&&PASS.some(x=>x.pl&&!x.ck&&passTarget(x))&&jobHall(p)||!CREW_NOW.some(q=>q!==p&&q.tc)&&(jobDrink(p)||jobFry(p)))return;}
+  if(late&&p.post.role!=='slack'){if(D('fry')&&(jobCarry(p,passFull()?0:40)||jobFry(p)||jobCarry(p,6))||D('drinks')&&jobDrink(p)||D('hall')&&PASS.some(x=>x.pl&&!x.ck&&passTarget(x))&&jobHall(p)||!CREW_NOW.some(q=>q!==p&&q.tc)&&(jobDrink(p)||jobFry(p)))return;}
   {const po=customers.find(c=>c.state==='passout'&&!c.cs&&!c.wk);
     if(po&&MALE.has(p.crew)&&W.t>W.dur+20){po.wk=p;p.ct='hall';p.q=[{go:SPOT.seatH(po.seat)},{fn:()=>say(p,'…しゃーない、俺が外まで連れてきます','')},{wait:2.5,pose:'chop'},
       {fn:()=>{po.wk=null;if(po.state!=='passout'||po.cs)return;po.body.rotation.x=0;po.bac=Math.min(po.bac,20);say(po,'…んあ…? …すんません…','quiet');say(p,'はい、立てます? お会計あっちっすよー','quiet');startLeave(po,true);}}];return;}}
