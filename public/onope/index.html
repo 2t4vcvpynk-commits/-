@@ -1917,12 +1917,15 @@ const FIRE={g:1,p:1,k:{}};
 {const kn=(id,x,y,z,s)=>{const g=new THREE.Group(),i=new THREE.Group(),b=new Bld();b.add(fdLathe([[.001,.040],[.020,.040],[.0232,.037],[.0245,.006],[.029,.004],[.029,0]].reverse(),24,LC(0x161617),[0,.45,1]));b.add(fdPan([[.0032,.0185,.0395],[.0028,.018,.043]],.002,LC(0xe9e6dc),[0,.4,1]));const m=b.mesh(0);i.add(m);g.add(i);g.rotation.x=Math.PI/2;g.scale.setScalar(s);g.position.set(x,y,z);g.userData.kp=1;scene.add(g);FIRE.k[id]=i;};
   kn('g',-2.7,1.020,-2.900,1.1);kn('p',POT.x+.09,.978,POT.z+.143,.8);}
 const fireSet=(g,on)=>{W[g?'grOff':'poOff']=!on;},firesAll=on=>{fireSet(1,on);fireSet(0,on);W.gasOff=!on;gasLamp.material.color.set(on?0xff8a2a:0x222222);};
-[[1,'焼き台',-2.7,.985,-2.82,.20,.13],[0,'もつ煮',-1.41,.985,-2.85,.20,.12]].forEach(([g,n,x,y,z,w,h])=>{const k=g?'grOff':'poOff',st=S[g?'fireG':'fireP']={prompt(){return`${n}の<b>火を${W[k]?'つける':'消す'}</b>`;},press(){fireSet(g,!!W[k]);if(typeof fo==='function')fo(W[k]?'gof':'ign',W[k]?.45:.5);toast(`${n}|${W[k]?'OFF':'ON'}`);}};const b=hitBox(w,h,.16,x,y,z,st);b.userData.prio=true;b.userData.kt=1;});
+[[1,'焼き台',-2.7,.985,-2.82,.20,.13],[0,'もつ煮',-1.41,.985,-2.85,.20,.12]].forEach(([g,n,x,y,z,w,h])=>{const k=g?'grOff':'poOff',st=S[g?'fireG':'fireP']={prompt(){return`${n}の<b>火を${W[k]?'つける':'消す'}</b>`;},press(){fireSet(g,!!W[k]);fo(W[k]?'gof':'ign',W[k]?.45:.5);if(!g)fo('hsh',.34,.62,W[k]?.62:.10,[POT.x,POT.z]);toast(`${n}|${W[k]?'OFF':'ON'}`);}};const b=hitBox(w,h,.16,x,y,z,st);b.userData.prio=true;b.userData.kt=1;});
+// its wooden lid: on when the fire is out, else it leans behind the pot. FIRE.l: 0 open .. 1 shut
+{const g=new THREE.Group(),b=new Bld(),w=LC(0xb98a56),d=LC(0x8d6238),n=[2,.55,1];b.add(fdLathe([[.001,.017],[.150,.017],[.157,.014],[.158,.004],[.155,0],[.001,0]].reverse(),48,w,n));
+  for(let i=-2;i<3;i++)b.add(bxB(.0012,.0008,2*Math.sqrt(.155*.155-(i*.058)**2)-.012,d,n),[i*.058,.0172,0]);b.add(bxB(.225,.020,.026,d,n),[0,.027,0]);const m=b.mesh(0);m.raycast=()=>{};g.add(m);g.userData.kp=1;scene.add(g);FIRE.lid=g;FIRE.l=0;}
 // a stack of bowls beside it
 {const B=new Bld();for(let i=0;i<5;i++)B.add(vesB('don'),[-1.215,.9720+i*.0245,-2.835],[0,i,0]);mbOf(B,0,0,0);}
-S.pot={prompt(){if(!hand)return W.poH<.35?W.poOff?'もつ煮が冷めてる':'もつ煮を温めてる':'<b>長押し</b>でもつ煮をよそう';if(isPlate(hand)&&hand.food&&hand.food.item==='motsu')return hand.food.amt>=1?'カウンターへ':'<b>長押し</b>でよそう';return'もつ煮';},
-  press(){if(!hand){if(W.poH<.35)return toast(W.poOff?'冷めてる|火をつける':'温め中');meddle('fry');setHand(newV('motsu',{amt:.04}));sfx.clink(.4);}else if(!(isPlate(hand)&&hand.food&&hand.food.item==='motsu'))toast('手がふさがってる');},
-  hold(dt,ht){if(!(isPlate(hand)&&hand.food&&hand.food.item==='motsu')||ht<.22)return;const f=hand.food;if(f.amt>=1.12)return;P.tk='ladle';P.tt=W.t;const a=f.amt;f.amt=Math.min(1.12,a+dt*.82);if((f.amt*12|0)!==(a*12|0))handV++;}};
+S.pot={prompt(){if(!hand)return W.poOff?'もつ煮(火が消えてる)':W.poH<.35?'もつ煮を温めてる':'<b>長押し</b>でもつ煮をよそう';if(isPlate(hand)&&hand.food&&hand.food.item==='motsu')return hand.food.amt>=1?'カウンターへ':'<b>長押し</b>でよそう';return'もつ煮';},
+  press(){if(!hand){if(W.poOff)return toast('火が消えてる');if(W.poH<.35)return toast('温め中');meddle('fry');setHand(newV('motsu',{amt:.04}));sfx.clink(.4);}else if(!(isPlate(hand)&&hand.food&&hand.food.item==='motsu'))toast('手がふさがってる');},
+  hold(dt,ht){if(!(isPlate(hand)&&hand.food&&hand.food.item==='motsu')||ht<.22||W.poOff)return;const f=hand.food;if(f.amt>=1.12)return;P.tk='ladle';P.tt=W.t;const a=f.amt;f.amt=Math.min(1.12,a+dt*.82);if((f.amt*12|0)!==(a*12|0))handV++;}};
 {const h=hitBox(.44,.24,.36,POT.x,1.17,-3.04,S.pot);h.userData.prio=true;h.userData.kt=1;const k=hitBox(.16,.22,.20,-1.215,1.02,-2.835,S.pot);k.userData.prio=true;k.userData.kt=1;}
 // ---- vinegared mackerel, seared where the guests can see it
 const SBP={x:-.30,z:-3.05,y:.9960},SB={f:null,t:-999,res:null,by:null,mesh:null};
@@ -5255,7 +5258,7 @@ function updateAvatars(dt){
     {const sc=lo==='out'?OUT.scene:lo==='home'?HOME.scene:lo.startsWith('store:')?STORES[lo.slice(6)].scene:scene;if(sc&&av.g.parent!==sc)sc.add(av.g);}
     {const ip=ipos(q);av.g.position.set(ip.x,lo==='out'&&q.bike&&q.bike.riding?.3:lo==='out'?groundY(ip.x,ip.z):lo==='shop'?floorAt(ip.x,ip.z):0,ip.z);}av.g.rotation.y=q.yaw+Math.PI;if(q.moved)legsWalk(av,dt,true);if(q.P.sit||q.P.kr&&q.P.kr.seat!=null||q.P.ramen&&q.P.ramen.seat!=null&&lo==='store:ramen'){av.g.position.y=q.P.ramen&&!q.P.sit&&lo==='store:ramen'?-.13:-.36;av.forceLP='chair';}else if(av.forceLP==='chair')av.forceLP=null;
     av.head.rotation.set(-q.pitch*.7,0,0,'YXZ');wcFig(av,q,q.yaw,0);bdFig(av,q);shFig(av,q,dt);
-    const bz=q.P.atk==='punch'||(q.P.slashT!=null&&W.t-q.P.slashT<.3);if(bz)armTo(av,1,'punch',dt,20);if(q.P.sip>.35)av.head.rotation.x-=q.P.sip*.22;if(q.P.phone)av.head.rotation.x+=.30;vomLean(av,i);
+    const bz=q.P.atk==='punch'||(q.P.slashT!=null&&W.t-q.P.slashT<.3);if(bz)armTo(av,1,'punch',dt,20);if(q.P.sip>.35)eatBody(av,q,dt);if(q.P.phone)av.head.rotation.x+=.30;vomLean(av,i);
     {const bk=clamp(((q.P.bac||0)-5)/25,0,1);av.lv=(q.P.bac||0)>=14?2:0;av.g.rotation.z=bk*(.13*Math.sin(W.t*1.1+i)+.05*Math.sin(W.t*2.3))*(q.P.sit||q.bike&&q.bike.riding?0:1);if(bk)av.head.rotation.z=bk*.2*Math.sin(W.t*.8+i);}if(q.P.kr||av.krMic)krPose(av,i,dt);
     const near=(x,z,d)=>lo==='shop'&&Math.hypot(ip0.x-x,ip0.z-z)<d,ip0=av.g.position,hold=()=>vis(()=>figHands(av,{h:q.hand,v:q.handV,sip:q.P.sip||0,phone:!!q.P.phone,mic:av.micOn,busy:bz||!!q.P.emote||!!(q.car&&q.car.inCar&&lo==='out')||!!(q.bike&&q.bike.riding&&lo==='out'),wash:isPlate(q.hand)&&!q.hand.stack&&!q.hand.food&&!!q.act&&near(-3.25,-.9,1.5)&&!q.P.phone,pour:q.P.prk&&W.t-q.P.prt<.36&&!q.P.phone,pk:q.P.prk,tool:lo==='shop'&&!q.P.phone?toolOf(+i):null,bar:lo==='out'&&q.bike&&q.bike.riding?q.bike.front:null},dt));
     if(q.P.emote){emoteArms(av,q.P.emote);vis(()=>rigUpdate(av,dt));emoteBody(av,q.P.emote);av.emo=1;}else{if(av.emo){av.emo=0;emoteClear(av);}if(!q.hand&&!q.P.phone)sportArms(av,q,i,dt);vis(()=>rigUpdate(av,dt));sportBody(av,q,i,dt);}hold();});
@@ -5270,10 +5273,12 @@ $('#mpStart').addEventListener('click',mpHostStart);
 LINES.bitten=['…あの、これ…一個かじってありません…?','おい、これ誰か食うとるやんけ!! 客に食いさし出すんか!!','…なんか、ちょっと少ない気がする…'];
 function nearCust(){const q=players[me].pos;let best=null,bd=3;persons().forEach(p=>{if(p.cs||p.cop||p.g.position.y<-.5)return;const d=Math.hypot(p.g.position.x-q.x,p.g.position.z-q.z);if(d<bd){bd=d;best=p;}});return best;}
 const PIECES={edamame:5,kyabetsu:5,takowasa:3,motsu:4,sashimi:3,saba:7,hokke:4,dashi:5,yaki:3,karaage:5,fries:5};
-function foodLeft(f){return PIECES[f.item]-(f.bite||0);}
+const foodAll=f=>PIECES[f.item]*(f.item==='motsu'?Math.min(1,f.amt==null?1:f.amt):f.item==='sashimi'?(f.n==null?3:f.n)/3:1);
+function foodLeft(f){return Math.max(0,foodAll(f)-(f.bite||0));}
 function applyBites(fm,food){const n=food.bite||0;if(!n)return;const k=fm.children;
-  if(k.length!==PIECES[food.item]||food.item==='motsu'||food.item==='edamame')foodEat({userData:{food:fm}},n/PIECES[food.item]);
-  else for(let i=0;i<n&&i<k.length;i++)k[k.length-1-i].visible=false;}
+  if(k.length!==PIECES[food.item]||food.item==='motsu'||food.item==='edamame')foodEat({userData:{food:fm}},Math.min(1,n/Math.max(.01,foodAll(food))));
+  else for(let i=0;i<n&&i<k.length;i++){const m=k[k.length-1-i],f=Math.min(1,n-i),b=m.userData.b0||(m.userData.b0=m.scale.clone());m.visible=f<.97;m.scale.copy(b).multiplyScalar(1-.62*f);}}
+const biteLook=(m,h)=>{const f=h&&h.food;if(!f||!f.bite||!m||!m.userData.food||m.userData.bt===f.bite)return;m.userData.bt=f.bite;applyBites(m.userData.food,f);};
 const SEEN_L={
   phone:[['…店員さん、スマホいじってない?','あの店員さん、ずっとスマホ見てる…','…え、今仕事中だよね?'],['おい、スマホいじっとる暇あったら早よ持ってこいや','なにスマホ見とんねん。仕事せえ']],
   drink:[['…え、今店員さん飲んでなかった?','店員さん、それ飲んでいいやつ…?'],['おう兄ちゃん、仕事中に飲んどるんか。ええ身分やのう']],
@@ -5333,13 +5338,6 @@ if(code>=70&&code<75){if(!P.sit&&!P.wc&&!(W.outside&&(CAR.inCar||BIKE.riding||W.
     if(it.bac)P.bac=Math.max(0,(P.bac||0)+it.bac);if(it.hp)P.hp=Math.min(100,P.hp+it.hp);goodsBody(it,dr);
     toast(`${it.n}を${dr?'飲んだ':'食べた'}`);
     if(locOf(cur)==='shop')staffSeen(it.bac>0?'drink':'nibble');return;}
-  if(code===3){
-    if(!isPlate(hand)||!hand.food)return toast('料理がない');
-    const nm=ITEMS[hand.food.item].name;hand.food.bite=(hand.food.bite||0)+1;sfx.clink(.4);hlAdd('hunger',W.guest?-12:-7);
-    if(W.guest){if(foodLeft(hand.food)<=0){hand.food=null;hand.tops={};hand.dirt=.9;toast(`${nm}|完食`);}else toast(`${nm}|残り ${foodLeft(hand.food)}`);handV++;return;}
-    if(foodLeft(hand.food)<=0){hand.food=null;toast(`つまみ食い|完食`);}
-    else toast(`つまみ食い|残り ${foodLeft(hand.food)}`);
-    handV++;staffSeen('nibble');return;}
 }
 function playerVomit(){
   if(!W.running)return;const x=player.x-Math.sin(yaw)*.45,z=player.z-Math.cos(yaw)*.45;sfx.vomit(cur===me?null:players[cur]);let vM=null;sub(cur===me?'あなた':'相方','オ゛エ゛ェェ…','');
@@ -5418,7 +5416,7 @@ function actionItems(){const q=players[me],h=me===cur?hand:q.hand,ph=q.P.phone,i
 function eatItem(q,h,inShop){const L=me===cur?W:q.L,r=q.P.ramen;
   if(locOf(me)==='store:ramen'&&r&&r.st==='bowl')return{code:60,icon:'bite',t:'食べる',w:'食べる',s:`ラーメン 残り${r.left}口${r.garlic?` ・ ニンニク${r.garlic}杯`:''}`,ok:true};
   if(isGlass(h)&&gSum(h)>.05&&inShop)return{code:-9};if(isGlass(h)&&gSum(h)>.05)return {code:2,icon:'drink',t:'飲む',w:'飲む',s:'店の外では飲めない',ok:false};
-  if(isPlate(h)&&h.food)return{code:3,icon:'bite',t:L.guest?'食べる':'つまみ食い',w:L.guest?'食べる':'つまみ食い',s:`${ITEMS[h.food.item].name} 残り${foodLeft(h.food)}個`,ok:inShop};
+  if(isPlate(h)&&h.food)return{code:-9};
   if(isSipGood(h))return{code:8,icon:'back',t:h.bag&&!h.open?'袋に戻す':'捨てる',w:h.bag&&!h.open?'袋に戻す':'捨てる',s:GOODS[h.g].n,ok:true};
   if(h&&h.type==='goods'&&!GOODS[h.g].toy){const d=isDrinkGood(h.g);return{code:5,icon:d?'drink':'bite',t:d?'飲む':'食べる',w:d?'飲む':'食べる',s:h.paid?`${GOODS[h.g].n} ・ ${goodsEffect(h.g)}`:`${GOODS[h.g].n}(まだお会計していない)`,ok:!!h.paid};}
   if(h&&h.type==='shopbag'&&h.items.length){const k=h.items[0],d=isDrinkGood(k);return{code:100+GKEYS.indexOf(k),icon:d?'drink':'bite',t:d?`${GOODS[k].n}を出す`:'食べる',w:d?`${GOODS[k].n}を出す`:'食べる',s:`レジ袋の${GOODS[k].n}(残り${h.items.length}個) ・ ${goodsEffect(k)}`,ok:true};}
@@ -7220,6 +7218,7 @@ function figHands(c,o,dt){const r=c.rig;if(!r.fg)return false;const h=o.h,A=r.ar
   if(o.mic||c.krMic){if(!c.krMic){c.krMic=vis(krMic);A[0].hand.add(c.krMic);}c.krMic.visible=!!o.mic;if(o.mic&&!pn){const g=c_g(c,0,'cyl',.0145);c.krMic.position.setFromMatrixPosition(g.M);c.krMic.quaternion.setFromRotationMatrix(g.M);c.krMic.translateY(.085);const O=figPlace(c,GPOS.mic,0,0,_fM[2]);O.multiply(_fM[1].makeTranslation(0,-.085,0));put(0,g,O);}}
   if(o.pour&&h&&h.type==='glass'&&!L){const B=figPour(c,o.pour,o.pk,dt);if(B){put(1,c_g(c,1,'cyl',B.R),B.O);}}else if(c.pb)figPour(c,0,null,dt);
   if(o.tool&&!busy&&TOOLS[o.tool]){const t=TOOLS[o.tool],i=t.hand;if(i?!gl:!gr)put(i,c_g(c,i,'cyl',t.R),armSide(gripWorld(t.g,t.G,new THREE.Matrix4()),A[i]));}
+  {const eat=h&&h.type==='plate'&&h.food&&(o.sip||0)>.2&&!busy;if(it&&h)biteLook(it,h);if(eat&&FDG.stk||c.stk){if(!c.stk){c.stk=vis(()=>{const g=new THREE.Group(),m=new THREE.Mesh(fdGeo(FDG.stk),fdMat(0));m.position.y=.205;m.rotation.z=-Math.PI/2;m.raycast=()=>{};m.frustumCulled=false;m.userData.noFX=1;g.add(m);return g;});A[1].hand.add(c.stk);}c.stk.visible=!!eat&&!L;if(eat&&!L){const g=c_g(c,1,'cyl',.0065);c.stk.position.setFromMatrixPosition(g.M);c.stk.quaternion.setFromRotationMatrix(g.M);}}}
   if(o.bar){if(it)it.visible=false;for(const i of[0,1]){if(i?gl:gr)continue;const d=driveGrip(c,i,null,o.bar);if(d)put(i,d.g,d.O);}}
   armGrip(c,0,gr,Rr,dt);armGrip(c,1,gl,L,dt);return true;}
 // a pole can be held from any side: turn the grip so that the wrist is on the side of the shoulder
@@ -7242,7 +7241,7 @@ function spongeFor(M,t,k,out){const a=t*7.2,rx=.058*k,x=Math.cos(a)*rx+Math.sin(
 function selfHands(dt){const m=SELF.m;if(!m||!m.g.visible||!m.rig.fg||!m.g.parent)return;const r=m.rig,A=r.arms;const drv=W.outside&&(CAR.inCar||BIKE.riding),off=!!P.emote||P.atk==='punch'||!!CARRY.c;camera.updateMatrixWorld();const eye=_aP[4].copy(camera.position);
   // leaning over the sink or a mug: the shoulders go along with the head
   if(SELF.cp&&SELF.b&&(KV.e>0||PV.e>0||PUTL.e>0))m.g.position.set(SELF.b[0]+eye.x-SELF.cp[0],SELF.b[1]+(eye.y-SELF.cp[1])*.9,SELF.b[2]+eye.z-SELF.cp[2]);m.g.updateMatrixWorld(true);
-  const T=[null,null],g=[null,null],mic=W.store==='karaoke'&&STORES.karaoke.krMy&&STORES.karaoke.krMy.visible,ph=PHV.g&&PHV.g.visible,s=ph?1:0,pg=putHeld(),it=pg||(heldMesh&&heldMesh.visible&&!off&&!(drv&&!W.bride)?heldMesh:null),G=it&&it.userData.gk;let rate=pg?20:6;
+  const T=[null,null],g=[null,null],mic=W.store==='karaoke'&&STORES.karaoke.krMy&&STORES.karaoke.krMy.visible,ph=PHV.g&&PHV.g.visible,s=ph||EATV.on&&isPlate(hand)?1:0,pg=putHeld(),it=pg||(heldMesh&&heldMesh.visible&&!off&&!(drv&&!W.bride)?heldMesh:null),G=it&&it.userData.gk;let rate=pg?20:6;
   if(G){const w=KV.e>0&&KV.spg&&G.round,i=w?0:s;g[i]=c_g(m,i,G.k,...G.z);T[i]=gripWorld(it,G,_gM[0],eye);
     if(G.two&&!ph){g[1]=c_g(m,1,G.k,...G.z);T[1]=gripWorld(it,G,_gM[1],eye);}
     if(w){const e=KV.e*KV.e*(3-2*KV.e);g[1]=c_g(m,1,G.k,...G.z);T[1]=_gM[1].copy(T[0]);if(e>.25){g[0]=c_g(m,0,'palm',.092,.018,.060);KV.spg.updateWorldMatrix(true,false);T[0]=_gM[0].copy(KV.spg.matrixWorld);}}}
@@ -7524,7 +7523,7 @@ function jobFry(p){if(W.gasOff){p.q=[{go:SPOT.gas},{wait:.8,pose:'chop'},{fn:()=
       {until:()=>!dev.f||dev.by!==p||dev.f.a>=doneAt},{fn:()=>{if(!dev.f||dev.by!==p)return false;grillTurn(dev);}},{until:()=>!dev.f||dev.by!==p||dev.f.b>=doneAt},{fn:onDish(0,()=>grillClear(dev))}]
     :how==='egg'?[...plate,{go:SPOT.egg},{fn:()=>{if(EG.on)return false;eggPour();EG.by=p;EG.res=null;}},{until:dt=>{if(!EG.on||EG.by!==p)return true;armTo(p,1,'chop',dt,6);if(EG.n<3){if(EG.c>=.9)eggRoll();return false;}return W.t-EG.rt>.6;}},{fn:onDish(0,eggClear)}]
     :how==='torch'?[{go:SPOT.saba},{fn:()=>{if(SB.f)return false;sabaPut();SB.by=p;SB.res=null;}},{until:dt=>{if(!SB.f||SB.by!==p)return true;armTo(p,1,'chop',dt,6);SB.f.r+=dt/2.6;SB.t=W.t;return SB.f.r>=1;}},{fn:()=>{if(!SB.f||SB.by!==p)return false;const h=sabaTake();h.fresh=1;crewCarry(p,h);}}]
-    :how==='pot'?[{go:SPOT.pot},{until:()=>W.poH>=.35||W.poOff},wait(1.3),own({amt:1})]:how==='sashi'?[{go:SPOT.neta},wait(2.4),own({n:3})]:[{go:SPOT.cold(it)},wait(1),own({})];
+    :how==='pot'?[{go:SPOT.pot},{until:()=>{if(W.poOff)fireSet(0,true);return W.poH>=.35;}},wait(1.3),own({amt:1})]:how==='sashi'?[{go:SPOT.neta},wait(2.4),own({n:3})]:[{go:SPOT.cold(it)},wait(1),own({})];
   p.q=[...cook,
     ...tops.flatMap(([id,n])=>[{go:SPOT.top(id)},{wait:.3+.25*n,pose:'chop'},{fn:()=>{p.ch.tops[id]=n;crewCarry(p,p.ch);}}]),
     {fn:()=>kitchenHandOff(p,s,c,it,key)}];
@@ -9280,7 +9279,8 @@ function makeMirror(w,h){const rt=new THREE.WebGLRenderTarget(640,360),DB=new TH
 function mirrorTwin(dt){if(!HOME.mirror)return;const ok=outfitKey(me);if(!HOME.twin||HOME.twin.of!==ok){if(HOME.twin)HOME.scene.remove(HOME.twin.g);const ty=outfitType(me),t=vis(()=>buildModel(ty,'#e2b08a'));Object.assign(t,{type:ty,skin:'#e2b08a',ctx:t.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,lv:0,of:ok});vis(()=>setExpr(t,'normal'));t.g.visible=false;HOME.scene.add(t.g);HOME.twin=t;}
   const t=HOME.twin,q=players[me];t.g.position.set(q.pos.x,0,q.pos.z);t.g.rotation.y=view.yaw+Math.PI;t.head.rotation.set(-view.pitch*.7,0,0,'YXZ');if(q.moved)legsWalk(t,dt,true);wcFig(t,q,view.yaw,0);bdFig(t,q);shFig(t,q,dt);
   twinArms(t,dt);}
-function twinArms(t,dt){const q=players[me],P=q.P,ph=!!P.phone;if(P.sip>.35)t.head.rotation.x-=P.sip*.22;if(ph)t.head.rotation.x+=.30;vomLean(t,me);t.head.rotation.x=Math.max(-.6,t.head.rotation.x);if(P.atk==='punch')armTo(t,1,'punch',dt,20);vis(()=>{rigUpdate(t,dt);figHands(t,{h:hand,v:handV,sip:P.sip||0,phone:ph,mic:!!(P.kr&&P.kr.mic&&KRK.st==='song'),busy:P.atk==='punch'||!!P.emote},dt);});}
+function eatBody(c,q,dt){const P=q.P;if(!isPlate(q.i===cur?hand:q.hand)){c.head.rotation.x-=P.sip*.22;return;}c.head.rotation.x+=P.sip*.20;armMix(c,1,'chop','mouth',(1+Math.cos((P.sipG||0)/EATT*Math.PI*2))/2,dt,12);}
+function twinArms(t,dt){const q=players[me],P=q.P,ph=!!P.phone;if(P.sip>.35)eatBody(t,q,dt);if(ph)t.head.rotation.x+=.30;vomLean(t,me);t.head.rotation.x=Math.max(-.6,t.head.rotation.x);if(P.atk==='punch')armTo(t,1,'punch',dt,20);vis(()=>{rigUpdate(t,dt);figHands(t,{h:hand,v:handV,sip:P.sip||0,phone:ph,mic:!!(P.kr&&P.kr.mic&&KRK.st==='song'),busy:P.atk==='punch'||!!P.emote},dt);});}
 // 腰ヒット at home works up a sweat: a clear puddle at your feet (like the shop's vomit: hold "use" to wipe it). Both flats share one
 // interior scene, so each puddle remembers its room and only shows / answers in that room.
 /* ---- sweat, as it is seen: beads on the skin and dark patches on the shirt (uSw of the people's material), drops thrown off the head at every beat,
@@ -10039,11 +10039,16 @@ Object.assign(sfx,{tamb(){burst(.05,1500,.12,'bandpass');[0,.012,.028].forEach(d
 /* ================= drinks in the hand: a real can, bottle or cup, gripped; hold 飲む and it goes down for exactly as long as I hold =================
    How much is left, when it is empty and what it does to me live in the simulation (hand.left, P.sip); hands, tilt and level are only drawn. */
 const SIPT={can:6,bottle:8,small:2.6,big:22,cup:4.5},isSipGood=h=>!!h&&h.type==='goods'&&!!h.paid&&isDrinkGood(h.g);
-function sipKind(){if(P.phone||CARRY.c||W.transit||P.jail||(W.outside&&(CAR.inCar||BIKE.riding)))return'';if(isSipGood(hand))return'g';return isGlass(hand)&&mugN(hand)<2&&gSum(hand)>.05&&locOf(cur)==='shop'?'l':'';}
+function sipKind(){if(P.phone||CARRY.c||W.transit||P.jail||(W.outside&&(CAR.inCar||BIKE.riding)))return'';if(isSipGood(hand))return'g';if(isPlate(hand)&&hand.food&&!hand.stack&&locOf(cur)==='shop')return'f';return isGlass(hand)&&mugN(hand)<2&&gSum(hand)>.05&&locOf(cur)==='shop'?'l':'';}
+const EATT=.95,EATR=1/1.5; // one trip of the chopsticks (s), pieces a second
 function sipStep(q,inp,dt){const k=sipKind(),on=!!(inp.dk&&k&&!P.sipL&&!(k==='g'&&hand.left<=0));if(!inp.dk){P.sipL=0;P.sipS=0;}
   if(on&&k==='g'&&!hand.open){hand.open=1;if(hand.left==null)hand.left=1;P.sipD=.5;sfx.canOpen(GOODS[hand.g].k);}
   if(P.sipD>0)P.sipD-=dt;else P.sip=clamp((P.sip||0)+(on?dt/.42:-dt/.34),0,1);
-  if(on&&P.sip>=1){let al=false;
+  if(on&&k==='f'){if(P.sip>=1){const f=hand.food,nm=ITEMS[f.item].name,d=Math.min(foodLeft(f),dt*EATR);f.bite=(f.bite||0)+d;hlAdd('hunger',(W.guest?-12:-7)*d);P.sipG=(P.sipG||0)+dt;
+      if(!P.sipS){P.sipS=1;if(!W.guest)staffSeen('nibble');}
+      if(P.sipG>=EATT){P.sipG-=EATT;const b=BITE[f.item]||'sf';if(cur===me)sfx.bite(b);else if(!SHOPMUTE&&locOf(me)==='shop')eatSound(b,player.x,player.z,.32);}
+      if(foodLeft(f)<.02){hand.food=null;if(W.guest){hand.tops={};hand.dirt=.9;}handV++;P.sipL=1;if(cur===me)toast(`${nm}|完食`);}}else P.sipG=0;}
+  else if(on&&P.sip>=1){let al=false;
     if(k==='g'){const it=GOODS[hand.g],d=Math.min(hand.left,dt/SIPT[it.k]);hand.left-=d;if(hand.left<1e-4)hand.left=0;al=it.bac>0;
       if(it.bac)P.bac=Math.max(0,(P.bac||0)+it.bac*d);if(it.hp){P.hp=Math.min(100,P.hp+it.hp*d);hlAdd('hunger',-it.hp*.4*d);}hlAdd('thirst',-28*d);hlAdd('pee',10*d);}
     else{const s=gSum(hand),take=Math.min(s,dt*1.5),abv=gAbv(hand),wr=(hand.comp.water||0)/s;al=abv>0;for(const c in hand.comp){hand.comp[c]*=1-take/s;if(s-take<.06)hand.comp[c]=0;}
@@ -10140,7 +10145,8 @@ function heldPose(dt){const sip=heldMesh&&heldMesh.userData.sip,gl=!sip&&heldMes
     const s=skyMode(),am=W.outside||W.home&&!HOME.lightOn?(s==='day'?1:s==='dusk'?.86:.74):1;if(D.am!==am||D.n!==DKA.length){D.am=am;D.n=DKA.length;DKA.forEach(m=>{if(m.isMeshMatcapMaterial)m.color.copy(m.userData.c0).multiplyScalar(am);});}}}
 // ---- the button: a ring that empties with the can
 function sipBtn(){const b=$('#sip'),k=W.running&&!W.slept&&!menuOpen?sipKind():'',on=!!k&&!(k==='g'&&hand.left<=0&&!(P.sip>0));if(b.hidden===on){b.hidden=!on;if(!on){input.drk=false;b.classList.remove('down');}}if(!on)return;
-  const lf=k==='g'?(hand.left==null?1:hand.left):clamp(gSum(hand)/6,0,1),s=(lf*100).toFixed(1);if(b.dataset.l!==s){b.dataset.l=s;b.style.setProperty('--l',s+'%');}const i=!(W.outside||W.home||W.store)||soccerMode();if(b.classList.contains('in')!==i)b.classList.toggle('in',i);}
+  const w=k==='f'?W.guest?'食べる':'つまむ':'飲む';if(b._w!==w){if(!b._d)b._d=b.querySelector('svg').outerHTML;b._w=w;b.innerHTML=(k==='f'?ICONS.bite:b._d)+`<span>${w}</span>`;b.setAttribute('aria-label',w+'(長押し)');}
+  const lf=k==='g'?(hand.left==null?1:hand.left):k==='f'?clamp(foodLeft(hand.food)/Math.max(.01,foodAll(hand.food)),0,1):clamp(gSum(hand)/6,0,1),s=(lf*100).toFixed(1);if(b.dataset.l!==s){b.dataset.l=s;b.style.setProperty('--l',s+'%');}const i=!(W.outside||W.home||W.store)||soccerMode();if(b.classList.contains('in')!==i)b.classList.toggle('in',i);}
 {const b=$('#sip'),up=()=>{b.classList.remove('down');input.drk=false;};b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId);}catch(_){}initAudio();b.classList.add('down');input.drk=true;});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,up));addEventListener('blur',up);b.addEventListener('contextmenu',e=>e.preventDefault());}
 Object.assign(sfx,{
   canOpen(k){if(k==='can'){burst(.03,3200,.5,'bandpass');tone(1900,.03,'square',.03);burst(.42,6800,.26,'highpass',.035);burst(.2,3600,.12,'bandpass',.05);}else if(k==='cup'||k==='small'){burst(.05,2400,.3,'bandpass');tone(1300,.05,'triangle',.05);}else{for(let i=0;i<5;i++)burst(.018,2600+i*240,.16,'bandpass',i*.034);}},
@@ -10678,7 +10684,7 @@ function menuBuild(){MNV.on=1;
   {const b=fdLathe([[.001,0],[.031,0],[.033,.003],[.033,.120],[.030,.130],[.016,.139],[.014,.146]],26,LC(0xd8dcdc),[3,.35,1]);b.add(fdLathe([[.0333,.020],[.0333,.104]],26,LC(0xc4301e),[0,.35,1]));b.add(fdLathe([[.018,.140],[.021,.146],[.021,.178],[.014,.186],[.001,.187]],18,LC(0x1a1a1c),[0,.4,1]));b.add(fdLathe([[.0075,0],[.0075,.060],[.0105,.062],[.0105,.094],[.0088,.095],[.0080,.080]],16,[.62,.50,.36],[3,.22,1]),[0,.166,-.010],[-Math.PI/2,0,0]);b.add(bxB(.010,.024,.012,LC(0x1a1a1c),[0,.5,1]),[0,.148,-.024],[.3,0,0]);
     const T=toolAdd('torch',b,.033,[0,.070,0],0,[[SBP.x+.29,.9605,-2.88],[0,.9,0]]),mk=(L,R,s,i)=>{const m=new THREE.Mesh(flameG(L,R,s),glSh('flam',{uI:{value:i}},{blending:THREE.AdditiveBlending,depthWrite:false,side:2}));m.position.set(0,.166,-.104);m.renderOrder=6;m.frustumCulled=false;m.raycast=()=>{};m.userData.noOcc=1;m.visible=false;T.g.add(m);return m;};T.f=[mk(.165,.0150,.86,0),mk(.060,.0080,.98,1)];
     T.gl=new THREE.Sprite(new THREE.SpriteMaterial({map:vapTex(),color:0xff8a3a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));T.gl.raycast=()=>{};T.gl.renderOrder=6;T.gl.visible=false;scene.add(T.gl);}
-  {const b=new Bld(),c=LC(0xc89a5c);[-1,1].forEach(s=>b.add(barB(.30,.0030,.0030,()=>c,[0,.55,1],()=>LC(0x8a2a1c),7,1),[.15,0,s*.0055],[0,s*.018,0]));toolAdd('chop',b,.0065,[.205,0,0],0,[[EGP.x-.178,.9670,EGP.z-.13],[0,-1.60,0]]);}
+  {const b=new Bld(),c=LC(0xc89a5c);[-1,1].forEach(s=>b.add(barB(.30,.0030,.0030,()=>c,[0,.55,1],()=>LC(0x8a2a1c),7,1),[.15,0,s*.0055],[0,s*.018,0]));toolAdd('chop',b,.0065,[.205,0,0],0,[[EGP.x-.178,.9670,EGP.z-.13],[0,-1.60,0]]);FDG.stk=b;const E=toolAdd('eat',b,.0065,[0,0,0],0,[[0,-5,0],[0,0,0]]);E.g.children[0].rotation.z=-Math.PI/2;E.g.children[0].position.y=.205;E.g.visible=false;E.pc=new THREE.Group();E.g.add(E.pc);}
   // egg: the film in the pan and the roll
   const y=LC(EGY),p=LC(0xffd566),L=new Bld(),nx=16,nz=18;for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){const u=i/nx*2-1,v=j/nz*2-1,e=Math.max(Math.pow(Math.abs(u),7),Math.pow(Math.abs(v),7)),n=fdN(u*6,v*6,2),q=fdN(u*17,v*17,5);L.v([u*.0815,.0010+.0036*(1-e)*(.6+.55*n+.35*q)+.0012*e,v*.0955],[0,1,0],mixC(y,p,.55*n),[10,.4,.8+.2*q]);}for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const a=i*(nz+1)+j;L.I.push(a,a+1,a+nz+1,a+1,a+nz+2,a+nz+1);}
   MNV.lay=mbOf(L.norm(),EGP.x,EGP.y+.0045,EGP.z);MNV.rol=mbOf(barB(.156,.0165,.0235,(x,a)=>mixC(y,p,.45*fdN(x*60,Math.cos(a)*3,Math.sin(a)*3)),[10,.4,1],(q,a)=>{const s=(q*3.2-a/6.2832+20)%1;return mixC(mixC(p,y,.5),LC(0xd8901f),s<.16?.7:0);},24,.74),EGP.x,EGP.y+.02,EGP.z);MNV.lay.visible=MNV.rol.visible=false;[MNV.lay,MNV.rol].forEach(m=>{m.raycast=()=>{};});
@@ -10688,12 +10694,23 @@ function menuBuild(){MNV.on=1;
 const menuWarm=()=>[plateB,lemB,orsB,shiB,semB,scrapB,()=>negB(48,.029,.0082,7),()=>negB(48,.03,.0082,7),()=>hokB()].concat([0,1,2].map(i=>()=>yakB(i)),[0,1,2,3,4].map(i=>()=>friB(i)),[0,1,2,3,4].map(i=>()=>dashB(i)),[0,1,2,3].map(i=>()=>edaB(i)),[0,1,2,3].map(i=>()=>kyaB(i)),[0,1,2].map(i=>()=>takB(i)),[0,1,2].map(i=>()=>sliB(i)),Object.keys(VES).map(v=>()=>vesB(v)),[0,1,2,3,4,5,6].map(i=>()=>{const u=-1+i*2/7;return sabaB(+u.toFixed(3),+(u+2/7).toFixed(3));}),()=>stewB('st_b',17,.037,5),()=>iceB(120,.110,.012,9));
 const _mw=[0,1,2,3,4].map(()=>new THREE.Vector3()),_mq=new THREE.Quaternion();
 const toMe=(x,z)=>{const p=players[me].pos;return Math.hypot(p.x-x,p.z-z);};
+// the dish comes closer in the other hand, the chopsticks go to and fro with a piece of it
+const EATV={e:0,u:0,h:null,on:0},_eX=new THREE.Vector3(0,-1,0);
+function eatPose(dt){const V=EATV,T=TOOLS.eat,ok=isPlate(hand)&&hand.food&&heldMesh&&heldMesh.userData.food&&!phoneShown&&!P.emote,on=ok&&(P.sip||0)>.02&&!P.sipL&&input.drk;
+  if(heldMesh)biteLook(heldMesh,hand);V.e=clamp(V.e+(on?dt/.36:-dt/.30),0,1);V.on=V.e>.02&&!phoneShown?1:0;T.me=V.e>.12?1:0;T.g.visible=V.e>.02;if(!V.on||!heldMesh||!isPlate(hand)){T.me=0;T.g.visible=false;V.u=0;return;}
+  const e=V.e*V.e*(3-2*V.e);camera.updateMatrixWorld();held.updateWorldMatrix(true,false);const big=heldMesh.userData.gk&&heldMesh.userData.gk.k==='rim';
+  const p=held.worldToLocal(_mw[0].set(big?-.035:-.030,big?-.190:-.165,big?-.46:-.37).applyMatrix4(camera.matrixWorld));held.getWorldQuaternion(_qc).invert().multiply(camera.quaternion);_qa.setFromEuler(_ea.set(.42,0,-.05,'YXZ'));_qc.multiply(_qa);heldMesh.position.lerp(p,e);heldMesh.quaternion.slerp(_qc,e);heldMesh.updateWorldMatrix(true,true);
+  if(V.h!==hand){V.h=hand;while(T.pc.children.length)T.pc.remove(T.pc.children[0]);let q=null;heldMesh.userData.food.traverse(o=>{if(o.isMesh&&o.geometry.attributes.position&&!o.userData.own)q=o;});if(q){const G=q.geometry;if(!G.boundingSphere)G.computeBoundingSphere();const c=G.boundingSphere,k=Math.min(1,.021/c.radius),m=new THREE.Mesh(G,q.material);m.scale.setScalar(k);m.position.copy(c.center).multiplyScalar(-k);m.raycast=()=>{};m.frustumCulled=false;m.userData.noOcc=1;T.pc.add(m);T.pc.position.set(0,.202,0);}}
+  const sg=P.sipG||0,run=on&&P.sip>=1;if(run){V.u+=dt/EATT;let d=sg/EATT-V.u%1;d-=Math.round(d);V.u=(V.u+d*Math.min(1,dt*10)+1)%1;}else V.u+=((V.u>.5?1:0)-V.u)*Math.min(1,dt*8);
+  const u=V.u,S=smooth01,k=u<.36?1-S(u/.36):u<.54?0:S((u-.54)/.40),a=_mw[1].setFromMatrixPosition(heldMesh.matrixWorld),b=_mw[2].set(.012,-.128,-.175).applyMatrix4(camera.matrixWorld);a.addScaledVector(_mw[3].set(0,1,0).transformDirection(heldMesh.matrixWorld),.030);
+  _mw[4].lerpVectors(a,b,k);_mw[4].y+=.030*Math.sin(k*Math.PI);_mw[3].set(.74+.16*k,.16-.42*k,.62-.50*k).normalize().transformDirection(camera.matrixWorld);T.g.position.copy(_mw[4]).addScaledVector(_mw[3],.205);T.g.quaternion.setFromUnitVectors(_eX,_mw[3]);T.pc.visible=run&&u>.46&&u<.97;T.g.updateWorldMatrix(true,true);}
 function menuVis(dt,inShop){if(!MNV.on)menuBuild();const E=MNV.e,t=GLT.value,rn=Math.random,go=(k,on,a,b)=>{E[k]=clamp(E[k]+(on?dt/a:-dt/b),0,1);const e=E[k];return e*e*(3-2*e);};
-  if(!inShop){E.ladle=E.torch=E.egg=0;for(const k in TOOLS)TOOLS[k].me=0;return;}
+  if(!inShop){E.ladle=E.torch=E.egg=0;for(const k in TOOLS)TOOLS[k].me=0;EATV.e=EATV.on=0;TOOLS.eat.g.visible=false;return;}
+  eatPose(dt);
   const free=!phoneShown&&!P.emote;
   // ---- the pot
-  {const F=FIRE,a=(v,on,u,d)=>clamp(v+(on?dt/u:-dt/d),0,1),kt=(o,on)=>{o.rotation.y+=((on?1.57:0)-o.rotation.y)*Math.min(1,dt*13);};F.g=a(F.g,!W.grOff,1.6,3.2);F.p=a(F.p,!W.poOff&&W.poH>.3,3,5);kt(F.k.g,!W.grOff);kt(F.k.p,!W.poOff);}const pf=FIRE.p;POT.soup.userData.u.uB.value=pf;POT.bits.forEach((m,k)=>{m.position.y=POT.lv-.003+.0022*pf*Math.sin(t*(2.1+k)+k*2);m.position.x=POT.x+.0015*pf*Math.sin(t*3.1+k);FIRE.t=(FIRE.t||0)+dt*pf*.5;m.rotation.y=.10*Math.sin(FIRE.t*.31+k)+(k?-.02:.03)*FIRE.t;});
-  MNV.vc+=dt*(W.closed?.6:2.4)*(W.poOff?.6*Math.max(0,W.poH-.3):Math.max(.15,pf));while(MNV.vc>1){MNV.vc--;const a=rn()*6.28,q=Math.sqrt(rn())*.11;vapour(POT.x+Math.cos(a)*q,POT.lv+.05,POT.z+Math.sin(a)*q,.20+rn()*.12,.17);}
+  {const F=FIRE,a=(v,on,u,d)=>clamp(v+(on?dt/u:-dt/d),0,1),kt=(o,on)=>{o.rotation.y+=((on?1.57:0)-o.rotation.y)*Math.min(1,dt*13);};F.g=a(F.g,!W.grOff,1.6,3.2);F.p=a(F.p,!W.poOff&&W.poH>.3,3,5);kt(F.k.g,!W.grOff);kt(F.k.p,!W.poOff);F.l=a(F.l,W.poOff,.75,.75);const e=smooth01(clamp((F.l-.25)/.75,0,1)),h=Math.sin(e*Math.PI)*.10;F.lid.position.set(POT.x,1.108+(1.1505-1.108)*e+h,POT.z-.262*(1-e));F.lid.rotation.x=1.22*(1-e);F.lc=e;}const pf=FIRE.p;POT.soup.userData.u.uB.value=pf;POT.bits.forEach((m,k)=>{m.position.y=POT.lv-.003+.0022*pf*Math.sin(t*(2.1+k)+k*2);m.position.x=POT.x+.0015*pf*Math.sin(t*3.1+k);FIRE.t=(FIRE.t||0)+dt*pf*.5;m.rotation.y=.10*Math.sin(FIRE.t*.31+k)+(k?-.02:.03)*FIRE.t;});
+  MNV.vc+=dt*(W.closed?.6:2.4)*(FIRE.lc>.2?0:Math.max(.15,pf));while(MNV.vc>1){MNV.vc--;const a=rn()*6.28,q=Math.sqrt(rn())*.11;vapour(POT.x+Math.cos(a)*q,POT.lv+.05,POT.z+Math.sin(a)*q,.20+rn()*.12,.17);}
   {const T=TOOLS.ladle,by=toolBy('ladle'),mine=by===me,hb=isPlate(hand)&&hand.food&&hand.food.item==='motsu'&&heldMesh,e=go('ladle',mine&&hb&&free,.22,.30);if(mine)MNV.lt=W.t;T.me=mine&&hb?1:0;
     if(hb&&e>0){camera.updateMatrixWorld();const C=_mw[0].set(POT.x+.045,1.158,POT.z+.262);held.updateWorldMatrix(true,false);const p=held.worldToLocal(C.clone());_qa.setFromEuler(_ea.set(.06,0,0,'YXZ'));held.getWorldQuaternion(_qc).invert().multiply(_qa);heldMesh.position.lerp(p,e);heldMesh.quaternion.slerp(_qc,e);heldMesh.updateWorldMatrix(true,true);}
     let jet=false;if(by>=0){const u=(t*1.62)%1,dip=_mw[1].set(POT.x+.012,POT.lv+.004,POT.z+.045),up=_mw[2].set(POT.x+.020,POT.lv+.10,POT.z+.115),pr=_mw[3];if(mine&&hb)heldMesh.getWorldPosition(pr);else{const c=players[by].av;c&&c.item?c.item.getWorldPosition(pr):pr.set(POT.x+.05,1.13,POT.z+.25);}pr.y+=.098;pr.z-=.034;pr.x+=.006;
@@ -10701,7 +10718,7 @@ function menuVis(dt,inShop){if(!MNV.on)menuBuild();const E=MNV.e,t=GLT.value,rn=
         T.g.position.lerp(p,Math.min(1,dt*26));_qa.setFromEuler(_ea.set(-tl*1.0,2.86,.10,'YXZ'));T.g.quaternion.slerp(_qa,Math.min(1,dt*22));
         if(mine&&hb&&u>.52&&u<.84&&e>.6){const src=_mw[0].set(0,-.004,-.042).applyMatrix4(T.g.matrixWorld),yb=_mw[1].setFromMatrixPosition(heldMesh.matrixWorld).y+donY(hand.food.amt)+.002,h=Math.max(.02,src.y-yb),pts=[];for(let i=0;i<8;i++){const q=i/7;pts.push(new THREE.Vector3(src.x,src.y-h*q*q*.85-h*q*.15,src.z+.012*Math.sqrt(q)));}JET.u&&(JET.u.uSig.value.set(38,95,260),JET.u.uSca.value.set(.36,.19,.07,70),JET.u.uK.value=3,JET.u.uAl.value=.96);const q=(u-.52)/.32;jet=jetDraw(pts,(s0,k)=>.0105*(1-.35*k)*Math.sin(Math.min(1,q*1.5+.25)*Math.PI*.5)*(q>.8?1-(q-.8)*4:1),0,q<.2?q*5*h+.01:h+.02);
           if(rn()<dt*30)dropAdd(KV.O,src.x+(rn()-.5)*.02,yb+.004,src.z+.012+(rn()-.5)*.02,(rn()-.5)*.25,.25+rn()*.3,(rn()-.5)*.25,.0014+rn()*.0014,yb-.02);}}
-    else{T.g.position.lerp(T.rp,Math.min(1,dt*7));T.g.quaternion.slerp(T.rq,Math.min(1,dt*7));T.g.position.y+=.0010*Math.sin(t*2.3);}
+    else{const o=FIRE.l>.02;if(o){_mw[4].set(POT.x+.235,.985,POT.z-.02);_qa.setFromEuler(_ea.set(.0,.35,-1.02,'YXZ'));}T.g.position.lerp(o?_mw[4]:T.rp,Math.min(1,dt*(o?11:7)));T.g.quaternion.slerp(o?_qa:T.rq,Math.min(1,dt*(o?11:7)));if(!o)T.g.position.y+=.0010*Math.sin(t*2.3);}
     if(MNV.J&&!jet&&JET.m)JET.m.visible=false;MNV.J=jet;
     if(hb&&rn()<dt*3){heldMesh.getWorldPosition(_mw[0]);vapour(_mw[0].x+(rn()-.5)*.04,_mw[0].y+.05,_mw[0].z+(rn()-.5)*.04,.10,.08);}}
   // ---- the torch: the flame wanders over the skin
