@@ -931,7 +931,7 @@ function leafyTree(S2,x,z,s,cyl){const hv=Math.abs(Math.sin(x*12.9898+z*78.233)*
 // people walking the pavements (looks only: built from Math.random, moved in the render loop, never part of the shared state)
 const DU=-420,DE=-760; // the two neighbours down the line (centre z of their stations)
 const WALK_PATHS=[[[-18.6,-79],[-18.6,62]],[[-8.7,-79],[-8.7,62]],[[-58,64.8],[82,64.8]],[[-58,75],[82,75]],[[-41,33],[-26,33],[-26,56],[-41,56],[-41,33]],[[-8.7,-79],[-8.7,62]],[[-9.8,DU-11],[-33,DU-11],[-33,DU+11],[-9.8,DU+11],[-9.8,DU-11]],[[-12,DU-2.6],[-77,DU-2.6],[-77,DU+8.6],[-70,DU+8.6],[-70,DU+2.6],[-12,DU+2.6],[-12,DU-2.6]],[[-69,DU-44],[-69,DU+44]],[[-28,DE-1.7],[-112,DE-1.7]],[[-28,DE+1.7],[-112,DE+1.7]]];
-function buildWalkers(S2){OUT.walkers=[];const pool=NORMAL_TYPES.filter(t=>!t.glam);const uni=[...NORMAL_TYPES,...WOMEN_TYPES].filter(t=>t.name==='大学生'||t.name==='女子大生');for(let i=0;i<28;i++){const pi=i%WALK_PATHS.length,tp=uni.length&&(pi===7||pi===8)?uni[((i/WALK_PATHS.length|0)+pi)%uni.length]:i%3===1?WOMEN_TYPES[(i/3|0)%WOMEN_TYPES.length]:pool[(i*5+2)%pool.length],sk=tp.skin||SKINS[i%SKINS.length],m=buildModel(tp,sk);S2.add(m.g);
+function buildWalkers(S2){OUT.walkers=[];const pool=NORMAL_TYPES.filter(t=>!t.glam);const uni=[...NORMAL_TYPES,...WOMEN_TYPES].filter(t=>t.name==='大学生'||t.name==='女子大生');for(let i=0;i<28;i++){const pi=i%WALK_PATHS.length,tp=uni.length&&(pi===7||pi===8)?uni[((i/WALK_PATHS.length|0)+pi)%uni.length]:i%3===1?WOMEN_TYPES[(i/3|0)%WOMEN_TYPES.length]:pool[(i*5+2)%pool.length],sk=tp.skin||SKINS[i%SKINS.length],m=buildModel(PEDW[i%PEDW.length]?{...tp,fg:1}:tp,sk);S2.add(m.g);
     const P=WALK_PATHS[i%WALK_PATHS.length],L=[0];for(let k=1;k<P.length;k++)L.push(L[k-1]+Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]));
     const w={...m,type:tp,name:tp.name,skin:sk,ctx:m.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,P,L,loop:P[0][0]===P[P.length-1][0]&&P[0][1]===P[P.length-1][1],s:Math.random()*L[L.length-1],dir:Math.random()<.5?1:-1,sp:1.05+Math.random()*.4,off:(Math.random()-.5)*.9};
     setExpr(w,'normal');m.g.visible=false;m.g.updateMatrixWorld=function(f){if(this.visible)THREE.Object3D.prototype.updateMatrixWorld.call(this,f);};OUT.walkers.push(w);}}
@@ -948,12 +948,26 @@ function walkersSim(dt){if(!WKD.w)wkInit();const h=gameClock().h%24,n=WKD.n=Math
     if(m)m.g.position.set(x,groundY(x,z),z);});}
 const simK=()=>MP.on?clamp(MP.acc/TICK,0,1):1;
 const between=(o,q)=>{const k=simK(),dx=q.x-q.px,dz=q.z-q.pz,j=dx*dx+dz*dz>1?1:k;o.x=q.px+dx*j;o.z=q.pz+dz*j;};
+// what the people in the street do with themselves: chat face to face, talk on the phone, scroll, carry their shopping home. Looks only
+const PEDK=['chatA','chatB','call','chatA','chatB','scroll','wait'],PEDW=[0,'bag',0,'scroll',0,'call',0,0,'can'];
+const PEDH={bag:{h:{type:'shopbag',items:['tea','onigiri','banana']},v:1},can:{h:{type:'goods',g:'tea',left:1},v:1},scroll:{phone:true},call:{phone:true,call:1},none:{}};
+function pedOut(p,i,dt){const K=PEDK[i%PEDK.length],t=p.t,W0=(a,b)=>.5+.5*Math.sin(t*a+b),sw=Math.sin(t*.55+i*2);let h=PEDH.none;
+  p.body.rotation.z=sw*.022;p.body.rotation.y=Math.sin(t*.31+i)*.07;
+  if(K==='chatA'||K==='chatB'){const o=OUT.peds[i+(K==='chatA'?1:-1)],alone=!o||o.dead||o.inj,turn=Math.sin(t*0+performance.now()*.00037+(i>2?1.7:0))>0?'chatA':'chatB',sp=turn===K&&!alone; // they take turns
+    if(sp){const g=W0(1.9,i)*W0(.83,1);armMix(p,0,'hang',g>.5?'talkA':'talkB',clamp(g*1.7,0,1),dt,4);armTo(p,1,i%3?'pocket':'hang',dt,3);headTo(p,Math.sin(t*1.1)*.10,Math.sin(t*2.6)*.05,Math.sin(t*.9)*.05,dt,4);}
+    else{if(i%2){armTo(p,0,'crossR',dt,2.5);armTo(p,1,'crossL',dt,2.5);}else{armTo(p,0,'hang',dt,3);armTo(p,1,'pocket',dt,3);}headTo(p,Math.sin(t*.4)*.12,Math.max(0,Math.sin(t*3.4))*.09*(Math.sin(t*.8)>.2?1:0),0,dt,6);}
+    const e=sp&&Math.sin(t*.6)>.1||!sp&&Math.sin(t*.6)>.7?'happy':'normal';setExpr(p,e);}
+  else if(K==='call'){h=PEDH.call;armTo(p,0,'hang',dt,4);armTo(p,1,Math.sin(t*.35)>.2?'talkA':'pocket',dt,2.2);headTo(p,.10+Math.sin(t*.3)*.28,.03+Math.sin(t*1.7)*.03,.10,dt,2.5);}
+  else if(K==='scroll'){h=PEDH.scroll;armTo(p,0,'hang',dt,4);armTo(p,1,'pocket',dt,3);const up=Math.sin(t*.27)>.86;headTo(p,up?Math.sin(t*.5)*.5:.04,up?0:.40,0,dt,3);}
+  else{armTo(p,0,'hang',dt,3);armTo(p,1,'pocket',dt,3);headTo(p,Math.sin(t*.23)*.65+Math.sin(t*.09)*.3,.02,0,dt,2);}
+  vis(()=>{rigUpdate(p,dt);figHands(p,h,dt);});}
+function pedDrop(p){if(p.myPhone)p.myPhone.visible=false;if(p.item)p.item.visible=false;}
 function walkersOut(dt){if(!OUT.walkers||!WKD.w)return;const n=WKD.n,cp=camera.getWorldPosition(_wv);
   // each person is ~60 draw calls: only the nearest few are drawn and animated
   const near=OUT.walkers.map((w,i)=>[i,i<n?Math.hypot(w.g.position.x-cp.x,w.g.position.z-cp.z):1e9]).filter(a=>a[1]<50).sort((a,b)=>a[1]-b[1]).slice(0,5).map(a=>a[0]);
-  OUT.walkers.forEach((w,i)=>{if(w.removed){w.g.visible=false;return;}if(w.dead||w.inj||w.fly||w.carry){w.g.visible=true;pedDownStep(w,dt);return;}const on=near.includes(i),d=WKD.w[i];w.g.visible=on;if(!on||d.x==null)return;
+  OUT.walkers.forEach((w,i)=>{if(w.removed){w.g.visible=false;return;}if(w.dead||w.inj||w.fly||w.carry){w.g.visible=true;pedDrop(w);pedDownStep(w,dt);return;}const on=near.includes(i),d=WKD.w[i];w.g.visible=on;if(!on||d.x==null)return;
     between(w.g.position,d);w.g.position.y=groundY(w.g.position.x,w.g.position.z);w.g.rotation.y=d.ry;if(d.mv)legsWalk(w,dt,true);
-    armTo(w,0,'hang',dt,6);armTo(w,1,'hang',dt,6);vis(()=>rigUpdate(w,dt));});}
+    const kw=PEDW[i%PEDW.length];armTo(w,0,'hang',dt,6);armTo(w,1,'hang',dt,6);if(kw==='scroll')headTo(w,0,.36,0,dt,4);else if(kw==='call')headTo(w,.06,.03,.08,dt,4);else headTo(w,Math.sin(d.s*.21+i)*.22,0,0,dt,2);vis(()=>{rigUpdate(w,dt);if(kw)figHands(w,PEDH[kw],dt);});});}
 const TRJ=[[-22.6,-3.8,60.2,75],[-20.5,-6,-94,-79.2]]; // the two junctions: one car at a time
 const TRF={J:[-1,-1],v:null,P:null,n:0,g:null,m:[],snd:null};
 const TRC=[[0xd9dcde,''],[0x15171a,''],[0xf0b52a,'taxi'],[0x8d949b,''],[0x7a1420,''],[0x1c2c4a,''],[0xe8e6de,''],[0x2a4a3e,'']];
@@ -2968,6 +2982,7 @@ function bAddFig(Bt,vi,sit,x,y,z,ry,base){if(window.__TEST__)(FIGS.at=FIGS.at||[
 // hand targets in chest space (x is mirrored per arm side)
 const AP={
   hang:{t:[.225,-.36,.07],curl:.38},
+  talkA:{t:[.13,.03,.33],curl:.35,wr:-.75,pole:[.5,-1,-.1]},talkB:{t:[.20,.12,.30],curl:.2,wr:-.6,pole:[.6,-1,-.1]},pocket:{dn:1,t:[.205,-.30,.10],curl:1.1,pole:[.7,-.3,-.8]},crossL:{t:[-.09,.045,.20],curl:.45,pole:[.9,-.5,.1]},crossR:{t:[-.06,.015,.235],curl:.45,pole:[.9,-.5,.1]},
   counter:{dn:1,t:[.16,-.12,.34],curl:.4,wr:.35},
   mugRest:{dn:1,t:[.22,-.08,.42],curl:1.0},
   drink:{t:[.045,.32,.19],curl:1.0,wr:-.3},
@@ -7611,7 +7626,7 @@ const _aM=[0,1,2].map(()=>new THREE.Matrix4()),_aQ=[0,1,2,3,4,5].map(()=>new THR
 function armReach(c,i,W,e,free,pole){const r=c.rig,a=r.arms[i],s=a.s;r.chest.updateWorldMatrix(true,false);const C=_aM[0].copy(r.chest.matrixWorld).invert().multiply(W),p=_aP[0],q=_aQ[0];C.decompose(p,q,_aP[1]);
   if(e<.999){a.shoulder.updateMatrix();a.elbow.updateMatrix();a.hand.updateMatrix();_aM[1].multiplyMatrices(a.shoulder.matrix,a.elbow.matrix).multiply(a.hand.matrix).decompose(_aP[2],_aQ[1],_aP[1]);p.lerpVectors(_aP[2],p,e);q.slerpQuaternions(_aQ[1],_aQ[0].clone(),e);}
   const S0=a.sh0,S1=a.shoulder.position.copy(S0),d=p.distanceTo(S0),mx=.541;if(d>mx)S1.lerp(p,Math.min((d-mx)/d,(free||.09)/d));
-  const b=a.b;a.b=.255;_h1[0]=p.x;_h1[1]=p.y;_h1[2]=p.z;solveArm(a,_h1,pole||[.45*s,-1,-.22]);a.b=b;
+  const b=a.b;a.b=.255;_h1[0]=p.x;_h1[1]=p.y;_h1[2]=p.z;solveArm(a,_h1,pole||(a.pole?[a.pole[0]*s,a.pole[1],a.pole[2]]:[.45*s,-1,-.22]));a.b=b;
   const E=_aQ[2].copy(a.shoulder.quaternion).multiply(a.elbow.quaternion),R=E.invert().multiply(q);a.hand.quaternion.copy(R);fgTwist(a);}
 
 /* ---- what is held, and how: the grip for a thing, and where on the thing the grip has its origin (o: offset, r: turn) */
@@ -7641,6 +7656,10 @@ const GPOS={cyl:[.165,1.12,-.33,.08,0,-.08],mug:[.165,1.13,-.34,0,-.12,0],rim:[.
 const _fM=[0,1,2,3].map(()=>new THREE.Matrix4()),_fR=new THREE.Matrix4().makeRotationY(Math.PI),_fMir=new THREE.Matrix4().makeScale(-1,1,1),_fMz=new THREE.Matrix4().makeScale(1,1,-1),_f1=new THREE.Vector3(1,1,1);
 // a place seen by the bearer -> world; lf: for the left hand, in mirror image
 function figPlace(c,p,lf,xk,out){const y=c.rig.chest.getWorldPosition(_gV[0]).y-c.g.position.y-1.15;out.compose(_gV[1].set(p[0],p[1]+y,p[2]),_gQ[1].setFromEuler(_gE.set(p[3]||0,p[4]||0,p[5]||0,'YXZ')),_f1);if(lf)out.premultiply(_fMir).multiply(xk?_fMz:_fMir);return out.premultiply(_fR).premultiply(c.g.matrixWorld);}
+// a phone at the right ear, wherever the head turns
+function figEar(c,out){const hj=c.rig.headJ;hj.updateWorldMatrix(true,false);out.copy(EARM).premultiply(_fM[3].copy(hj.matrixWorld));out.decompose(_gV[1],_gQ[1],_gV[2]);return out.compose(_gV[1],_gQ[1],_f1);}
+const CALLP=[.5,-1,.25];
+const EARM=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-1.2,Math.PI/2-.12,0,'XYZ')).setPosition(-.1,.043,.047);
 function figPhone(c){if(!c.myPhone){c.myPhone=vis(phoneProp);c.rig.arms[0].hand.add(c.myPhone);}return c.myPhone;}
 function figSet(ob,g,G){const M=_fM[3].copy(gripT(G)),s=ob.scale.x;M.elements[12]*=s;M.elements[13]*=s;M.elements[14]*=s;M.invert().premultiply(g.M).decompose(ob.position,ob.quaternion,_gV[1]);}
 const RFL=new THREE.Matrix4().makeTranslation(0,.006,-.27).multiply(new THREE.Matrix4().makeRotationX(-Math.PI/2)); // where the other hand holds a rifle
@@ -7658,7 +7677,7 @@ function figHands(c,o,dt){const r=c.rig;if(!r.fg)return false;const h=o.h,A=r.ar
       if(o.wash&&h.type==='plate'){const M=new THREE.Matrix4().compose(new THREE.Vector3(-3.252,1.055,-.952),new THREE.Quaternion().setFromEuler(new THREE.Euler(-.5,0,0)),_f1),eye=r.headJ.getWorldPosition(new THREE.Vector3()),y=new THREE.Vector3(0,1,0).transformDirection(M),z=eye.sub(_gV[0].setFromMatrixPosition(M));z.addScaledVector(y,-z.dot(y)).normalize();M.makeBasis(new THREE.Vector3().crossVectors(y,z),y,z).setPosition(-3.252,1.055,-.952);
         const g1=c_g(c,1,G.k,...G.z);if(it.parent!==A[1].hand)A[1].hand.add(it);figSet(it,g1,G);put(1,g1,M);const sw=spongeFor(M,glNow(),1,new THREE.Matrix4());if(!c.spg){c.spg=vis(sponge);A[0].hand.add(c.spg);}const g0=c_g(c,0,'palm',.092,.018,.060);c.spg.position.setFromMatrixPosition(g0.M);c.spg.quaternion.setFromRotationMatrix(g0.M);c.spg.visible=true;put(0,g0,sw);}else if(c.spg)c.spg.visible=false;}}
   else if(c.spg)c.spg.visible=false;
-  const pn=!!o.phone;if(pn||c.myPhone){const p=figPhone(c);p.visible=pn;if(pn&&!busy){const g=c_g(c,0,'phone',.074,.152);p.position.setFromMatrixPosition(g.M);p.quaternion.setFromRotationMatrix(g.M);p.translateZ(-.0045);put(0,g,figPlace(c,GPOS.phone,0,0,_fM[2]));}}
+  const pn=!!o.phone;A[0].pole=o.call?CALLP:null;if(pn||c.myPhone){const p=figPhone(c);p.visible=pn;if(pn&&!busy){const g=c_g(c,0,'phone',.074,.152);p.position.setFromMatrixPosition(g.M);p.quaternion.setFromRotationMatrix(g.M);p.translateZ(-.0045);put(0,g,o.call?figEar(c,_fM[2]):figPlace(c,GPOS.phone,0,0,_fM[2]));}}
   if(o.mic||c.krMic){if(!c.krMic){c.krMic=vis(krMic);A[0].hand.add(c.krMic);}c.krMic.visible=!!o.mic;if(o.mic&&!pn){const g=c_g(c,0,'cyl',.0145);c.krMic.position.setFromMatrixPosition(g.M);c.krMic.quaternion.setFromRotationMatrix(g.M);c.krMic.translateY(.085);const O=figPlace(c,GPOS.mic,0,0,_fM[2]);O.multiply(_fM[1].makeTranslation(0,-.085,0));put(0,g,O);}}
   if(o.pour&&h&&h.type==='glass'&&!L){const B=figPour(c,o.pour,o.pk,dt);if(B){put(1,c_g(c,1,'cyl',B.R),B.O);}}else if(c.pb)figPour(c,0,null,dt);
   if(o.tool&&!busy&&TOOLS[o.tool]){const t=TOOLS[o.tool],i=t.hand;if(i?!gl:!gr)put(i,c_g(c,i,'cyl',t.R),armSide(gripWorld(t.g,t.G,new THREE.Matrix4()),A[i]));}
@@ -8916,8 +8935,8 @@ function buildOut(){MAT_LITE=true;MAT_TOWN=true;OUTB.build=true;try{vis(()=>{
   // parked taxi on the west lane (with hazards) + scooter
   OUT.taxi=simpleCar(S2,-16.4,24,0,0x1c3a7a,true);ob(-17.25,-15.55,21.8,26.2,'car');OUT.hazM=new THREE.MeshBasicMaterial({color:0x5a3a00});{const k=OUT.taxi.userData.kit;[-1,1].forEach(s=>[-1,1].forEach(e=>box(.1,.08,.04,OUT.hazM,s*(e<0?.53:.6),.78,e<0?-1.80:1.86,OUT.taxi)));}
   // pedestrians (static, idling)
-  const PEDS=[[-8.3,7,Math.PI/2,0],[-8.2,8,Math.PI/2+.5,1],[-8.0,17,-Math.PI/2,2],[-18.3,-2,-Math.PI/2,3],[-18.4,-1.2,-Math.PI/2-.4,4],[-8.3,31,Math.PI/2,5],[-18.3,47,-Math.PI/2,6]];
-  PEDS.forEach(([x,z3,ry,k])=>{const tp=NORMAL_TYPES[k%NORMAL_TYPES.length],sk=skinFor(tp),m=buildModel(tp,sk);m.g.position.set(x,.12,z3);m.g.rotation.y=ry;S2.add(m.g);
+  const PEDS=[[-8.3,7,-.30,0],[-8.2,8,Math.PI+.26,1],[-8.0,17,-Math.PI/2,2],[-18.3,-2,.34,3],[-18.4,-1.2,Math.PI-.36,4],[-8.3,31,Math.PI/2,5],[-18.3,47,-Math.PI/2,6]];
+  PEDS.forEach(([x,z3,ry,k])=>{const tp=k===2||k===5?{...NORMAL_TYPES[k%NORMAL_TYPES.length],fg:1}:NORMAL_TYPES[k%NORMAL_TYPES.length],sk=skinFor(tp),m=buildModel(tp,sk);m.g.position.set(x,.12,z3);m.g.rotation.y=ry;S2.add(m.g);
     const p={...m,type:tp,name:tp.name,skin:sk,ctx:m.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,t:R()*9,k};setExpr(p,k%3===0?'happy':'normal');OUT.peds.push(p);ob(x-.32,x+.32,z3-.32,z3+.32,'ped');});
   // the dead end (south) + north road continues into haze
   buildTown(S2,B,PL,(x0,x1,z0,z1,k)=>ob(x0,x1,z0,z1,k),box,cyl);
@@ -9071,8 +9090,7 @@ function updateOutside(dt){if(OUT.built)trainsOut();if(OUT.sky&&(skyMode()!==OUT
   OUT.hazM.color.set(Math.sin(W.t*6)>0?0xffa020:0x5a3a00);
 
 
-  OUT.peds.forEach(p=>{if(pedDownStep(p,dt))return;p.t+=dt;if(p.k===2)armTo(p,1,'ear',dt,4);else if(p.k%3===0){armTo(p,1,'belly',dt,3);p.body.rotation.z=Math.sin(p.t*1.4)*.06;}else armTo(p,1,'hang',dt,3);armTo(p,0,'hang',dt,3);
-    if(Math.sin(p.t*.7)>.95&&p.k%3===0)setExpr(p,'happy');vis(()=>rigUpdate(p,dt));});
+  {const cp=camera.getWorldPosition(_wv).clone();OUT.peds.forEach((p,i)=>{if(pedDownStep(p,dt)){pedDrop(p);return;}p.t+=dt;const q=p.g.position,f=(q.x-cp.x)**2+(q.z-cp.z)**2;if(f>60*60&&p.t>1&&p.posed)return;p.posed=1;pedOut(p,i,dt);});}
 }
 function updateVehicle(dt){const car=OUT.car;if(!car)return;updateBike(dt);const K=carPose(cur)||CAR;{const mr=LW(me).ride,lit=cur===(mr!=null?mr:me);OUT.lights.forEach(l=>l.visible=lit);} // only the car I am using: the other one's lights would only cost GPU
   car.position.set(K.x,0,K.z);car.rotation.set(0,K.h,0,'YXZ');{const ws=(DAY.wreck||[])[cur]||0;if(ws!==(car.userData.wreck||0))vis(()=>wreckCar(car,ws));if(ws)OUT.lights.forEach(l=>l.visible=false);}
