@@ -2815,6 +2815,7 @@ const LP={
   chair:{hip:[-1.5,-1.5],knee:[1.45,1.5],yaw:[-.1,.1]},
   agura:{hip:[-1.45,-1.45],knee:[2.3,2.3],yaw:[-.75,.75],tw:[-1.57,1.57]},
   kneel:{hip:[-.2,-.2],knee:[1.7,1.7],yaw:[-.12,.12]},
+  carried:{hip:[-1.12,-1.12],knee:[1.58,1.66],yaw:[.05,-.05]},
   lie:{hip:[-.05,-.25],knee:[.1,.5],yaw:[-.15,.2]},
 };
 const _ik={d:new THREE.Vector3(),pole:new THREE.Vector3(),perp:new THREE.Vector3(),up:new THREE.Vector3(),E:new THREE.Vector3(),T:new THREE.Vector3(),f:new THREE.Vector3(),x:new THREE.Vector3(),y:new THREE.Vector3(),z:new THREE.Vector3(),m:new THREE.Matrix4(),S:new THREE.Vector3()};
@@ -5826,7 +5827,7 @@ let menuRT=0;
 
 const BOXG=box,CYLG=cyl;
 /* ================= passed-out customers at closing: wake / splash / carry them out ================= */
-const CARRY={c:null,arms:null,sleepers:[],car:null,bike:null,bed:null,hits:false};
+const CARRY={c:null,sleepers:[],car:null,bike:null,bed:null,hits:false};
 const carrySolo=()=>players.length<2;
 function wakeLines(n){return['…んん…','…あと5分…','…うるさいなぁ…もう…'][n]||'';}
 // tap = call out (several times at closing), drink in hand = splash
@@ -5841,11 +5842,19 @@ function splashPassout(c){const g=hand,amt=Object.values(g.comp).reduce((a,b)=>a
   if(R()<.35&&!c.cs){say(c,'つめてぇっ!! …なにすんだテメェ!!','loud');enterCombat(c);return;}
   say(c,c.gara?'つめたっ!! …なんやねん…閉店か。帰ったるわ':pick(['つめたっ!! …な、なに!? …あ、閉店…? すみません…','うわっ!? びしょびしょ… か、帰ります…']),'loud');startLeave(c,true);}
 // ---------- carrying
-function carryArms(){if(CARRY.arms)return CARRY.arms;const g=new THREE.Group();g.position.set(0,-.07,-.22);camera.add(g);g.visible=false;
-  const sl=new THREE.MeshLambertMaterial({color:0x4a5a70}),sk=new THREE.MeshLambertMaterial({color:0xe2b898});
-  [-1,1].forEach(s=>{const a=new THREE.Group();a.position.set(s*.19,0,0);a.rotation.set(.85,0,-s*.38);g.add(a);
-    const u=new THREE.Mesh(new THREE.CylinderGeometry(.036,.042,.34,10),sl);u.position.y=-.17;a.add(u);const h=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),sk);h.scale.set(1,1.5,.7);h.position.y=-.37;a.add(h);});
-  CARRY.arms=g;g.userData.sl=sl;return g;}
+// in both arms, across my chest: head on my left arm, knees over the right one. Everything in the frame of my eyes and my heading (x right, y up, z towards me)
+const _cr={U:new THREE.Vector3(),F:new THREE.Vector3(),X:new THREE.Vector3(),m:new THREE.Matrix4(),q:new THREE.Quaternion(),v:new THREE.Vector3(),Y:new THREE.Vector3(0,1,0)};
+const CRP={p:[.20,-.65,-.50],back:new THREE.Vector3(),knee:new THREE.Vector3()};
+function carryFig(dt,cp,yaw,sc,st){const c=CARRY.c;if(!c)return;if(c.g.parent!==sc)sc.add(c.g);c.g.visible=true;c.lift=Math.min(1,(c.lift||0)+dt/.8);const e=c.lift*c.lift*(3-2*c.lift),o=_cr,sw=Math.sin(st)*.012,t=.70+.04*Math.sin(st*.5);
+  o.U.set(-Math.cos(t),Math.sin(t),.16).normalize();o.F.set(Math.sin(t),Math.cos(t),.22);o.F.addScaledVector(o.U,-o.F.dot(o.U)).normalize();o.X.crossVectors(o.U,o.F);o.m.makeBasis(o.X,o.U,o.F);o.q.setFromRotationMatrix(o.m);
+  o.v.set(CRP.p[0],CRP.p[1]-.45*(1-e)+sw,CRP.p[2]);o.v.addScaledVector(o.U,-.93*c.g.scale.y).applyAxisAngle(o.Y,yaw);c.g.position.set(cp[0]+o.v.x,cp[1]+o.v.y,cp[2]+o.v.z);c.g.quaternion.setFromAxisAngle(o.Y,yaw).multiply(o.q);
+  c.body.rotation.x=0;c.forceLP='carried';setExpr(c,'sleep');headTo(c,-.55,.22,.10+.04*Math.sin(st),dt,4);c.g.updateMatrixWorld(true);
+  c.rig.arms.forEach(a=>{if(a.s<0)a.tgt=[.02,-.13,.185];else{a.shoulder.getWorldPosition(o.v);o.v.y-=.54;o.v.addScaledVector(o.X.set(1,0,0).applyAxisAngle(o.Y,yaw),.03*Math.sin(st));c.rig.chest.worldToLocal(o.v);a.tgt=[o.v.x,o.v.y,o.v.z];}a.tgtCurl=.35;});rigUpdate(c,dt);
+  // where the arms go under: the hollow of both knees, and the back below the shoulders
+  c.g.updateMatrixWorld(true);const G=c.rig.legs;G[0].knee.getWorldPosition(CRP.knee).add(G[1].knee.getWorldPosition(o.v)).multiplyScalar(.5);CRP.knee.y-=.085;c.rig.chest.getWorldPosition(CRP.back).addScaledVector(o.F.applyAxisAngle(o.Y,yaw),-.13);
+  o.v.set(0,0,-.07).applyAxisAngle(o.Y,yaw);CRP.knee.add(o.v);CRP.back.add(o.v);}
+// the arms of whoever does the carrying: me, or me in the mirror
+function carryHold(b){b.g.updateMatrixWorld(true);[CRP.knee,CRP.back].forEach((p,i)=>{const a=b.rig.arms[i],v=b.rig.chest.worldToLocal(_cr.v.copy(p));a.tgt=[v.x,v.y,v.z];a.tgtCurl=.7;});}
 function shirtColor(c){const t=c.type||{};return(t.bare?null:t.cardigan||t.top)||0x4a5a70;}
 // a guest asleep in my bed: out of their outside clothes (men down to boxers, women into my loungewear); the model is rebuilt in place
 function undressGuest(c){const t={...c.type,shoe:new THREE.Color(c.skin).getHex()},fem=!!t.fem,clr={hood:0,zip:0,stripes:0,cardigan:0,suit:0,tie:0,shirt:0,print:0,work:0,cop:0,workcap:0},was=c.rig&&c.rig.kit&&c.rig.kit.L;if(was){const q=was.replace(/^[!~]/,'').split(',');t.hd=q[0].split('+')[0];t.hh=(q.find(v=>v[0]==='h')||'').slice(1);} // the same face and hair as before; shoes come off first
@@ -5856,18 +5865,17 @@ function undressGuest(c){const t={...c.type,shoe:new THREE.Color(c.skin).getHex(
   Object.assign(c,{g:m.g,body:m.body,head:m.head,hands:m.hands,phone:m.phone,fc:m.fc,tex:m.tex,rig:m.rig,face3d:m.face3d,blob:m.blob,ctx:m.fc.getContext('2d'),type:t,expr:''});c.body.rotation.x=0;vis(()=>setExpr(c,'sleep'));sfx.clink&&sfx.clink(.7);
   if(cur===me)sub('あなた',fem?'…部屋着、貸しますね。外の服のままベッドはちょっと…':c.undress===1?'…失礼します。外の服でベッドはちょっと…':'…下も。すみません、これも外の服なんで…','quiet');}
 function detachPerson(c){if(c.g.parent)c.g.parent.remove(c.g);}
-function pickUp(c,from){if(CARRY.c)return;CARRY.c=c;detachPerson(c);c.g.rotation.set(0,0,0);c.g.rotation.order='XYZ';
-  const a=carryArms();a.userData.sl.color.set(shirtColor(c));a.visible=false;sfx.thud();setHand(null);
+function pickUp(c,from){if(CARRY.c)return;CARRY.c=c;detachPerson(c);c.lift=0;sfx.thud();setHand(null);
   if(from==='seat'){const s=c.seat;if(s.c===c){s.c=null;s.ver++;setSlip(s);}if(c.glassMesh){scene.remove(c.glassMesh);c.glassMesh=null;}if(c.otoshi){scene.remove(c.otoshi);c.otoshi=null;}
     c.dOrder=null;removeCustomer(c);c.state='carried';sub('あなた','よいしょっと… 重っ…','quiet');toast('店の外まで運ぶ');}
   else toast('');}
-function dropCarry(){CARRY.c=null;if(CARRY.arms)CARRY.arms.visible=false;}
+function dropCarry(){const c=CARRY.c;CARRY.c=null;if(!c)return;detachPerson(c);c.g.visible=true;c.forceLP=null;c.rig.arms.forEach(a=>a.tgt=null);}
 function isRoadway(x,z){return ROADS.some(r=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3]);}
 function putDownOutside(){const c=CARRY.c,fx=-Math.sin(view.yaw),fz=-Math.cos(view.yaw),x=player.x+fx*.9,z=player.z+fz*.9,hx=x+fx*.9,hz=z+fz*.9;
   if(isRoadway(x,z)||isRoadway(hx,hz))return toast('車道では降ろせない');
   if(!walkOut(x,z)||!walkOut(hx,hz))return toast('ここには寝かせられない');
   dropCarry();OUT.scene.add(c.g);c.g.position.set(x,.14,z);c.g.rotation.order='YXZ';c.g.rotation.set(-1.45,view.yaw,0);c.body.rotation.x=0;
-  const S={c,x:(x+hx)/2,z:(z+hz)/2};S.hit=oHit(1.2,.5,1.2,S.x,.3,S.z,{prompt(){return CARRY.c?'':`寝ている${c.name}を<b>背負う</b>`;},press(){unSleeper(S);pickUp(c,'ground');}});
+  const S={c,x:(x+hx)/2,z:(z+hz)/2};S.hit=oHit(1.2,.5,1.2,S.x,.3,S.z,{prompt(){return CARRY.c?'':`寝ている${c.name}を<b>抱える</b>`;},press(){unSleeper(S);pickUp(c,'ground');}});
   CARRY.sleepers.push(S);sfx.thud();sub('あなた','…ここで寝ててください','quiet');later(()=>{if(CARRY.sleepers.includes(S))sub(c.name,'…zzz…','quiet');},1500);}
 function unSleeper(S){CARRY.sleepers=CARRY.sleepers.filter(x=>x!==S);OUT.hits.splice(OUT.hits.indexOf(S.hit),1);if(S.hit.parent)S.hit.parent.remove(S.hit);detachPerson(S.c);}
 function seatIn(kind){const c=CARRY.c;dropCarry();c.g.userData.fig=true;c.g.rotation.order='XYZ';c.body.rotation.x=.3;
@@ -5880,10 +5888,10 @@ function frontDoorHit(){oHit(.4,2.1,1.9,-7.25,1.1,-4.9,{prompt(){if(CARRY.c)retu
     press(){if(W.offDay){if(W.guestShop&&W.open&&!W.closed)transit(enterAsGuest);return;}if(W.clockedOut||!W.closed)return;transit(goInsideFront);}});}
 function vehCarryHits(){const k=VEH.length,inC=()=>CARRY.car&&CARRY.carV===k?CARRY.car:null,inB=()=>CARRY.bike&&CARRY.bikeV===k?CARRY.bike:null;
   // passenger door (left)
-  oHit(.3,1.0,1.3,-.95,.95,.05,{prompt(){if(CAR.inCar)return'';const p=inC();if(CARRY.c)return CARRY.car?'助手席は満席':`${CARRY.c.name}を助手席に<b>乗せる</b>`;return p?`助手席の${p.name}を<b>背負う</b>`:'';},
+  oHit(.3,1.0,1.3,-.95,.95,.05,{prompt(){if(CAR.inCar)return'';const p=inC();if(CARRY.c)return CARRY.car?'助手席は満席':`${CARRY.c.name}を助手席に<b>乗せる</b>`;return p?`助手席の${p.name}を<b>抱える</b>`:'';},
     press(){if(!CAR.inCar&&inC())takeFrom('car');},carry(){if(CAR.inCar||CARRY.car)return;if(players.some((q,i)=>LW(i).ride===cur))return toast('助手席は満席');seatIn('car');}},OUT.car).userData.optional=true;
   // bike rack
-  const rk=oHit(.4,.5,.5,0,.75,.62,{prompt(){if(BIKE.riding)return'';const p=inB();if(CARRY.c)return CARRY.bike?'荷台は満席':`${CARRY.c.name}を荷台に<b>乗せる</b>`;return p?`荷台の${p.name}を<b>背負う</b>`:'自転車に<b>乗る</b>';},
+  const rk=oHit(.4,.5,.5,0,.75,.62,{prompt(){if(BIKE.riding)return'';const p=inB();if(CARRY.c)return CARRY.bike?'荷台は満席':`${CARRY.c.name}を荷台に<b>乗せる</b>`;return p?`荷台の${p.name}を<b>抱える</b>`:'自転車に<b>乗る</b>';},
     press(){if(BIKE.riding)return;if(inB())takeFrom('bike');else mountBike();},carry(){if(BIKE.riding||CARRY.bike)return;seatIn('bike');}},BIKE.g);rk.userData.prio=true;}
 function goOutsideFront(){goOutside();player.x=-8.5;player.z=-4.9;if(cur===me)view.yaw=Math.PI/2;sfx.door2(false);}
 function goInsideFront(){W.outside=false;player.x=-6.0;player.z=-4.9;sfx.door2(false);if(cur!==me)return;view.yaw=-Math.PI/2;view.pitch=-.05;if(W.closed){$('#tasks').hidden=false;renderTasks();}}
@@ -5903,11 +5911,11 @@ function updateCarry(dt){if(OUT.built)ensureCarryHits();
 function runOverCheck(){if(!W.outside||!W.running)return;for(const S of CARRY.sleepers){
     if(Math.abs(CAR.v)>.4){const [lx,lz]=carLocal(S.x,S.z);if(Math.abs(lx)<1.15&&Math.abs(lz)<2.2){CAR.v=0;sfx.thud();if(cur===me)toast(`${S.c.name}をはねてしまった`);arrest('過失運転致傷');return;}}
     if(BIKE.riding&&Math.abs(BIKE.v)>.5&&Math.hypot(BIKE.x-S.x,BIKE.z-S.z)<.8){sfx.thud();if(cur===me)toast(`${S.c.name}に突っ込んでしまった`);arrest('過失運転致傷');return;}}}
-function resetCarry(){[...CARRY.sleepers].forEach(unSleeper);[CARRY.car,CARRY.bike,CARRY.bed,CARRY.c].forEach(c=>{if(c)detachPerson(c);});Object.assign(CARRY,{c:null,car:null,bike:null,bed:null});if(CARRY.arms)CARRY.arms.visible=false;}
+function resetCarry(){[...CARRY.sleepers].forEach(unSleeper);[CARRY.car,CARRY.bike,CARRY.bed,CARRY.c].forEach(c=>{if(c)detachPerson(c);});Object.assign(CARRY,{c:null,car:null,bike:null,bed:null});}
 function carryEndNote(){const n=[];if(CARRY.bed)n.push(CARRY.bed.undress>=2&&!CARRY.bed.type.fem?`酔いつぶれた${CARRY.bed.name}をパンイチにして自分のベッドに寝かせ、自分は床で寝た。翌朝、知らない部屋でパンイチで目覚めた客は絶叫し、事情を聞いて平謝りして帰っていった。`:`酔いつぶれた${CARRY.bed.name}を${CARRY.bed.undress?'着替えさせて':''}自分のベッドに寝かせ、自分は床で寝た。翌朝、目を覚ました客は状況に青ざめ、平謝りして帰っていった。`);
   if(CARRY.sleepers.length)n.push(`歩道に寝かせた客(${CARRY.sleepers.map(s=>s.c.name).join('、')})は、朝方に通行人に起こされたらしい。`);
   if(CARRY.car)n.push(`助手席の${CARRY.car.name}は、朝まで車の中で眠っていた。`);if(CARRY.bike)n.push(`荷台に乗せた${CARRY.bike.name}は、朝まで自転車の上で寝ていたらしい。`);
-  if(CARRY.c)n.push(`${CARRY.c.name}を背負ったまま力尽きた。`);return n.length?' '+n.join(' '):'';}
+  if(CARRY.c)n.push(`${CARRY.c.name}を抱えたまま力尽きた。`);return n.length?' '+n.join(' '):'';}
 
 /* ================= bicycle (ママチャリ): easy alternative to the car ================= */
 const BIKE={x:55.0,z:84.6,h:0,v:0,riding:false,g:null,front:null,crank:null,arrived:false,warned:false};
@@ -7142,7 +7150,7 @@ function emoteClear(p){p.rig.arms.forEach(a=>{a.tgt=null;});p.rig.hips.position.
 const _sv=new THREE.Vector3();
 function updateSelf(dt,cp){const sb=selfBody(),sc=camera.parent;SELF.cp=cp;if(!sc)return;if(sb.g.parent!==sc)sc.add(sb.g);
   const inC=W.outside&&CAR.inCar,rideP=W.outside&&W.ride!=null,bike=W.outside&&BIKE.riding;
-  sb.g.visible=!(P.bd&&!(P.bd.s==='ly'&&PHV.e>.02)||PCV.e>.02||W.slept||W.napUntil!=null||(inC&&CAR.cam)||W.transit);if(!sb.g.visible)return;
+  sb.g.visible=!(P.bd&&!(P.bd.s==='ly'&&PHV.e>.02)||PCV.e>.02||W.slept||W.napUntil!=null||(inC&&CAR.cam)||W.transit);if(!sb.g.visible){if(CARRY.c)CARRY.c.g.visible=false;return;}
   const seated=inC||rideP||bike,wk=wcK(players[me]),by=inC||rideP?cp[3]-view.yaw:cp[3]-wk*Math.atan2(Math.sin(cp[3]-WCP.yaw),Math.cos(cp[3]-WCP.yaw)),fx=-Math.sin(by),fz=-Math.cos(by),back=seated?.06:.17; // the eyes sit in front of the body's axis, so looking down shows the chest, legs and feet
   sb.forceLP=seated||wk>.12||P.mk&&mkE(players[me])>.3||P.kr&&P.kr.seat!=null||P.ramen&&P.ramen.seat!=null&&W.store==='ramen'?'chair':null;
   // the camera sits just above the front of the chest; body faces where I'm walking/looking
@@ -7155,7 +7163,7 @@ function updateSelf(dt,cp){const sb=selfBody(),sc=camera.parent;SELF.cp=cp;if(!s
   R0.tgt=L0.tgt=null;
   if(P.atk==='punch'){const e=Math.min(1,P.atkT/.13);R0.tgt=[-.04,.32,.25+.35*e];R0.tgtCurl=1.6;}
   else if(vomBend(me)>0){R0.tgt=[-.13,-.02,.24];L0.tgt=[.13,-.02,.24];R0.tgtCurl=L0.tgtCurl=1.1;}
-  else if(CARRY.c){R0.tgt=[-.2,.36,.02];L0.tgt=[.2,.36,.02];R0.tgtCurl=L0.tgtCurl=1.3;}
+  else if(CARRY.c){carryFig(dt,cp,by,sc,sb.walkFlag?sb.walkT||0:0);carryHold(sb);}
   else if(inC||bike){R0.tgt=[-.17,.1,.4];L0.tgt=[.17,.1,.4];R0.tgtCurl=L0.tgtCurl=1.4;} // hands on the wheel / handlebar
   if(!sb.rig.fg&&PHV.g&&PHV.g.visible&&P.atk!=='punch'&&!CARRY.c)tgt(R0,camera.localToWorld(_sv.set(.03-(PHV.shift||0)*.66*Math.tan(camera.fov*Math.PI/360)/lastCH,-.13,-.33)),1);
   if(!hand)sportArms(sb,q,me,dt);
@@ -9367,7 +9375,7 @@ function mirrorTwin(dt){if(!HOME.mirror)return;const ok=outfitKey(me);if(!HOME.t
   const t=HOME.twin,q=players[me];t.g.position.set(q.pos.x,0,q.pos.z);t.g.rotation.y=view.yaw+Math.PI;t.head.rotation.set(-view.pitch*.7,0,0,'YXZ');if(q.moved)legsWalk(t,dt,true);wcFig(t,q,view.yaw,0);bdFig(t,q);shFig(t,q,dt);
   twinArms(t,dt);}
 function eatBody(c,q,dt){const P=q.P;if(!isPlate(q.i===cur?hand:q.hand)){c.head.rotation.x-=P.sip*.22;return;}c.head.rotation.x+=P.sip*.20;armMix(c,1,'chop','mouth',(1+Math.cos((P.sipG||0)/EATT*Math.PI*2))/2,dt,12);}
-function twinArms(t,dt){const q=players[me],P=q.P,ph=!!P.phone;if(P.sip>.35)eatBody(t,q,dt);if(ph)t.head.rotation.x+=.30;vomLean(t,me);t.head.rotation.x=Math.max(-.6,t.head.rotation.x);if(P.atk==='punch')armTo(t,1,'punch',dt,20);vis(()=>{rigUpdate(t,dt);figHands(t,{h:hand,v:handV,sip:P.sip||0,phone:ph,mic:!!(P.kr&&P.kr.mic&&KRK.st==='song'),busy:P.atk==='punch'||!!P.emote},dt);});}
+function twinArms(t,dt){const q=players[me],P=q.P,ph=!!P.phone;if(P.sip>.35)eatBody(t,q,dt);if(ph)t.head.rotation.x+=.30;vomLean(t,me);t.head.rotation.x=Math.max(-.6,t.head.rotation.x);if(P.atk==='punch')armTo(t,1,'punch',dt,20);t.rig.arms.forEach(a=>a.tgt=null);if(CARRY.c&&SELF.cp)carryHold(t);vis(()=>{rigUpdate(t,dt);figHands(t,{h:hand,v:handV,sip:P.sip||0,phone:ph,mic:!!(P.kr&&P.kr.mic&&KRK.st==='song'),busy:P.atk==='punch'||!!P.emote},dt);});}
 // 腰ヒット at home works up a sweat: a clear puddle at your feet (like the shop's vomit: hold "use" to wipe it). Both flats share one
 // interior scene, so each puddle remembers its room and only shows / answers in that room.
 /* ---- sweat, as it is seen: beads on the skin and dark patches on the shirt (uSw of the people's material), drops thrown off the head at every beat,
