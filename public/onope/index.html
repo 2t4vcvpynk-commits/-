@@ -3321,10 +3321,13 @@ const VOMC=[0xc8a050,0xa88038,0xd8c070,0x9a7030];
 let toiletUser=null;
 const newGlass=()=>({type:'glass',comp:{beer:0,whisky:0,shochu:0,soda:0,lemon:0,water:0,ume:0,cassis:0,oolong:0}});
 function isGlass(h){return !!h&&h.type==='glass';}
-function gSum(g){let s=0;for(const k in g.comp)s+=g.comp[k];return s;}
+function gSum(g){let s=0;for(const k in g.comp)s+=g.comp[k];return Math.abs(s-POUR_MAX)<1e-6?POUR_MAX:s;}
+// poured for as long as the button is held: the mug goes to the spout first (POUR_LAG), then it fills evenly
+const POUR_LAG=.28,POUR_RATE=k=>k==='beer'?4.2:5.5;
+function pourOn(key,dt,ht){P.prk=key;P.prt=W.t;if(ht<POUR_LAG)return false;const s=gSum(hand);if(cur===me&&key!=='beer'&&key!=='water'&&hand.comp.beer<.5&&s-hand.comp.beer<.01)sfx.ice();hand.comp[key]=(hand.comp[key]||0)+Math.min(POUR_RATE(key)*dt,POUR_MAX-s);handV++;return true;}
 function gAbv(g){const s=gSum(g);if(!s)return 0;let a=0;for(const k in g.comp)a+=g.comp[k]*LIQ[k].abv;return a/s;}
 function gKind(g){const c=g.comp,s=gSum(g);if(!s)return'empty';if((c.water||0)>=s*.7)return'water';if(c.beer>=s*.5)return'beer';const A=['whisky','shochu','cassis','ume'].reduce((m,k)=>(c[k]||0)>(c[m]||0)?k:m),t=c.oolong||0,o=(c.soda||0)+(c.water||0);if(!(c[A]>0))return t>=s*.5?'oolong':'soft';if(A==='whisky')return'highball';if(A==='shochu')return t>o?'uhi':'sour';if(A==='cassis')return t>o?'cassis':'mix';return t>o?'mix':'ume';}
-function drinkName(g){const c=g.comp,s=gSum(g);if(!s)return'空';const has=k=>(c[k]||0)>0;
+function drinkName(g){const c=g.comp,s=gSum(g);if(!s)return'空';const has=k=>(c[k]||0)>Math.min(.15,s*.3);
   const al=['beer','whisky','shochu','ume','cassis'].filter(has),lem=has('lemon'),sod=has('soda'),wat=has('water'),tea=has('oolong');
   if(!al.length){if(tea)return lem?'レモン烏龍茶':sod?'炭酸烏龍茶':wat?'薄い烏龍茶':'烏龍茶';if(sod&&lem)return'レモンソーダ';if(sod)return wat?'薄い炭酸水':'炭酸水';if(lem)return wat?'レモン水':'レモン果汁';return'お冷';}
   if(al.length>=3)return'地獄のちゃんぽん';
@@ -3356,11 +3359,10 @@ box(0.55,0.95,0.6,darkWood,5.675,0.475,-3.78);box(0.6,0.04,0.66,steel,5.675,0.97
 {const g=new THREE.Group();g.position.set(5.62,0.99,-3.9);scene.add(g);cyl(.03,.034,.15,new THREE.MeshPhongMaterial({color:0xf3e070,transparent:true,opacity:.85,shininess:90}),0,.075,0,12,g);cyl(.012,.02,.03,lam(0x2f8a3a),0,.165,0,8,g);[[.07,.03],[-.07,.05]].forEach(([dx,dz])=>{const h=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8,0,Math.PI*2,0,Math.PI/2),lam(0xf2d23a));h.position.set(dx,0,dz);g.add(h);});}
 plane(0.8,0.2,new THREE.MeshLambertMaterial({map:ctex(256,64,(g,w,h)=>{g.fillStyle='#1f2c55';g.fillRect(0,0,w,h);g.fillStyle='#efe6d0';g.font='34px "Dela Gothic One",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ドリンク場',w/2,h/2+2);})}),4.55,2.42,-3.47,0,Math.PI);
 const hallSide=()=>player.z<-3.35;
-function pourSt(key,label){let acc=0;const every=key==='beer'?.27:.2;return{
+function pourSt(key,label){return{
   prompt(){if(!isGlass(hand)||mugN(hand)>1)return hand?'手がふさがってる':label;return`<b>${label}</b>を注ぐ(長押し)`;},
-  press(){if(hallSide())return;if(!isGlass(hand)||mugN(hand)>1)return toast(hand?'手がふさがってる':'先にジョッキ');if(gSum(hand)>=POUR_MAX)return toast('満杯');acc=0;this.add();},
-  hold(dt,ht){if(hallSide()||!isGlass(hand)||mugN(hand)>1||gSum(hand)>=POUR_MAX)return;P.prk=key;P.prt=W.t;if(ht<.3)return;acc+=dt;while(acc>every){acc-=every;this.add();}},
-  add(){if(gSum(hand)>=POUR_MAX)return;P.prk=key;P.prt=W.t;if(cur===me&&key!=='beer'&&hand.comp.beer<.5&&gSum(hand)-hand.comp.beer<.05)sfx.ice();hand.comp[key]++;handV++;}
+  press(){if(hallSide())return;if(!isGlass(hand)||mugN(hand)>1)return toast(hand?'手がふさがってる':'先にジョッキ');if(gSum(hand)>=POUR_MAX)return toast('満杯');P.prk=key;P.prt=W.t;},
+  hold(dt,ht){if(hallSide()||!isGlass(hand)||mugN(hand)>1||gSum(hand)>=POUR_MAX)return;pourOn(key,dt,ht);}
 };}
 S.glassRack={prompt(){return hand?mugN(hand)===1&&gSum(hand)?'<b>置いて、次を取る</b>':'手がふさがってる':'<b>ジョッキを取る</b>';},press(){if(hallSide())return;if(mugN(hand)===1&&gSum(hand)&&!mugPut())return toast('置く場所がない');if(hand)return toast('手がふさがってる');meddle('drinks');setHand(newGlass());sfx.mugUp();}};
 hitBox(0.36,0.34,0.4,2.96,1.12,-3.05,S.glassRack).userData.kt=1;
@@ -4166,10 +4168,10 @@ function playerShout(){
   sub('あなた',line,'');sfx.shout(line);
 }
 // water
-{const o=S.sink,p0=o.prompt,pr0=o.press,h0=o.hold;let acc=0;const isWater=()=>isGlass(hand)&&(gSum(hand)===0||(hand.comp.water||0)===gSum(hand));
+{const o=S.sink,p0=o.prompt,pr0=o.press,h0=o.hold;const isWater=()=>isGlass(hand)&&(gSum(hand)===0||(hand.comp.water||0)===gSum(hand));
   o.prompt=function(){if(isWater())return gSum(hand)>=POUR_MAX?'お冷は満杯':'<b>お冷を汲む</b>(長押し)';return p0.call(this);};
-  o.press=function(){if(isWater()){acc=0;if(gSum(hand)<POUR_MAX){hand.comp.water=(hand.comp.water||0)+1;handV++;washing=.25;P.prk='water';P.prt=W.t;}return;}pr0.call(this);};
-  o.hold=function(dt,ht){if(isWater()&&gSum(hand)>0){if(ht<.3)return;acc+=dt;while(acc>.2){acc-=.2;if(gSum(hand)<POUR_MAX){hand.comp.water++;handV++;washing=.25;P.prk='water';P.prt=W.t;}}return;}if(h0)h0.call(this,dt,ht);};}
+  o.press=function(){if(isWater()){if(gSum(hand)<POUR_MAX){P.prk='water';P.prt=W.t;}return;}pr0.call(this);};
+  o.hold=function(dt,ht){if(isWater()){if(gSum(hand)<POUR_MAX&&pourOn('water',dt,ht))washing=.25;return;}if(h0)h0.call(this,dt,ht);};}
 // lost property
 const lostItems=[],returners=[];const LOST_KINDS=['スマホ','傘','財布','キーケース'];
 function removeHit(hb){scene.remove(hb);const i=hits.indexOf(hb);if(i>=0)hits.splice(i,1);}
@@ -4924,7 +4926,7 @@ function refreshHeld(){const same=heldMesh&&heldMesh.userData.mug&&isGlass(hand)
   if(!same){if(heldMesh){held.remove(heldMesh);heldMesh=null;}
   if(hand){const G=gripKind(hand);if(G.k==='mug')G.o=[0,0,0];heldMesh=hand.type==='goods'&&isDrinkGood(hand.g)?heldDrink(hand):isGlass(hand)?heldMug(hand):itemMesh(hand);heldMesh.userData.gk=G;
     if(!heldMesh.userData.sip&&!heldMesh.userData.mug){heldMesh.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};});HELD0.p=G.k==='hang'?[.02,.085-G.o[1]*heldMesh.scale.x,-.10]:G.two?[-.22,.075,-.12]:hand.type==='weapon'?[-.03,.07,.0]:G.k==='rim'?[-.065,.115,-.10]:[-.045,.095,-.05];HELD0.r=G.k==='hang'?[0,Math.PI/2,0]:hand.type==='weapon'?[0,0,0]:G.k==='rim'&&!G.two?[.55,0,0]:G.two?[.30,0,0]:G.k==='palm'||G.k==='ball'?[.28,0,0]:[.12,0,-.10];heldMesh.position.set(...HELD0.p);heldMesh.rotation.set(...HELD0.r);}held.add(heldMesh);}}
-  $('#hand').innerHTML=handText(hand).replace(/\s*\(([^()]*)\)/g,'<small>$1</small>');$('#hand').classList.toggle('none',!hand);
+  const ht=handText(hand).replace(/\s*\(([^()]*)\)/g,'<small>$1</small>'),he=$('#hand');if(he._t!==ht){he._t=ht;he.innerHTML=ht;}$('#hand').classList.toggle('none',!hand);
 }
 
 /* ================= game state ================= */
@@ -10167,10 +10169,10 @@ function pourPose(dt){const V=PV,o=heldMesh&&heldMesh.userData.mug?heldMesh:null
   const C=hand.comp;if(!V.c||V.h!==hand){V.h=hand;V.c={...C};D.vol=clamp(gSum(hand)/POUR_MAX,0,1);}
   const on=P.prk&&W.t-P.prt<.36&&!W.outside&&!W.home&&!W.store;if(on&&V.k!==P.prk&&!V.fl){if(V.k&&V.k!==P.prk){V.be=0;pourBtl(0);}V.k=P.prk;}
   let need=null;for(const k in C){const d=C[k]-(V.c[k]||0);if(d<-.001)V.c[k]=C[k]+Math.max(0,-d-dt*12)*1;else if(d>.004){if(V.k&&PSTN[k]&&(k===V.k||V.e>.3))need=k;else V.c[k]=C[k];}}
-  if(need&&need!==V.k){V.c[need]=C[need];need=null;}const st=V.k&&PSTN[V.k],pos=players[me].pos,far=st&&Math.hypot(pos.x-(st.n||st.b)[0],pos.z-(st.n||st.b)[2])>1.45;if(far&&V.k){V.c={...C};need=null;V.hold=0;}
+  if(need&&need!==V.k){V.c[need]=C[need];need=null;}if(!need&&V.fl&&W.t-P.prt<.16&&V.k===P.prk&&gSum(hand)<POUR_MAX)need=V.k;const st=V.k&&PSTN[V.k],pos=players[me].pos,far=st&&Math.hypot(pos.x-(st.n||st.b)[0],pos.z-(st.n||st.b)[2])>1.45;if(far&&V.k){V.c={...C};need=null;V.hold=0;}
   if(need||on)V.hold=.42;else V.hold-=dt;const want=st&&V.hold>0&&!far&&!phoneShown?1:0;V.e=clamp(V.e+(want?dt/.24:-dt/.32),0,1);const e=V.e*V.e*(3-2*V.e);V.be=clamp(V.be+(want&&V.e>.35?dt/.20:-dt/.26),0,1);
   const ready=V.e>.86&&(st&&st.n||V.be>.86);V.fl=need&&ready?1:0;
-  let all=0;for(const k in V.c)all+=V.c[k];const tot=all;if(V.fl&&V.s1>.10){const d=C[need]-V.c[need],r=Math.min(d,dt*(d>1.6?7.5:5.6));V.c[need]+=r;all+=r;}
+  let all=0;for(const k in V.c)all+=V.c[k];const tot=all;if(V.fl&&V.s1>.10){const d=(C[need]||0)-(V.c[need]||0),r=d<.02?Math.max(0,d):d*(1-Math.exp(-dt*11));V.c[need]=V.c[need]||0;V.c[need]+=r;all+=r;}
   D.vol=clamp(all/POUR_MAX,0,1);const g2={comp:V.c};glassSet(m,g2,1);D.vol=clamp(all/POUR_MAX,0,1);D.pour=V.fl&&V.s1>.1?1:0;
   if(st&&e>0){camera.updateMatrixWorld();const yw=st.yaw||0,f=D.vol,beer=V.k==='beer',tl=beer?.66*(1-clamp((f-.12)/.55,0,1)**1.3):st.n?.10:.20;_qa.setFromEuler(_ea.set(beer?.13:.10,yw,0,'YXZ'));_qb.setFromAxisAngle(_a1.set(0,0,1),tl);_qa.multiply(_qb);
     const base=_a2;if(st.n){base.set(st.n[0],st.n[1]-.016-(beer?0:.01),st.n[2]);base.sub(_a1.set(beer?.006:0,.145,0).applyQuaternion(_qa));}else base.set(st.b[0]+.150,.96+.055,st.b[2]+.165);
