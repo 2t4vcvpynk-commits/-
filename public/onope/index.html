@@ -9112,7 +9112,7 @@ vec3 envAt(vec3 P,vec3 R,float r){R+=vec3(1e-5);vec3 t=max((uB1-P)/R,(uB0-P)/R);
   vec4 q0=vec4(0.,0.,1.,2./3.),q1=vec4(0.,2./3.,.5,1./3.),q2=vec4(.5,2./3.,.25,1./6.);
   return r<.38?mix(er(u,q0),er(u,q1),smoothstep(.02,.38,r)):mix(er(u,q1),er(u,q2),smoothstep(.38,.75,r));}
 `;
-const SH_VS='uniform float uSC;'+IZ_VS.replace('vP=w.xyz;','vP=position.xyz*uSC;'),SH_FS=IZ_FS.replace(IZ_COMMON,SH_COMMON).replace('uniform sampler2D tA,tL,tB;','uniform sampler2D tA,tL;uniform vec3 uDay;uniform float uOX,uOZ;').replace('normalize(cameraPosition-vP)','normalize(cameraPosition-vec3(uOX,0.,uOZ)-vP)')
+const SH_VS='uniform float uSC;'+IZ_VS.replace('vP=w.xyz;','vP=position.xyz*uSC;'),SH_FS=IZ_FS.replace(IZ_COMMON,SH_COMMON).replace('float bk=bank(vP),e=','float e=').replace('mix(bk,1.,GLOW)','mix(uW.x,1.,GLOW)').replace('mix(vec3(.05,.085,.15),vec3(1.),bk)','uL').replace('mix(vec3(.05,.085,.15),vec3(1.),bank(vP))','uL').replace('uniform sampler2D tA,tL,tB;','uniform sampler2D tA,tL;uniform vec3 uDay;uniform float uOX,uOZ;').replace('normalize(cameraPosition-vP)','normalize(cameraPosition-vec3(uOX,0.,uOZ)-vP)')
   .replace(/uW\.x/g,'1.').replace(/uW\.y/g,'1.').replace('uniform vec3 uL;','').split('sq(texture2D(tL,vL).rgb)*2.*uL+sq(texture2D(tB,vL).rgb)*2.').join('lmap()').replace('void main(){vec3 N=','vec3 lmap(){vec4 t=texture2D(tL,vL);return sq(t.rgb)*2.+uDay*pow(t.a,2.2)*2.;}\nvoid main(){vec3 N=')
   .replace(/vec3 ld=normalize\(vec3\(clamp[^;]*;/,'vec3 ld=vec3(0.,1.,0.);');
 const SHDAY={day:[1.05,1.12,1.25],dusk:[.42,.27,.2],night:[.012,.014,.022]};
