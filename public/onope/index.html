@@ -1884,7 +1884,7 @@ const GR=GRX.map((x,i)=>{const g={i,x,f:null,mesh:null,res:null,by:null,ft:-999}
     prompt(){const f=g.f;if(hand&&hand.type==='raw')return f?'使用中':ITEMS[hand.item].how==='grill'?`<b>${ITEMS[hand.item].name}</b>を焼く`:'焼き台';if(!f)return'焼き台';if(isPlate(hand))return hand.food||hand.v||hand.stack?'白い皿に盛る':'皿に<b>盛る</b>';return hand?ITEMS[f.item].name:'<b>返す</b>';},
     press(){const f=g.f;if(hand&&hand.type==='raw'){if(f)return toast('使用中');if(ITEMS[hand.item].how!=='grill')return toast('フライヤーへ');meddle('fry');grillPut(g,hand.item);setHand(null);return;}
       if(!f)return;if(isPlate(hand)){if(!plateOk())return;hand.food={item:f.item,r:grillR(f)};handV++;grillClear(g);sfx.plate('w');return;}if(!hand)grillTurn(g);}};
-  const h=hitBox(.23,.26,.44,x,1.17,-3.0,g.st);h.userData.prio=true;h.userData.kt=1;return g;});
+  const h=hitBox(.23,.23,.36,x,1.185,-3.04,g.st);h.userData.prio=true;h.userData.kt=1;return g;});
 const grillR=f=>{const lo=Math.min(f.a,f.b),hi=Math.max(f.a,f.b);return lo<.85?lo:hi>1.3?hi:(lo+hi)/2;};
 function grillPut(g,item){g.f={item,a:0,b:0,dn:0};g.by=null;g.ft=-999;const p=new THREE.Group(),m=makeFood(item,0,false);p.add(m);p.position.set(g.x,GRY,GRZ);p.rotation.order='ZYX';p.rotation.z=item==='hokke'?Math.PI:0;p.userData.kp=1;p.userData.m=m;m.position.y=item==='hokke'?-.006:0;scene.add(p);g.mesh=p;sfx.sizz(.5);}
 function grillTurn(g){g.f.dn^=1;g.ft=W.t;sfx.sizz(.7);}
@@ -1906,18 +1906,24 @@ const COLDX={edamame:2.62,kyabetsu:2.92,takowasa:3.36};
 // ---- the stew: always on, right in front of the guests
 const POT={x:-1.5,z:-3.03,R:.158,top:1.150,lv:1.118};
 {const B=new Bld(),c=LC(0x2b2623),n=[0,.34,1],{x,z}=POT,R=POT.R;
-  B.add(fdPan([[.150,.135,0],[.158,.143,.006],[.158,.143,.040],[.150,.135,.046],[.02,.02,.046]],.03,LC(0x3a3a3c),[0,.4,1]),[x,.960,z]);B.add(fdLathe([[.024,.0],[.024,.010],[.016,.016],[.001,.016]],18,LC(0x101012),[0,.35,1]),[x+.09,.978,z+.143],[Math.PI/2,0,0]);
+  B.add(fdPan([[.150,.135,0],[.158,.143,.006],[.158,.143,.040],[.150,.135,.046],[.02,.02,.046]],.03,LC(0x3a3a3c),[0,.4,1]),[x,.960,z]);
   B.add(fdLathe([[.001,.008],[R*.80,.008],[R*.92,.016],[R*.985,.045],[R,.10],[R,.136],[R+.006,.140],[R+.006,.146],[R-.004,.146],[R-.006,.136],[R-.010,.05],[R*.6,.03]],52,c,n),[x,1.004,z]);
   [-1,1].forEach(s=>{for(let i=0;i<8;i++){const a=(i/7-.5)*2.2,q=(i+1)/7,e=(q-.5)*2.2;if(i<7)B.add(bxB(.026,.013,.016,c,n),[x+s*(R+.016+Math.cos(a)*.016),1.118,z+Math.sin(a)*.040],[0,-s*a,0]);}});
   mbOf(B,0,0,0);}
 POT.soup=soupMesh(POT.R-.010,1);POT.soup.position.set(POT.x,POT.lv,POT.z);POT.soup.userData.kp=1;scene.add(POT.soup);
 POT.bits=[0,1].map(k=>{const m=mbOf(stewB('pt'+k,k?16:20,k?.070:.128,k?41:23),POT.x,POT.lv-.002,POT.z);return m;});
+// their knobs. W.grOff / W.poOff: fire out; W.poH: how hot the stew still is (0..1)
+const FIRE={g:1,p:1,k:{}};
+{const kn=(id,x,y,z,s)=>{const g=new THREE.Group(),i=new THREE.Group(),b=new Bld();b.add(fdLathe([[.001,.040],[.020,.040],[.0232,.037],[.0245,.006],[.029,.004],[.029,0]].reverse(),24,LC(0x161617),[0,.45,1]));b.add(fdPan([[.0032,.0185,.0395],[.0028,.018,.043]],.002,LC(0xe9e6dc),[0,.4,1]));const m=b.mesh(0);i.add(m);g.add(i);g.rotation.x=Math.PI/2;g.scale.setScalar(s);g.position.set(x,y,z);g.userData.kp=1;scene.add(g);FIRE.k[id]=i;};
+  kn('g',-2.7,1.020,-2.900,1.1);kn('p',POT.x+.09,.978,POT.z+.143,.8);}
+const fireSet=(g,on)=>{W[g?'grOff':'poOff']=!on;},firesAll=on=>{fireSet(1,on);fireSet(0,on);W.gasOff=!on;gasLamp.material.color.set(on?0xff8a2a:0x222222);};
+[[1,'焼き台',-2.7,.985,-2.82,.20,.13],[0,'もつ煮',-1.41,.985,-2.85,.20,.12]].forEach(([g,n,x,y,z,w,h])=>{const k=g?'grOff':'poOff',st=S[g?'fireG':'fireP']={prompt(){return`${n}の<b>火を${W[k]?'つける':'消す'}</b>`;},press(){fireSet(g,!!W[k]);if(typeof fo==='function')fo(W[k]?'gof':'ign',W[k]?.45:.5);toast(`${n}|${W[k]?'OFF':'ON'}`);}};const b=hitBox(w,h,.16,x,y,z,st);b.userData.prio=true;b.userData.kt=1;});
 // a stack of bowls beside it
 {const B=new Bld();for(let i=0;i<5;i++)B.add(vesB('don'),[-1.215,.9720+i*.0245,-2.835],[0,i,0]);mbOf(B,0,0,0);}
-S.pot={prompt(){if(!hand)return'<b>長押し</b>でもつ煮をよそう';if(isPlate(hand)&&hand.food&&hand.food.item==='motsu')return hand.food.amt>=1?'カウンターへ':'<b>長押し</b>でよそう';return'もつ煮';},
-  press(){if(!hand){meddle('fry');setHand(newV('motsu',{amt:.04}));sfx.clink(.4);}else if(!(isPlate(hand)&&hand.food&&hand.food.item==='motsu'))toast('手がふさがってる');},
+S.pot={prompt(){if(!hand)return W.poH<.35?W.poOff?'もつ煮が冷めてる':'もつ煮を温めてる':'<b>長押し</b>でもつ煮をよそう';if(isPlate(hand)&&hand.food&&hand.food.item==='motsu')return hand.food.amt>=1?'カウンターへ':'<b>長押し</b>でよそう';return'もつ煮';},
+  press(){if(!hand){if(W.poH<.35)return toast(W.poOff?'冷めてる|火をつける':'温め中');meddle('fry');setHand(newV('motsu',{amt:.04}));sfx.clink(.4);}else if(!(isPlate(hand)&&hand.food&&hand.food.item==='motsu'))toast('手がふさがってる');},
   hold(dt,ht){if(!(isPlate(hand)&&hand.food&&hand.food.item==='motsu')||ht<.22)return;const f=hand.food;if(f.amt>=1.12)return;P.tk='ladle';P.tt=W.t;const a=f.amt;f.amt=Math.min(1.12,a+dt*.82);if((f.amt*12|0)!==(a*12|0))handV++;}};
-{const h=hitBox(.44,.34,.44,POT.x,1.12,-3.0,S.pot);h.userData.prio=true;h.userData.kt=1;const k=hitBox(.16,.22,.20,-1.215,1.02,-2.835,S.pot);k.userData.prio=true;k.userData.kt=1;}
+{const h=hitBox(.44,.24,.36,POT.x,1.17,-3.04,S.pot);h.userData.prio=true;h.userData.kt=1;const k=hitBox(.16,.22,.20,-1.215,1.02,-2.835,S.pot);k.userData.prio=true;k.userData.kt=1;}
 // ---- vinegared mackerel, seared where the guests can see it
 const SBP={x:-.30,z:-3.05,y:.9960},SB={f:null,t:-999,res:null,by:null,mesh:null};
 S.saba={prompt(){const f=SB.f;if(!f)return hand?'炙りしめ鯖':'<b>長押し</b>でしめ鯖を炙る';if(hand)return'炙りしめ鯖';return f.r>.12?'<b>長押し</b>で炙る / <b>取る</b>':'<b>長押し</b>で炙る';},
@@ -1984,11 +1990,12 @@ TOPS.forEach(t=>{
 mbOf(saltB(),-3.02,.9605,-2.84);{const h=hitBox(.15,.20,.22,-3.02,1.02,-2.82,S.top_salt);h.userData.prio=true;h.userData.kt=1;}
 // ---- cooking goes on whether anybody looks or not
 function menuSim(dt){
-  for(const g of GR){const f=g.f;if(!f)continue;const k=dt/ITEMS[f.item].ideal,s=r=>k*(r>1?.45:1);if(f.dn===0){f.a+=s(f.a);f.b+=k*.08;}else{f.b+=s(f.b);f.a+=k*.08;}f.a=Math.min(2.7,f.a);f.b=Math.min(2.7,f.b);const v=f.dn?f.a:f.b;g.mesh.userData.m.userData.set(v);}
+  W.poH=clamp((W.poH==null?1:W.poH)+(W.poOff?-dt/90:dt/14),0,1);
+  for(const g of GR){const f=g.f;if(!f)continue;const k=dt/ITEMS[f.item].ideal*(W.grOff?.08:1),s=r=>k*(r>1?.45:1);if(f.dn===0){f.a+=s(f.a);f.b+=k*.08;}else{f.b+=s(f.b);f.a+=k*.08;}f.a=Math.min(2.7,f.a);f.b=Math.min(2.7,f.b);const v=f.dn?f.a:f.b;g.mesh.userData.m.userData.set(v);}
   if(EG.on){if(EG.n>=3)EG.br=Math.min(1.7,EG.br+dt*.035);else{EG.c+=dt/1.05;if(EG.c>2)EG.br=Math.min(1.7,EG.br+dt*.16);}}
   if(SB.f&&SB.mesh){const fm=SB.mesh.userData.food;fm.userData.set(SB.f.r);}}
 function menuReset(){GR.forEach(g=>{grillClear(g);g.res=null;});eggClear();EG.res=null;sabaClear();SB.res=null;SB.t=-999;}
-const menuHash=()=>GR.reduce((a,g)=>a+(g.f?g.f.a*7+g.f.b*13+g.f.dn:0),0)+EG.on*3+EG.c+EG.n*5+EG.br+(SB.f?1+SB.f.r*11:0);
+const menuHash=()=>(W.grOff?17:0)+(W.poOff?19:0)+(W.poH||0)*3+GR.reduce((a,g)=>a+(g.f?g.f.a*7+g.f.b*13+g.f.dn:0),0)+EG.on*3+EG.c+EG.n*5+EG.br+(SB.f?1+SB.f.r*11:0);
 const devFree=it=>{const h=ITEMS[it].how;return h==='fry'?fryers.some(f=>!f.food&&!f.res):h==='grill'?GR.some(g=>!g.f&&!g.res):h==='egg'?!EG.on&&!EG.res:h==='torch'?!SB.f&&!SB.res:true;};
 // --- plating board
 let shelf=null,shelfMesh=null;
@@ -2079,7 +2086,7 @@ const seats=SEATX.map((x,i)=>{
       if(c&&c.state==='passout'&&!c.cs&&!hand)return W.closed?`<b>${c.name}に声をかける</b>${carrySolo()?'':''}`:`<b>${c.name}を起こす</b>`;
       if(c&&c.state==='passout'&&!c.cs&&isGlass(hand))return`${c.name}に飲み物を<b>ぶっかける</b>`;
       if(isGlass(hand)){if(!c||!SEATED.has(c.state))return c?c.name:'空席';if(c.dGlass&&c.dGlass.kind!=='water'&&c.dGlass.left>.02&&gKind(hand)!=='water')return`${c.name}(まだ飲んでる)`;return c.dOrder?`<b>${c.name}</b>に出す(${DRINKS[c.dOrder.kind].name}${c.dOrder.strong?' 濃いめ':''})`:`<b>${c.name}</b>にサービスで出す`;}
-      if(!hand&&seat.plate)return'皿を<b>下げる</b>';
+      if(!hand&&seat.plate&&!dining(seat))return'皿を<b>下げる</b>';
       if(!c)return seat.plate?'皿が残ってる':'空席';
       if(c.state!=='wait')return c.name;
       if(isPlate(hand))return seat.plate?'先に前の皿を下げる':`<b>${c.name}</b>に出す`;
@@ -2091,6 +2098,7 @@ const seats=SEATX.map((x,i)=>{
       if(c&&c.state==='passout'&&!c.cs&&!hand&&W.closed){nagPassout(c);return;}
       if(c&&c.state==='passout'&&!c.cs&&!hand){c.body.rotation.x=0;c.bac=Math.min(c.bac,25);say(c,c.gara?(W.closed?'…ん…なんや、閉店か。…帰るわ':'…ん…寝とったわ。…会計や'):W.closed?'…ん…あ、もう閉店…? すみません、帰ります…':'…ん…あれ、寝てた…? …お会計で…','quiet');startLeave(c,true);return;}
       if(isGlass(hand)){if(c&&SEATED.has(c.state)){meddle('drinks');serveDrink(seat);}else toast('今は出せない');return;}
+      if(!hand&&seat.plate&&dining(seat))return;
       if(!hand&&seat.plate){const p=seat.plate.data,fp=seat.plate.mesh.position.clone();scene.remove(seat.plate.mesh);seat.plate=null;seat.ver++;setHand(p);if(cur===me)PUTG={p:fp,t:0};sfx.plate('w');return;}
       if(!c||c.state!=='wait')return;
       if(!isPlate(hand))return toast(hand?'まだ生だ':'先に皿へ盛る');
@@ -2100,6 +2108,7 @@ const seats=SEATX.map((x,i)=>{
   {const a=x-.5,b=x+.5;hitBox(b-a,1.2,1.0,(a+b)/2,1.3,-3.2,seat.st);}
   return seat;
 });
+function dining(s){const c=s.c;return !!(c&&s.plate&&s.plate.owner===c&&(c.state==='inspect'||c.state==='eat'));}
 function setSlip(seat){const c=seat.c;if(c){seat.slip.material.map&&seat.slip.material.map.dispose();seat.slip.material.map=slipTex(seat.i+1,c);seat.slip.material.needsUpdate=true;seat.slip.visible=true;}else seat.slip.visible=false;}
 
 /* ================= customers ================= */
@@ -3856,7 +3865,7 @@ hitBox(0.3,2.0,1.0,-6.85,1.05,-4.9,S.entrance);
 // fryer gas
 const gasLamp=box(0.025,0.025,0.012,new THREE.MeshBasicMaterial({color:0xff8a2a}),.65,0.80,-1.335);
 cyl(.022,.022,.03,lam(0xb02a20),2.82,0.74,-0.68,12).rotation.z=Math.PI/2;
-S.gas={prompt(){return W.gasOff?'フライヤーの<b>火をつける</b>':'フライヤーの<b>火を消す</b>';},press(){W.gasOff=!W.gasOff;gasLamp.material.color.set(W.gasOff?0x222222:0xff8a2a);chv('gas');toast(W.gasOff?'フライヤー|OFF':'フライヤー|ON');}};
+S.gas={prompt(){return W.gasOff?'フライヤーの<b>火をつける</b>':'フライヤーの<b>火を消す</b>';},press(){W.gasOff=!W.gasOff;if(!W.gasOff&&!W.open)firesAll(true);gasLamp.material.color.set(W.gasOff?0x222222:0xff8a2a);chv('gas');toast(W.gasOff?'フライヤー|OFF':'フライヤー|ON');}};
 hitBox(0.42,0.22,0.16,.65,0.75,-1.32,S.gas);
 // register close
 S.register={
@@ -4076,7 +4085,7 @@ plane(.8,.42,new THREE.MeshLambertMaterial({map:ctex(320,168,(g,w,h)=>{g.fillSty
   ['唐揚げ　レモン','ポテト　塩','だし巻き・ホッケ　大根おろし','もつ煮　ネギ'].forEach((t,i)=>g.fillText(t,16,62+i*28));})}),.66,1.45,2.975,0,Math.PI);
 function updateDecor(dt){
   if(R()<dt*5)addSmoke(-2.7+(R()-.5)*.25,1.15,-3.1,0x8a8580,.28,.8);
-  coalMat.emissiveIntensity=W.gasOff?.15:.5+Math.sin(W.t*7)*.08+R()*.05;grillLight.intensity=W.lightsOff?.15:(W.gasOff?.1:.45+R()*.1);
+  {const a=R(),b=R(),f=FIRE.g;coalMat.emissiveIntensity=f*(.5+Math.sin(W.t*7)*.08+a*.05);grillLight.intensity=f*(W.lightsOff?.15:.45+b*.1);}
   fanBlades.rotation.z-=dt*(W.lightsOff?0:9);
 }
 
@@ -4714,7 +4723,7 @@ function mishVis(dt,on){if(!on)return;
 const GUEST_MENU=[['beer','d'],['highball','d'],['sour','d'],...ITEM_KEYS.map(k=>[k,'f'])],GUEST_D=['uhi','ume','cassis','oolong'];
 const gName=k=>DRINKS[k]?DRINKS[k].name:ITEMS[k].name,gPrice=k=>DRINKS[k]?DRINKS[k].price:ITEMS[k].price;
 function openGuestShop(){W.guestShop=true;spawnCrew(true);W.open=true;W.openAt=W.t;W.commute=false;W.closed=false;
-  if(W.lightsOff)setShopLights(true,true);W.gasOff=false;gasLamp.material.color.set(0xff8a2a);norenMesh.visible=true;W.spawnT=20;W.partyT=null;}
+  if(W.lightsOff)setShopLights(true,true);firesAll(true);norenMesh.visible=true;W.spawnT=20;W.partyT=null;}
 function enterAsGuest(){goInsideFront();W.guest=true;W.gBill=0;W.gOrd={d:[],f:[]};W.gWait=[];W.gSeat=null;
   const ws=CREW_NOW.filter(q=>crewIn(q)&&q.post.role!=='boss'),a=ws.find(q=>q.does&&q.does.has('hall'))||ws[0],b=ws.find(q=>q!==a);
   if(a)later(()=>{if(W.running&&crewIn(a))say(a,{'白石 ひなの':'いらっしゃいま…あれっ!? 新人さん! 今日お休みですよね!?','早川 莉子':'いらっしゃ…って、あんたかい。休みの日まで来るとか、ここ好きすぎでしょ','桐谷 颯真':'うぃーっす! お、今日は客っすか? カウンター空いてますよ!','三好 恭平':'いらっしゃいませー! …あ、なんだ君か。ゆっくりしてって'}[a.crew]||'いらっしゃいませー!','');},700);
@@ -4963,7 +4972,7 @@ function reset(){
   subsEl.innerHTML='';PUTS.splice(0).forEach(putEnd);PUTH=PUTG=null;
   Object.assign(W,{t:0,money:0,rage:0,conf:0,giveup:0,mild:0,happy:0,log:[],spawnT:3,vomit:0,fights:0,calls:0,ko:0,hits:0,rainTold:0,policeT:null,policeOn:false,copFor:null,copLast:null,copWarn:0,vbDoor:0,vbShelf:0,vbTouch:0,vbScan:0,vbTalk:0,bpOpen:0,bpScan:0,bpPC:0,passout:0});
   Object.assign(P,{hp:100,atk:null,atkT:0,cd:0,lastHurt:-99});hurtT=0;$('#copP').hidden=true;
-  Object.assign(W,{closed:false,norenDown:false,gasOff:false,trashOut:false,bagTaken:false,regDone:false,regP:0,lightsOff:false,paidGroups:new Set(),taskT:0});
+  Object.assign(W,{closed:false,norenDown:false,gasOff:false,grOff:false,poOff:false,poH:1,trashOut:false,bagTaken:false,regDone:false,regP:0,lightsOff:false,paidGroups:new Set(),taskT:0});
   norenMesh.visible=true;resetTrays();if(DAY.n<=1)trays.forEach(T=>{CONDS.forEach(c=>T.lv[c.id]=1);showTray(T);});else if(CARRYDAY.lv)trays.forEach((T,i)=>{if(CARRYDAY.lv[i])Object.assign(T.lv,CARRYDAY.lv[i]);showTray(T);});sgReset();partyReset();W.guestShop=false;
   returners.forEach(p=>scene.remove(p.g));returners.length=0;lostItems.forEach(L=>{scene.remove(L.mesh);if(L.hb)removeHit(L.hb);});lostItems.length=0;W.contacts=[];W.staffVomit=0;Object.assign(W,{noOpen:null,lastOrder:false,dine:0,regN:0,cheersT:null,noGreet:0,returned:0,water:0,chkP:0});shoutCD=0;gasLamp.material.color.set(0xff8a2a);if(lightList)setShopLights(true,true);$('#tickets').hidden=false;$('#tasks').hidden=true;
   LATER=[];clearSweat();revivePeople();C4S.splice(0).forEach(c=>c.sc.remove(c.m));
@@ -4979,7 +4988,7 @@ function reset(){
   players.forEach((q,i)=>{q.P.bac=0;q.P.phone=false;q.pos.x=i?-.8:0;q.pos.z=-1.95;Object.assign(q.P,{tk:null,tt:-999,prk:null,prt:-999,slashT:-999,labC:null,emote:null,wc:null,sh:null,bd:null,scope:false,date:null,hp:100,atk:null,atkT:0,cd:0,lastHurt:-99,hitDone:false});q.hand=null;q.handV=(q.handV||0)+1;q.yaw=0;q.pitch=-.08;q.shoutCD=0;q.act=0;q.actT=0;q.pid=0;q.moved=false;q.run=null;});
   loadPl(cur);view.yaw=0;view.pitch=-.08;input.tap=false;input.atkQ=0;input.shQ=0;
   W.offDay=false;W.commute=startMode==='commute';W.open=!W.commute;W.openAt=W.commute?null:0;W.clockedIn=!W.commute;W.dressed=!W.commute;W.toldDoor=false;W.noOpenEnd=false;
-  if(W.commute){W.t=-200;regulars.forEach(r=>scene.remove(r.g));regulars.length=0;W.gasOff=true;gasLamp.material.color.set(0x222222);norenMesh.visible=false;setShopLights(false,true);$('#tickets').hidden=true;}
+  if(W.commute){W.t=-200;regulars.forEach(r=>scene.remove(r.g));regulars.length=0;firesAll(false);W.poH=.3;norenMesh.visible=false;setShopLights(false,true);$('#tickets').hidden=true;}
 }
 function startGame(){
   // every run starts on day 1, so the account and belongings (ball, clothes, hair) start over too
@@ -7499,6 +7508,7 @@ function jobFry(p){if(W.gasOff){p.q=[{go:SPOT.gas},{wait:.8,pose:'chop'},{fn:()=
   let key=null,kit=null;if(!s)for(const k of tgtKeys()){const it=openFood(k);if(it&&can(it)){key=k;kit=it;break;}}
   if(!s&&!key)return null;
   const c=s?s.c:null,it=s?c.order.item:kit,want=s?c.order.tops:STD[it],doneAt=p.crew==='早川 莉子'?1.0:.92+R()*.3;
+  if(ITEMS[it].how==='grill'&&W.grOff||ITEMS[it].how==='pot'&&W.poOff){const g=ITEMS[it].how==='grill';p.q=[{go:g?[-2.7,-2.25,Math.PI]:SPOT.pot},{wait:.8,pose:'chop'},{fn:()=>{if(W[g?'grOff':'poOff']){fireSet(g,true);say(p,g?'焼き台、火つけるね':'もつ煮、温め直すね','quiet');}}}];return true;}
   if(s){c.ck=p;p.tc=c;}else p.tc={key,item:it};
   const tops=Object.entries(want).filter(([k,n])=>n>0);let yelled=false;
   // each dish by its own way: [where the raw thing is, what is done with it], ending with the dish in the hands
@@ -7514,7 +7524,7 @@ function jobFry(p){if(W.gasOff){p.q=[{go:SPOT.gas},{wait:.8,pose:'chop'},{fn:()=
       {until:()=>!dev.f||dev.by!==p||dev.f.a>=doneAt},{fn:()=>{if(!dev.f||dev.by!==p)return false;grillTurn(dev);}},{until:()=>!dev.f||dev.by!==p||dev.f.b>=doneAt},{fn:onDish(0,()=>grillClear(dev))}]
     :how==='egg'?[...plate,{go:SPOT.egg},{fn:()=>{if(EG.on)return false;eggPour();EG.by=p;EG.res=null;}},{until:dt=>{if(!EG.on||EG.by!==p)return true;armTo(p,1,'chop',dt,6);if(EG.n<3){if(EG.c>=.9)eggRoll();return false;}return W.t-EG.rt>.6;}},{fn:onDish(0,eggClear)}]
     :how==='torch'?[{go:SPOT.saba},{fn:()=>{if(SB.f)return false;sabaPut();SB.by=p;SB.res=null;}},{until:dt=>{if(!SB.f||SB.by!==p)return true;armTo(p,1,'chop',dt,6);SB.f.r+=dt/2.6;SB.t=W.t;return SB.f.r>=1;}},{fn:()=>{if(!SB.f||SB.by!==p)return false;const h=sabaTake();h.fresh=1;crewCarry(p,h);}}]
-    :how==='pot'?[{go:SPOT.pot},wait(1.3),own({amt:1})]:how==='sashi'?[{go:SPOT.neta},wait(2.4),own({n:3})]:[{go:SPOT.cold(it)},wait(1),own({})];
+    :how==='pot'?[{go:SPOT.pot},{until:()=>W.poH>=.35||W.poOff},wait(1.3),own({amt:1})]:how==='sashi'?[{go:SPOT.neta},wait(2.4),own({n:3})]:[{go:SPOT.cold(it)},wait(1),own({})];
   p.q=[...cook,
     ...tops.flatMap(([id,n])=>[{go:SPOT.top(id)},{wait:.3+.25*n,pose:'chop'},{fn:()=>{p.ch.tops[id]=n;crewCarry(p,p.ch);}}]),
     {fn:()=>kitchenHandOff(p,s,c,it,key)}];
@@ -7681,7 +7691,7 @@ function endSekkyo(full){const K=SEKKYO,p=K.p,i=K.i,L=LW(i);K.p=null;L.sekkyoNow
     if(i===me)later(()=>toast(`減給|−${yen(cut)}`),900);}
   else if(i===me)later(()=>toast('説教された'),600);}
 
-function crewOpen(op){W.open=true;W.openAt=W.t;norenMesh.visible=true;spawnRegulars();W.spawnT=20;if(W.lightsOff)setShopLights(true,true);if(W.gasOff){W.gasOff=false;gasLamp.material.color.set(0xff8a2a);}
+function crewOpen(op){W.open=true;W.openAt=W.t;norenMesh.visible=true;spawnRegulars();W.spawnT=20;if(W.lightsOff)setShopLights(true,true);firesAll(true);
   say(op,'…新人くん来ないし、先に開けちゃうね','');const m=Math.floor(W.t/W.dur*180);players.forEach((q,i)=>{if(!LW(i).clockedIn){gpost(m,op.name,`${newbie(i)}まだ来てないけど、先に開けときました!`);gpost(m+1,'権田(店長)','えっ、来てないの? 連絡ないんだけど…');}});
   if(locOf(me)==='shop'){$('#tasks').hidden=true;$('#tickets').hidden=false;}}
 function crewStep(dt){if(!CREW_NOW.length)return;const mins=W.t/W.dur*180;
@@ -7716,7 +7726,7 @@ function crewStep(dt){if(!CREW_NOW.length)return;const mins=W.t/W.dur*180;
     if(p.q.length||p.seat)return;
     // opening: each takes the part that belongs to their job
     if(W.commute&&!W.open){if(p.did.open||p.t>0)return;p.did.open=1;const D=t=>p.does.has(t),Q=[];
-      if(D('reg'))Q.push({fn:()=>{if(W.lightsOff)setShopLights(true,true);if(W.gasOff){W.gasOff=false;gasLamp.material.color.set(0xff8a2a);}sub(p.name,'電気とフライヤー、つけといたよ〜','quiet');}});
+      if(D('reg'))Q.push({fn:()=>{if(W.lightsOff)setShopLights(true,true);firesAll(true);sub(p.name,'電気とフライヤー、つけといたよ〜','quiet');}});
       if(D('hall'))Q.push({go:[-1.6,-4.9,0]},{wait:1.5,pose:'chop'},{go:[1.0,-4.9,0]},{wait:1.5,pose:'chop'},{fn:()=>{trays.forEach(T=>{CONDS.forEach(c=>T.lv[c.id]=1);showTray(T);});say(p,'調味料、補充しときました!','quiet');}});
       if(D('dish'))Q.push({go:SPOT.sink},{wait:4,pose:'chop'},{fn:()=>{washReturns(9);say(p,'昨日の洗い物、片付けといたよ','quiet');}});
       if(D('drinks'))Q.push({go:SPOT.glass},{wait:2.5,pose:'counter'},{fn:()=>say(p,'ドリンク場の準備OKです! 今日もガンガン回しましょう','quiet')});
@@ -7726,7 +7736,7 @@ function crewStep(dt){if(!CREW_NOW.length)return;const mins=W.t/W.dur*180;
     if(W.closed){if(regDuty(p))return;if(p.did.close)return;const D=t=>p.does.has(t);
       if(!p.did.cq&&lateOn()&&lateOrders()){if(!(D('fry')&&!W.gasOff&&jobFry(p)||D('drinks')&&jobDrink(p)||D('dish')&&jobDish(p)||D('hall')&&jobHall(p)))p.q=[{wait:.6}];return;}
       if(!p.did.cq){p.did.cq=1;p.t=2;const Q=[];
-        if(D('fry'))Q.push({go:SPOT.gas},{wait:2.5,pose:'chop'},{fn:()=>{if(!W.gasOff){W.gasOff=true;gasLamp.material.color.set(0x222222);say(p,'フライヤーの火、消しといたよ','quiet');}}});
+        if(D('fry'))Q.push({go:SPOT.gas},{wait:2.5,pose:'chop'},{fn:()=>{if(!W.gasOff||!W.grOff||!W.poOff){firesAll(false);say(p,'火、全部消しといたよ','quiet');}}});
         if(D('hall'))Q.push({go:[0.4,-5.4,Math.PI]},{wait:2,pose:'chop'},{go:[3.4,-5.4,Math.PI]},{wait:2,pose:'chop'},{go:[-1.6,-4.9,0]},{wait:1.5,pose:'chop'},
           {fn:()=>{trays.forEach(T=>{CONDS.forEach(c=>T.lv[c.id]=1);showTray(T);});clutterKeys().forEach(k=>{const st=clearClutter(k);if(st)returnPlates(st);});say(p,'テーブルと調味料、やっときましたー!','quiet');}});
         if(D('drinks'))Q.push({go:SPOT.trash},{wait:1.5,pose:'chop'},{fn:()=>crewCarry(p,{type:'bag'})},{go:SPOT.back},{wait:2},{fn:()=>{crewCarry(p,null);if(!W.trashOut&&!W.bagTaken){W.trashOut=true;say(p,'ゴミ出してきましたー!','quiet');}}});
@@ -7776,7 +7786,7 @@ function makanaiStep(dt){
   MAKA.lt-=dt;if(MAKA.lt<=0){const l=MAKA.lines[MAKA.li++];if(!l)return endMakanai(true);sub(l[0],l[1],'quiet');MAKA.lt=3.4;}}
 function endMakanai(ate){MAKA.on=false;MAKA.done=true;
   // nobody from us on duty (no-show / already gone): the crew lock up completely on their way out
-  if(!W.offDay&&players.every((q,i)=>!LW(i).clockedIn||LW(i).clockedOut||locOf(i)!=='shop')&&players.some((q,i)=>!LW(i).clockedIn)){W.gasOff=true;gasLamp.material.color.set(0x222222);W.regDone=true;W.trashOut=true;W.norenDown=true;norenMesh.visible=false;if(!W.lightsOff)setShopLights(false,true);
+  if(!W.offDay&&players.every((q,i)=>!LW(i).clockedIn||LW(i).clockedOut||locOf(i)!=='shop')&&players.some((q,i)=>!LW(i).clockedIn)){firesAll(false);W.regDone=true;W.trashOut=true;W.norenDown=true;norenMesh.visible=false;if(!W.lightsOff)setShopLights(false,true);
     const r=crewBy('reg')||CREW_NOW.find(p=>crewIn(p)&&p.post.role!=='boss');if(r)sub(r.name,'…戸締まり、全部やっといたよ','quiet');}if(MAKA.bowls){MAKA.bowls.forEach(b=>scene.remove(b));MAKA.bowls=null;}
   if(ate)MAKA.joined.forEach(i=>withPlayer(i,()=>{hlAdd('hunger',-70);hlAdd('thirst',-20);W.makaSeat=false;if(cur===me)toast('まかない|完食');}));
   else sub('早川','先に帰るねー、おつかれ!','quiet');
@@ -10682,8 +10692,8 @@ function menuVis(dt,inShop){if(!MNV.on)menuBuild();const E=MNV.e,t=GLT.value,rn=
   if(!inShop){E.ladle=E.torch=E.egg=0;for(const k in TOOLS)TOOLS[k].me=0;return;}
   const free=!phoneShown&&!P.emote;
   // ---- the pot
-  POT.soup.userData.u.uB.value=1;POT.bits.forEach((m,k)=>{m.position.y=POT.lv-.003+.0022*Math.sin(t*(2.1+k)+k*2);m.position.x=POT.x+.0015*Math.sin(t*3.1+k);m.rotation.y=.10*Math.sin(t*.31+k)+(k?-.02:.03)*t;});
-  MNV.vc+=dt*(W.closed?.6:2.4);while(MNV.vc>1){MNV.vc--;const a=rn()*6.28,q=Math.sqrt(rn())*.11;vapour(POT.x+Math.cos(a)*q,POT.lv+.05,POT.z+Math.sin(a)*q,.20+rn()*.12,.17);}
+  {const F=FIRE,a=(v,on,u,d)=>clamp(v+(on?dt/u:-dt/d),0,1),kt=(o,on)=>{o.rotation.y+=((on?1.57:0)-o.rotation.y)*Math.min(1,dt*13);};F.g=a(F.g,!W.grOff,1.6,3.2);F.p=a(F.p,!W.poOff&&W.poH>.3,3,5);kt(F.k.g,!W.grOff);kt(F.k.p,!W.poOff);}const pf=FIRE.p;POT.soup.userData.u.uB.value=pf;POT.bits.forEach((m,k)=>{m.position.y=POT.lv-.003+.0022*pf*Math.sin(t*(2.1+k)+k*2);m.position.x=POT.x+.0015*pf*Math.sin(t*3.1+k);FIRE.t=(FIRE.t||0)+dt*pf*.5;m.rotation.y=.10*Math.sin(FIRE.t*.31+k)+(k?-.02:.03)*FIRE.t;});
+  MNV.vc+=dt*(W.closed?.6:2.4)*(W.poOff?.6*Math.max(0,W.poH-.3):Math.max(.15,pf));while(MNV.vc>1){MNV.vc--;const a=rn()*6.28,q=Math.sqrt(rn())*.11;vapour(POT.x+Math.cos(a)*q,POT.lv+.05,POT.z+Math.sin(a)*q,.20+rn()*.12,.17);}
   {const T=TOOLS.ladle,by=toolBy('ladle'),mine=by===me,hb=isPlate(hand)&&hand.food&&hand.food.item==='motsu'&&heldMesh,e=go('ladle',mine&&hb&&free,.22,.30);if(mine)MNV.lt=W.t;T.me=mine&&hb?1:0;
     if(hb&&e>0){camera.updateMatrixWorld();const C=_mw[0].set(POT.x+.045,1.158,POT.z+.262);held.updateWorldMatrix(true,false);const p=held.worldToLocal(C.clone());_qa.setFromEuler(_ea.set(.06,0,0,'YXZ'));held.getWorldQuaternion(_qc).invert().multiply(_qa);heldMesh.position.lerp(p,e);heldMesh.quaternion.slerp(_qc,e);heldMesh.updateWorldMatrix(true,true);}
     let jet=false;if(by>=0){const u=(t*1.62)%1,dip=_mw[1].set(POT.x+.012,POT.lv+.004,POT.z+.045),up=_mw[2].set(POT.x+.020,POT.lv+.10,POT.z+.115),pr=_mw[3];if(mine&&hb)heldMesh.getWorldPosition(pr);else{const c=players[by].av;c&&c.item?c.item.getWorldPosition(pr):pr.set(POT.x+.05,1.13,POT.z+.25);}pr.y+=.098;pr.z-=.034;pr.x+=.006;
@@ -10704,8 +10714,8 @@ function menuVis(dt,inShop){if(!MNV.on)menuBuild();const E=MNV.e,t=GLT.value,rn=
       const s=W.t-SB.t;if(!on&&s<4&&rn()<dt*4*(1-s/4))vapour(SBP.x+(rn()-.5)*.16,SBP.y+.04,SBP.z,.10,.08);}}
   // ---- the coals
   GR.forEach((g,i)=>{const f=g.f,p=g.mesh;if(!f||!p)return;const hk=f.item==='hokke',to=(f.dn?1:0)^(hk?1:0)?Math.PI:0,k=clamp((W.t-g.ft)/.34,0,1),s=smooth01(k);p.rotation.z=hk?Math.PI*(f.dn?1-s:s):Math.PI*(f.dn?s:1-s);if(g.ft<-900)p.rotation.z=to;p.position.y=GRY+.10*Math.sin(k*Math.PI)*(g.ft<-900?0:1);
-    const r=f.dn?f.b:f.a;g.sv=(g.sv||0)+dt*(1.6+2.4*clamp(r,0,1.6));if(g.sv>1){g.sv=0;vapour(g.x+(rn()-.5)*.10,GRY+.05,GRZ+(rn()-.5)*.14,.13+.10*clamp(r,0,1.5),.12);}
-    g.dv=(g.dv||0)+dt*(3+7*clamp(r,0,1.2));while(g.dv>1){g.dv--;dropAdd(KV.O,g.x+(rn()-.5)*.14,GRY-.03,GRZ+(rn()-.5)*.18,(rn()-.5)*.35,.2+rn()*.65,(rn()-.5)*.35,.0006+rn()*.0009,GRY-.05);}});
+    const r=f.dn?f.b:f.a;g.sv=(g.sv||0)+dt*FIRE.g*(1.6+2.4*clamp(r,0,1.6));if(g.sv>1){g.sv=0;vapour(g.x+(rn()-.5)*.10,GRY+.05,GRZ+(rn()-.5)*.14,.13+.10*clamp(r,0,1.5),.12);}
+    g.dv=(g.dv||0)+dt*FIRE.g*(3+7*clamp(r,0,1.2));while(g.dv>1){g.dv--;dropAdd(KV.O,g.x+(rn()-.5)*.14,GRY-.03,GRZ+(rn()-.5)*.18,(rn()-.5)*.35,.2+rn()*.65,(rn()-.5)*.35,.0006+rn()*.0009,GRY-.05);}});
   // ---- the omelette
   {const on=EG.on,near=toMe(EGP.x,-1.7)<1.1,e=go('egg',on&&EG.n<3&&near&&(aim===S.egg||W.t-EG.rt<.5)&&free,.30,.36),T=TOOLS.chop,by=toolBy('chop'),k=clamp((W.t-EG.rt)/.42,0,1),n=EG.n;T.me=by===me?1:0;MNV.lay.visible=!!on&&(n<3||k<.55);MNV.rol.visible=!!on&&n>0;
     if(on){const q=clamp((W.t-EG.pt)/.32,0,1),roll=n>0&&k<1,c=EG.c,ph=k<.62?smooth01(k/.62):1-smooth01((k-.62)/.38),z0=-.066,z1=.062,rz=roll?z0+(z1-z0)*ph:n>=3?-.030:z0;let a=0,b=1;if(roll&&k<.62){a=ph*.92;}
@@ -10719,8 +10729,8 @@ function menuVis(dt,inShop){if(!MNV.on)menuBuild();const E=MNV.e,t=GLT.value,rn=
 function menuEye(){const E=MNV.e,S3=x=>x*x*(3-2*x),L=[[E.ladle,POT.x+.02,1.110,POT.z+.13,.20,.40,.40,.22],[E.torch,SBP.x,.985,SBP.z,.02,.30,.38,.26],[E.egg,EGP.x,EGP.y,EGP.z,0,.44,-.30,.22]];for(const[e0,x,y,z,dx,dy,dz,fv]of L){if(e0<=0)continue;const e=S3(e0)*.92,p=camera.position;p.x+=(x+dx-p.x)*e;p.y+=(y+dy-p.y)*e;p.z+=(z+dz-p.z)*e;_ea.set(Math.atan2(y-p.y,Math.hypot(x-p.x,z-p.z)),Math.atan2(-(x-p.x),-(z-p.z)),0,'YXZ');_qb.setFromEuler(_ea);camera.quaternion.slerp(_qb,e);camera.fov*=1-fv*e;camera.updateProjectionMatrix();}}
 // what the kitchen sounds like, each from its own place
 function menuSound(dt){const sh=locOf(me)==='shop'&&!SHOPMUTE&&W.running,fall=(x,z,k)=>1/(1+k*Math.max(0,toMe(x,z)-.8)),g=(id,k,v)=>pourGain(id,k,sh?v:0,0,dt);
-  g('stew','stew',W.lightsOff?0:(W.closed?.02:.045)*fall(POT.x,-2.3,1.3));g('torch','torch',toolBy('torch')>=0?.62*fall(SBP.x,-2.3,.5):0);
-  let n=0;GR.forEach(q=>{if(q.f)n+=.6+.5*clamp(q.f.dn?q.f.b:q.f.a,0,1.4);});g('char','char',(.05+.16*Math.min(1.6,n))*fall(-2.7,-2.3,.8));g('grl','sizz',.15*Math.min(1.5,n)*fall(-2.7,-2.3,.8));
+  g('stew','stew',W.lightsOff?0:(W.closed?.02:.045)*FIRE.p*fall(POT.x,-2.3,1.3));g('torch','torch',toolBy('torch')>=0?.62*fall(SBP.x,-2.3,.5):0);
+  let n=0;GR.forEach(q=>{if(q.f)n+=(.6+.5*clamp(q.f.dn?q.f.b:q.f.a,0,1.4))*FIRE.g;});g('char','char',(.05*FIRE.g+.16*Math.min(1.6,n))*fall(-2.7,-2.3,.8));g('grl','sizz',.15*Math.min(1.5,n)*fall(-2.7,-2.3,.8));
   const c=EG.c;g('egg','sizz',EG.on?(EG.n>=3?.05:.34*Math.exp(-(W.t-EG.pt)*.55)+.10)*fall(EGP.x,-1.7,.8):0);if(SB.f&&W.t-SB.t<1.6)g('sbz','sizz',.22*fall(SBP.x,-2.3,.8));else g('sbz','sizz',0);}
 
 /* ================= みなと線: みなと町 ⇄ みなと大学前 ⇄ 東みなと. Two trains on a fixed 18-minute loop, all derived from the game clock
