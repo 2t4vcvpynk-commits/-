@@ -1,0 +1,7 @@
+// opens the game in a page with its scope reachable (__G.ev_), three.js from disk
+const {chromium}=require('/opt/node-tools/node_modules/playwright');const fs=require('fs');const three=(process.env.THREE_R128||__dirname+'/node_modules/three/build/three.min.js');
+exports.fs=fs;exports.launch=()=>chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-features=LocalNetworkAccessChecks']});
+exports.src=h=>fs.readFileSync(h,'utf8').replace('const isRain=()=>rainDay(DAY.n)','const isRain=()=>window.__RAIN||rainDay(DAY.n)').replace('window.__G={','window.__G={ev_:s=>eval(s),');
+exports.open=async(b,html,o={})=>{const p=await b.newPage({viewport:{width:o.w||844,height:o.h||390},deviceScaleFactor:o.dpr||1});p.setDefaultTimeout(110000);p.E=[];p.on('pageerror',e=>{p.E.push(e.message);});p.on('console',m=>{const t=m.text();if(/ERROR:|WebGLProgram/.test(t)&&p.E.length<5)p.E.push(t.slice(0,500));});
+ await p.addInitScript(o=>{window.__TEST__=1;if(!o.prebuild)window.__NOPREBUILD=1;if(o.noppl)window.__NOPPL=1;},o);await p.route('https://**',r=>r.abort());await p.route('**/three.min.js',r=>r.fulfill({path:three,contentType:'text/javascript'}));const s=exports.src(html);await p.route('**/onope/index.html',r=>r.fulfill({body:s,contentType:'text/html'}));
+ await p.goto('http://127.0.0.1:3411/onope/index.html');await p.waitForFunction(()=>window.__G&&__G.PROPS.ok&&__G.IZK.state!=='load');p.ev=s=>p.evaluate(s=>__G.ev_(s),s);return p;};

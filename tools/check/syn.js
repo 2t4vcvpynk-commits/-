@@ -1,0 +1,1 @@
+const s=require('fs').readFileSync(process.argv[2],'utf8');for(const m of s.matchAll(/<script>([\s\S]*?)<\/script>/g)){try{new Function(m[1]);}catch(e){console.log('SYNTAX',e.message);process.exit(1);}}
