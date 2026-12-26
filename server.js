@@ -208,7 +208,7 @@ onopeWss.on('connection', (ws) => {
     if (msg.t === 'join') {
       if (ws.onopeRoom) return;
       const name = String(msg.room || '').slice(0, 32);
-      if (!/^ope-\d{4}$/.test(name)) return;
+      if (!/^(ope-\d{4}|opw-[a-z0-9]{12})$/.test(name)) return; // 番号の部屋 / ふたりのワールドの部屋
       let room = onopeRooms.get(name);
       if (!room) onopeRooms.set(name, (room = new Set()));
       if (room.size >= ONOPE_MAX_PEERS) {
