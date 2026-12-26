@@ -87,7 +87,7 @@ function leaveRoom(ws) {
 }
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
-const onopeWss = new WebSocketServer({ noServer: true, maxPayload: 16384 });
+const onopeWss = new WebSocketServer({ noServer: true, maxPayload: 65536 });
 
 server.on('upgrade', (req, socket, head) => {
   const { pathname } = new URL(req.url, 'http://localhost');
@@ -168,7 +168,7 @@ setInterval(() => {
 
 // ---- ワンオペ食堂: ルーム中継 (各自の入力をそのまま相手に配るだけ。ゲームの計算は両者の端末でロックステップ) ----
 const onopeRooms = new Map();
-const ONOPE_MAX_PEERS = 4;
+const ONOPE_MAX_PEERS = 6; // 2人 + 切れたばかりの古い接続
 let onopeSeq = 0;
 
 function onopeBroadcastPeers(room) {
@@ -200,6 +200,11 @@ onopeWss.on('connection', (ws) => {
       return;
     }
     if (!msg || typeof msg !== 'object') return;
+    // 端末側の「つながっているか」の確認 (スマホは切れたソケットを生きているように見せることがある)
+    if (msg.t === 'ping') {
+      ws.send('{"t":"pong"}');
+      return;
+    }
     if (msg.t === 'join') {
       if (ws.onopeRoom) return;
       const name = String(msg.room || '').slice(0, 32);
