@@ -1,7 +1,7 @@
 import bpy,numpy as np,json,struct,gzip,time
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
-t0=time.time();O='/home/user/-/public/onope/shop/';SH=__import__('os').environ['SH'];SCL=30 if SH[:2] in('pl','tr','vb') else 15;WD='w/'+SH+'/';import os;os.makedirs(O,exist_ok=True)
+t0=time.time();O='/home/user/-/public/onope/shop/';SH=__import__('os').environ['SH'];SCL=30 if (SH[:2] in('pl','tr','vb') or SH in('krm','krh')) else 15;WD='w/'+SH+'/';import os;os.makedirs(O,exist_ok=True)
 Z=np.load(WD+'m.npz');k=np.load(WD+'keep.npz')['k'];lm=np.load(WD+'lm.npy')
 # a print with one of its two triangles culled gets it back (light: mirrored from the other one)
 _o=Z['o'];_p=np.nonzero((Z['x']==10)&(Z['q'][:,4]==0))[0];_k=np.nonzero(k)[0];_r=np.full(len(k),-1);_r[_k]=np.arange(len(_k));_n=np.bincount(_o);_add=[]
