@@ -5,7 +5,7 @@ light, and writes `public/onope/shop/`. `prints_a.py`/`prints_b.py` draw all lab
 All goods, names and prints are invented. `STAND` in each scene must agree with `rect`/`obst` of `STORES` in the game.
 Looks only: walls, hit boxes and aim blockers live in the game and are the same with and without these files (`test_shops.js`).
 
-Also made this way: the three ticket halls (`station.py`, SH=sta|stu|ste), their platforms (`plat.py`, SH=pla|plu|ple), the train (`trn.py`) and the
+Also made this way: the three ticket halls (`station.py`, SH=sta|stu|ste|stk), their platforms (`plat.py`, SH=pla|plu|ple|plk), the train (`trn.py`) and the
 town gym (`gym.py`); prints in `prints_c.py`/`prints_d.py`/`prints_e.py`. `hall.py` photographs a baked ticket hall for its glass front seen from the street
 (`town/hall_*`). `tools/signs/ads.html` is the sheet of street posters (`town/ads`).
 
@@ -17,3 +17,6 @@ the drawing helpers. `tools/street` makes the trees, signals, poles and paving o
 The laboratory in the campus's research tower: `lab.py` (the room), `prints_j.py` (labels, posters, screens), `yago.py` (the dragonfly nymphs),
 `yago_render.sh` (their pictures through the microscope), `lab_pc.js` (the computers' screens close up) and `lab_live.py live|scope|pc`, which writes what
 the game itself moves or shows (`shop/yago*`, `shop/lab_pc*`). The nymphs in the dishes, on the microscope and in the white tray belong to the game (`LABN`).
+
+The airport beyond East Minato: `apt.py` (the hall with check-in and security), `apg.py` (the lounge at gate 2), `cab.py` (the cabin), all on `apcom.py`
+(the shared materials and helpers) with the atlas `prints_p.py`. What is seen through their windows (the field, the jet, the city, the clouds) is drawn by the game (`apWorld`).

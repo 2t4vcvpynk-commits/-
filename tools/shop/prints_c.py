@@ -31,7 +31,7 @@ def sg(n,w,h,bg,fg,jp,en,icon=None,ar=None,arx=0,num=None,size=.5):
     rest=w-x-(h*.9 if arx else h*.2);L=F('zb',h*size*Q).getlength(jp)/Q;s=min(1,rest/L);T(d,x,h*.36,jp,'zb',h*size*s,fg,'lm');T(d,x+h*.01,h*.77,en,'en',h*.235,fg,'lm')
     if arx:arrow(d,w-h*.5,h/2,h*.31,ar,fg)
     put(n,im)
-D0='#1b1e22'
+D0='#1b1e22';EXTRA={}
 sg('s_gate',620,92,D0,WH,'改札口','Ticket gates',icon='tick')
 sg('s_plat',640,92,D0,WH,'のりば','Platforms',icon='train',num='12',ar=0)
 sg('s_exit',420,92,YE,INK,'出口','Exit',ar=0)
@@ -40,17 +40,18 @@ sg('s_kippu',470,84,GR,WH,'きっぷうりば','Tickets',icon='tick')
 sg('s_seisan',470,84,YE,INK,'のりこし精算','Fare adjustment',icon='tick')
 sg('s_mado',400,84,WH,INK,'改札窓口','Station staff',icon='info')
 sg('s_lock',420,84,D0,WH,'コインロッカー','Lockers',icon='key')
-for k,t,e,c in(('stA','みなと町','Minato-machi',BL),('stU','みなと大学前','Minato Daigaku-mae','#1f6a44'),('stE','東みなと','Higashi-Minato','#9a7638')):
-    im,d=new(600,150,WH);R(d,0,112,600,126,c);R(d,250 if k=='stU' else 260,108,350 if k=='stU' else 340,130,c);R(d,26,26,86,86,WH,10,c,7);T(d,56,45,'MN','enc',22,INK);T(d,56,68,dict(stA='01',stU='02',stE='03')[k],'enc',26,INK)
-    T(d,322,48,t,'zb',58 if k!='stU' else 52,INK);T(d,322,90,e,'en',21,INK);nb=dict(stA=(None,'みなと大学前'),stU=('みなと町','東みなと'),stE=('みなと大学前',None))[k]
+for k,t,e,c in(('stA','みなと町','Minato-machi',BL),('stU','みなと大学前','Minato Daigaku-mae','#1f6a44'),('stE','東みなと','Higashi-Minato','#9a7638'),('stK','みなと空港','Minato Airport','#0a86b4')):
+    im,d=new(600,150,WH);R(d,0,112,600,126,c);R(d,250 if k=='stU' else 260,108,350 if k=='stU' else 340,130,c);R(d,26,26,86,86,WH,10,c,7);T(d,56,45,'MN','enc',22,INK);T(d,56,68,dict(stA='01',stU='02',stE='03',stK='04')[k],'enc',26,INK)
+    T(d,322,48,t,'zb',58 if k!='stU' else 52,INK);T(d,322,90,e,'en',21,INK);nb=dict(stA=(None,'みなと大学前'),stU=('みなと町','東みなと'),stE=('みなと大学前','みなと空港'),stK=('東みなと',None))[k]
     if nb[0]:T(d,16,140,'◀ '+nb[0],'zk',14,INK,'lm')
     if nb[1]:T(d,584,140,nb[1]+' ▶','zk',14,INK,'rm')
-    put('name_'+k,im)
-    sg('out_'+k,560,84,YE,INK,dict(stA='出口 みなと銀座・港町公園',stU='出口 みなと大学 東門',stE='出口 タワー広場・美術館通り')[k],dict(stA='Exit for Minato-Ginza, Harbour Park',stU='Exit for Minato University East Gate',stE='Exit for Tower Plaza, Museum Street')[k],size=.42)
+    PUT=put if k!='stK' else (lambda n,i:EXTRA.update({n:i}));PUT('name_'+k,im)
+    sg('out_'+k,560,84,YE,INK,dict(stA='出口 みなと銀座・港町公園',stU='出口 みなと大学 東門',stE='出口 タワー広場・美術館通り',stK='出口 空港ターミナル')[k],dict(stA='Exit for Minato-Ginza, Harbour Park',stU='Exit for Minato University East Gate',stE='Exit for Tower Plaza, Museum Street',stK='Exit to Airport Terminal')[k],size=.42)
+    if k=='stK':EXTRA['out_stK']=P.pop('out_stK').resize((560*Q,84*Q))
 # fare chart
 im,d=new(860,250,'#f7f8f6');R(d,0,0,860,40,NAVY);T(d,18,20,'きっぷ運賃表','zb',22,WH,'lm');T(d,170,21,'Fare Chart','en',16,'#b8c8e0','lm');T(d,842,20,'おとな / こども(半額)','zk',14,WH,'rm')
 d.line([(70*Q),(140*Q),(790*Q),(140*Q)],fill=hx(BL),width=12*Q)
-for x,t,e,n in((90,'みなと町','Minato-machi','01'),(430,'みなと大学前','Minato Daigaku-mae','02'),(770,'東みなと','Higashi-Minato','03')):
+for x,t,e,n in((90,'みなと町','Minato-machi','01'),(317,'みなと大学前','Minato Daigaku-mae','02'),(543,'東みなと','Higashi-Minato','03'),(770,'みなと空港','Minato Airport','04')):
     R(d,x-22,118,x+22,162,WH,9,BL,5);T(d,x,132,'MN','enc',15,INK);T(d,x,149,n,'enc',18,INK);T(d,x,86,t,'zb',26,INK);T(d,x,106,e,'en',13,'#555');R(d,x-52,176,x+52,222,WH,6,'#c4c8cc',1.5);T(d,x-12,192,'180','enc',24,RED);T(d,x+22,194,'円','zk',13,RED);T(d,x-10,211,'90','enc',15,'#444');T(d,x+12,212,'円','zk',10,'#444')
 put('fare',im)
 # ticket machine: screen, header, small plates
@@ -109,7 +110,7 @@ im,d=new(150,212,WH,None);R(d,0,0,150,26,RED);T(d,75,13,'お知らせ','zb',14,W
 im,d=new(150,212,'#fffbe8');T(d,75,24,'落とし物は','zb',18,INK);T(d,75,48,'改札窓口へ','zb',18,INK);R(d,40,74,110,130,'#6a4a30',10);d.arc((55*Q,56*Q,95*Q,96*Q),180,360,fill=hx('#6a4a30'),width=6*Q);[R(d,16,150+i*14,134-(i*23)%40,155+i*14,'#8a8a80') for i in range(4)];put('nt1',im)
 im,d=new(200,360,'#0c2a4a','#1a78a8');[d.arc(((100-i*14)*Q,(250-i*14)*Q,(100+i*14)*Q,(250+i*14)*Q),180,360,fill=hx(mix('#8ad8f0','#1a78a8',i/12)),width=3*Q) for i in range(3,12)];T(d,100,46,'WELCOME','enc',34,WH);T(d,100,82,'みなと町','zb',26,WH);T(d,100,112,'へ ようこそ','zb',18,WH);R(d,0,286,200,360,'#f4f8fa');T(d,100,308,'みなと銀座 飲食店 120軒','zb',12,NAVY);T(d,100,334,'↓ 出口すぐ','zb',18,RED);put('dig0',im)
 im,d=new(200,360,'#1a1712');T(d,100,60,'marée','pf',46,'#d8b878');T(d,100,96,'HIGASHI-MINATO','en',13,'#c8b898');E(d,100,196,56,56,'#f4efe6');E(d,100,196,44,44,'#5a3018');E(d,100,196,38,38,'#8a5228');[E(d,100,184+i*8,20-i*5,7,'#ecd8b4') for i in range(4)];T(d,100,290,'本日の珈琲','min',18,'#f4efe6');T(d,100,320,'¥420','pf',28,'#d8b878');put('dig1',im)
-for n,t,e,bg,fg,f in(('kio_stA','みなと売店','MINATO KIOSK','#0b5aa8',WH,'zb'),('kio_stU','港大ブックス&珈琲','','#1f4a36','#f0e6cc','opti'),('kio_stE','marée','CAFÉ STAND','#171614','#d8b878','pf')):
+for n,t,e,bg,fg,f in(('kio_stA','みなと売店','MINATO KIOSK','#0b5aa8',WH,'zb'),('kio_stU','港大ブックス&珈琲','','#1f4a36','#f0e6cc','opti'),('kio_stE','marée','CAFÉ STAND','#171614','#d8b878','pf'),('kio_stK','そらうみ売店','SORA UMI SHOP','#0a5f86',WH,'zb')):
     im,d=new(460,72,bg);L=F(f,40*Q).getlength(t)/Q;T(d,22,37,t,f,40,fg,'lm');T(d,46+L,41,e,'en',17,fg,'lm');put(n,im)
 im,d=new(230,250,'#1c1a18');T(d,115,26,'MENU','enc',22,'#d8b878')
 for i,(a,b) in enumerate((('ブレンド','380'),('カフェラテ','450'),('カフェモカ','480'),('抹茶ラテ','480'),('クロワッサン','260'),('レモンタルト','420'),('本日のサンド','540'))):T(d,20,58+i*27,a,'zk',15,'#f0eade','lm');T(d,210,58+i*27,b,'en',16,'#d8b878','rm')
@@ -128,4 +129,6 @@ def take(sh,names,s=1):
         u=J[n];c=A.crop((round(u[0]*S),round((1-u[3])*S),round(u[2]*S),round((1-u[1])*S)));P[n]=c if s==1 else c.resize((max(8,round(c.width*s)),max(8,round(c.height*s))),Image.LANCZOS)
 take('a',[f'pet{i}' for i in range(14)]+[f'can{i}' for i in range(16)]+[f'bag{i}' for i in range(16)]+[f'oni{i}' for i in range(8)]+[f'snd{i}' for i in range(4)]+[f'bx{i}' for i in range(18)]+['rail'],.72)
 take('b',[k for k in json.load(open('tx/prt_b.json')) if k.startswith('mag')][:10],.8)
-pack('c')
+EXTRA['kio_stK']=P.pop('kio_stK').resize((460*Q,72*Q));
+pack('c');P.clear();P.update({k:v.resize((round(v.width/Q),round(v.height/Q)),Image.LANCZOS) for k,v in EXTRA.items()});fillin('c')
+

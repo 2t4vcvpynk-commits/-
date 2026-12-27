@@ -6,7 +6,7 @@ def F(n,s):
     s=max(4,int(s));k=(n,s)
     if k not in _f:_f[k]=ImageFont.truetype('fonts/'+FN[n]+'.ttf',s)
     return _f[k]
-P={};Q=2
+P={};Q=3
 def hx(c):
     if isinstance(c,str) and len(c)==4:c='#'+''.join(x*2 for x in c[1:])
     return tuple(int(c[i:i+2],16) for i in(1,3,5)) if isinstance(c,str) else tuple(int(v) for v in c)
@@ -56,3 +56,13 @@ def pack(f,S=2048,g=3):
         if y+H>S:raise SystemExit(f'atlas full at {k}: area used %.2f'%(sum(i.width*i.height for i in P.values())/S/S))
         sky[x:x+W]=y+H;A.paste(Image.fromarray(np.pad(np.asarray(im),((g,g),(g,g),(0,0)),'edge')),(x,y));R_[k]=[(x+g)/S,1-(y+g+h)/S,(x+g+w)/S,1-(y+g)/S,w/h]
     print(len(P),'pictures, height',sky.max(),'of',S);A.save(f'tx/prt_{f}.png');json.dump(R_,open(f'tx/prt_{f}.json','w'))
+
+def fillin(f,g=3):
+    """adds what is in P to a finished sheet, into its gaps; everything already there keeps its place"""
+    A=Image.open(f'tx/prt_{f}.png').convert('RGB');R_=json.load(open(f'tx/prt_{f}.json'));S=A.width;O=np.zeros((S,S),bool)
+    for x0,v0,x1,v1,_ in R_.values():O[max(0,round((1-v1)*S)-g):round((1-v0)*S)+g,max(0,round(x0*S)-g):round(x1*S)+g]=1
+    for k,im in sorted(P.items(),key=lambda e:-e[1].size[0]*e[1].size[1]):
+        w,h=im.size;W=w+2*g;H=h+2*g;c=np.pad(O.astype(np.int64).cumsum(0).cumsum(1),((1,0),(1,0)));q=c[H:,W:]-c[:-H,W:]-c[H:,:-W]+c[:-H,:-W];y,x=np.unravel_index(np.argmin(q),q.shape)
+        if q[y,x]:raise SystemExit(f'no gap for {k} {w}x{h}')
+        O[y:y+H,x:x+W]=1;A.paste(Image.fromarray(np.pad(np.asarray(im),((g,g),(g,g),(0,0)),'edge')),(int(x),int(y)));R_[k]=[(int(x)+g)/S,1-(int(y)+g+h)/S,(int(x)+g+w)/S,1-(int(y)+g)/S,w/h]
+    print('added',list(P));A.save(f'tx/prt_{f}.png');json.dump(R_,open(f'tx/prt_{f}.json','w'))

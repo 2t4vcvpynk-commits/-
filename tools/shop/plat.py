@@ -1,7 +1,10 @@
 # the platform of a small elevated city line (three looks). Same coordinates as the game: x along the line, z=0 the middle of the platform
 from deco import *
-K_={'pla':'stA','plu':'stU','ple':'stE'}[SH];A_,U_,E__=SH=='pla',SH=='plu',SH=='ple';TERM=not U_
-DX=[-12.6,-7.8,-3,3,7.8,12.6];CY=3.46;LCOL=0x1a5fc0 if A_ else 0x1f6a44 if U_ else 0x9a7638
+K_={'pla':'stA','plu':'stU','ple':'stE','plk':'stK'}[SH];Z_=SH=='plk';A_,U_,E__=SH=='pla' or Z_,SH=='plu',SH=='ple';TERM=A_
+if Z_:   # the airport: everything that is timber elsewhere is white and pale grey metal here
+    _M=M
+    def M(t,c=None,r=.5,*a,**k):return _M(t,c,r,*a,**k) if t!='hino' else _M('flat',[0xeef1f2,0xdde3e7,0xcfd7dc][(c>>8)%3],.32)
+DX=[-12.6,-7.8,-3,3,7.8,12.6];CY=3.46;LCOL=0x0a86b4 if Z_ else 0x1a5fc0 if A_ else 0x1f6a44 if U_ else 0x9a7638
 XT0=-27.0;XT1=18.6 if TERM else 27.0
 LINE=M('flat',LCOL,.35);TRM=M('hino',0xa87a45,.42) if A_ else M('flat',0x1f4a36,.42) if U_ else BRA
 FRM=ALU if A_ else M('flat',0x1f4a36,.4) if U_ else M('stel',0x6a5638,.35,.9)
@@ -12,7 +15,7 @@ TL=(1,.95,.87) if A_ else (1,1,1) if U_ else (1,.88,.72);LM=E_(0xfff2de if A_ el
 def fl(x0,x1,z0,z1,y,m,s=1,sc=1):
     P=[(x0,y,z1),(x1,y,z1),(x1,y,z0),(x0,y,z0)];t=TS[m['tex']]*sc;U=[(p[0]/t,p[2]/t) for p in P];quad(P if s>0 else P[::-1],m,U if s>0 else U[::-1])
 SX0,SX1,SW=12.12,17.45,.76       # the hole of the stairs
-FLR=M('vinl',0xc9c3b8,.38) if A_ else M('conc',0xb9b0a2,.62) if U_ else M('vinl',0xa39e95,.3)
+FLR=M('vinl',0xc3c9cd,.2) if Z_ else M('vinl',0xc9c3b8,.38) if A_ else M('conc',0xb9b0a2,.62) if U_ else M('vinl',0xa39e95,.3)
 # ================================================================ slab
 with grp(0):
     for i in range(12):
@@ -64,7 +67,16 @@ with grp(0):psd(-1);psd(1)
 CX=[-12,-6,0,6,12]
 with grp(0):
     RF=CY
-    if A_:   # white steel ribs, pine louvres across, line lights between them
+    if Z_:   # a white vault of ribs, open to the sky along its crown
+        vy=lambda z:RF+.02+1.05*max(0,1-(z/3.72)**2)
+        for s in(-1,1):
+            surf(lambda u,v:(-16+32*u,vy(s*(.62+3.10*v)),s*(.62+3.10*v)),32,12,M('flat',0xf1f3f4,.5),(32,3.4),two=1)
+            for k in(1.55,2.75):bx(-15.9,15.9,vy(k)-.045,vy(k)-.012,s*k-.05,s*k+.05,LM,.003);area((0,vy(k)-.06,s*k),31.5,.09,150 if k<2 else 110,TL)
+            box(32,.10,.07,STE,0,vy(.62)-.02,s*.62,.006)
+        for i in range(33):x=-16+i;tube([(x,vy(z)-.035,z) for z in np.linspace(-3.70,3.70,19)],.028 if i%3 else .055,STE,6,1)
+        quad([(-16,vy(0),.62),(16,vy(0),.62),(16,vy(0),-.62),(-16,vy(0),-.62)][::-1],E_(0xdcebf6,1,.8));[box(.03,.05,1.2,ALU,-15.5+i,vy(0)-.03,0,0) for i in range(32)];area((0,vy(0)-.05,0),31,1.1,420,(1,1,1),(0,-1,0),1)
+        CY_=0
+    elif A_:   # white steel ribs, pine louvres across, line lights between them
         flat(-16,16,-3.72,3.72,RF+.02,-1,M('hino',0xa87c48,.6));[box(.05,.13,7.36,[M('hino',0xc79a62,.45),M('hino',0xb98a50,.45),M('hino',0xd2a872,.45)][(i*7)%3],-15.9+i*.30,RF-.06,0,.003,'z') for i in range(107)]
         for z in(-2.75,-.95,.95,2.75):bx(-15.9,15.9,RF-.165,RF-.125,z-.035,z+.035,LM,.003);bx(-15.9,15.9,RF-.125,RF-.10,z-.05,z+.05,STE,0);area((0,RF-.18,z),31.5,.07,150 if abs(z)<1 else 110,TL)
     elif U_:   # corrugated white roof on green riveted steel, old-school tubes in enamel trays
@@ -100,7 +112,7 @@ with grp(0):
         h=w/PR[n][4]
         with at(x,y,z,ry):
             box(w+.04,h+.04,t,PST,0,0,0,.006);pic(n,w,h,0,0,t/2+.0015,rough=.25,e=(0,e));back and pic(back,w,h,0,0,-t/2-.0015,pi,rough=.25,e=(0,e));[cyl(.010,.010,3.12-y-h/2,FRM,q*w*.36,(3.12-y+h/2)/2,0,8,0) for q in(-1,1)]
-    TO={'stA':('stE','stE'),'stU':('stE','stA'),'stE':('stA','stA')}[K_]
+    TO={'stA':('stE','stE'),'stU':('stE','stA'),'stE':('stE','stA'),'stK':('stA','stA')}[K_]   # the board called stE reads 空港, where the line ends
     for x in(-13.4,-4.0 if 0 else 1.9,8.2):
         for tr,s in((0,-1),(1,1)):hang(f'ban{tr+1}_{TO[tr]}',1.75,x,2.76,s*.62,pi if s>0 else 0) if 0 else hang(f'ban{tr+1}_{TO[tr]}',1.75,x,2.76,s*.17 if 0 else s*.075,0 if s>0 else pi,.05)
     hang('deguchi',1.9,11.2,2.55,0,-pi/2,.08,'deguchi') if 0 else hang('deguchi',1.5,10.9,2.72,0,-pi/2,.08,'deguchi')
@@ -129,7 +141,7 @@ def bench(x):
         for i in range(4):
             c=-.75+i*.5
             if A_ or E__:
-                w=M('hino',0xbd9058,.42) if A_ else M('leat',0x2c2927,.45);box(.46,.035 if A_ else .06,.42,w,c,.435 if A_ else .425,.04,.012,'x',r=(-.05,0,0));box(.46,.36,.028 if A_ else .05,w,c,.72,-.205,.012,'x',r=(-.20,0,0));box(.04,.30,.03,PST,c,.55,-.20,.004,r=(-.2,0,0))
+                w=M('leat',0x1f4560,.45) if Z_ else M('hino',0xbd9058,.42) if A_ else M('leat',0x2c2927,.45);box(.46,.035 if A_ else .06,.42,w,c,.435 if A_ else .425,.04,.012,'x',r=(-.05,0,0));box(.46,.36,.028 if A_ else .05,w,c,.72,-.205,.012,'x',r=(-.20,0,0));box(.04,.30,.03,PST,c,.55,-.20,.004,r=(-.2,0,0))
             else:
                 m=M('flat',[0x2f7a52,0x2f7a52,0x2f7a52,0xd8702a][i],.35);loft([(.44,.42,.08,.40),(.46,.44,.09,.425),(.44,.42,.08,.44),(.34,.32,.06,.425)],m,c,0,.04,5)
                 surf(lambda u,v:(c+(u-.5)*.44*(1-.25*v**3),.44+v*.40,-.165-v*.07-.05*(1-(2*u-1)**2)),6,6,m,two=1)
@@ -205,7 +217,7 @@ with grp(0):
         for x in np.arange(XT0+3,XT1,3):box(.012,1.2,.01,PST,x,-.66,z-s*.121,0)
         [cyl(.02,.02,.95,GB,x,.50,z,8,0) for x in np.arange(XT0+.5,XT1,1.8)];[tube([(XT0,y,z),(XT1,y,z)],.018,GB,8,1) for y in(.5,.95)]
     if TERM:
-        X=XT1;wallZ(-5.7,5.7,-1.3,3.0,X,-1,PAR if not U_ else CONL);bx(X,X+.4,-1.3,3.0,-5.72,5.72,CONC,0);bx(X-.06,X+.46,3.0,3.10,-5.78,5.78,CONL,.01);w=4.6
+        X=XT1;wallZ(-5.7,5.7,-1.3,3.0,X,-1,PAR if not U_ else CONL);bx(X+.012,X+.4,-1.3,3.0,-5.72,5.72,CONC,0);bx(X-.06,X+.46,3.0,3.10,-5.78,5.78,CONL,.01);w=4.6
         with at(X-.03,2.05,0,-pi/2):box(w+.1,w/PR['owari'][4]+.1,.06,PST,0,0,0,.008);pic('owari',w,0,0,0,.0315,rough=.3,e=(0,.8))
         for z in(-3.6,3.6):box(.05,.7,.55,WPL,X-.03,1.55 if 0 else .75,z,.004);pic('dig0',.50,.62,X-.058,.75,z,-pi/2) if 0 else None
     # masts, wires, signals

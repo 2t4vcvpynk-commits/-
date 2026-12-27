@@ -1,22 +1,25 @@
 # the ticket hall of a small city station (three looks); z=0 is the middle of the hall, the street at +6, the stairs at -6
 from deco import *
-S_=SH;K_={'sta':'stA','stu':'stU','ste':'stE'}[S_];A_,U_,E__=S_=='sta',S_=='stu',S_=='ste'
-H={'sta':4.4,'stu':3.4,'ste':3.9}[S_];X0,X1,Z0,Z1=-6,6,-6,6;XL=-5.2;XR=5.1
+S_=SH;K_={'sta':'stA','stu':'stU','ste':'stE','stk':'stK'}[S_];Z_=S_=='stk';A_,U_,E__=S_=='sta' or Z_,S_=='stu',S_=='ste'
+if Z_:   # the airport: everything that is timber elsewhere is white and pale grey metal here
+    _M=M
+    def M(t,c=None,r=.5,*a,**k):return _M(t,c,r,*a,**k) if t!='hino' else _M('flat',[0xeef1f2,0xdde3e7,0xcfd7dc][(c>>8)%3],.32)
+H={'stk':4.4,'sta':4.4,'stu':3.4,'ste':3.9}[S_];X0,X1,Z0,Z1=-6,6,-6,6;XL=-5.2;XR=5.1
 def fl(x0,x1,z0,z1,y,m,sc,s=1):
     P=[(x0,y,z1),(x1,y,z1),(x1,y,z0),(x0,y,z0)];t=TS[m['tex']]*sc;U=[(p[0]/t,p[2]/t) for p in P];quad(P if s>0 else P[::-1],m,U if s>0 else U[::-1])
-FLR=M('vinl',0xcfc8bb,.26) if A_ else M('qtil',0xa06a50,.42) if U_ else M('vinl',0x9a958c,.2);FS=2 if not U_ else 1
-WAL=M('flat',0xf0ede6,.5) if A_ else M('plas',0xe9dfca,.95) if U_ else M('conc',0x9b958b,.5)
+FLR=M('vinl',0xc6ccd0,.16) if Z_ else M('vinl',0xcfc8bb,.26) if A_ else M('qtil',0xa06a50,.42) if U_ else M('vinl',0x9a958c,.2);FS=2 if not U_ else 1
+WAL=M('flat',0xf1f3f4,.4) if Z_ else M('flat',0xf0ede6,.5) if A_ else M('plas',0xe9dfca,.95) if U_ else M('conc',0x9b958b,.5)
 WLO=M('hino',0xbd9058,.4) if A_ else M('wtil',0x2f6a4c,.14) if U_ else M('flat',0x232327,.3);DH=1.12 if A_ else 1.3 if U_ else .22
 TRM=M('hino',0xa87a45,.42) if A_ else M('flat',0x1f4a36,.4) if U_ else BRA
 FRM=ALU if A_ else M('flat',0x1f4a36,.4) if U_ else M('stel',0x6a5638,.35,.9)
-GB=SS if A_ else M('stel',0xd2d6d4,.3,.9) if U_ else M('stel',0x4c4944,.32,.9);GT=M('flat',0x17191c,.12) if not U_ else M('flat',0x18382a,.15);GL=E_({'sta':0x58c8ff,'stu':0x7dffb0,'ste':0xffc878}[S_],0,2.2)
+GB=SS if A_ else M('stel',0xd2d6d4,.3,.9) if U_ else M('stel',0x4c4944,.32,.9);GT=M('flat',0x17191c,.12) if not U_ else M('flat',0x18382a,.15);GL=E_({'stk':0x58e0ff,'sta':0x58c8ff,'stu':0x7dffb0,'ste':0xffc878}[S_],0,2.2)
 TL=TL2=(1,1,1) if U_ else (1,.93,.82) if A_ else (1,.88,.72);LM=E_(0xffffff if U_ else 0xfff0d8 if A_ else 0xffe6c4,0,4.2)
 def wall(ax,c,a,b,s,y0=0,y1=None,lo=1):
     y1=y1 or H;f=wallX if ax=='x' else wallZ
     if lo and y0<DH:
         f(a,b,DH,y1,c,s,WAL);d=.02
         if A_:   # upright timber slats on a dark backing
-            f(a,b,y0,DH,c,s,M('flat',0x2a2320,.7));n=int((b-a)/.09)
+            f(a,b,y0,DH,c,s,M('flat',0x2a2320 if not Z_ else 0x3c5a6c,.7));n=int((b-a)/.09)
             for i in range(n):
                 q=a+(i+.5)*(b-a)/n;w=[WLO,M('hino',0xb18449,.42),M('hino',0xc79c66,.4)][(i*5)%3]
                 box(*((.066,DH-.10,.03) if ax=='x' else (.03,DH-.10,.066)),w,*((q,DH/2+.05,c+s*.015) if ax=='x' else (c+s*.015,DH/2+.05,q)),.003,'y')
@@ -42,7 +45,7 @@ with grp(0):
     wall('x',Z0,X0,-2.6,1);wall('x',Z0,2.6,X1,1);wall('z',X0,Z0,-1,1);wall('z',X1,Z0,-4.6,-1);wall('z',XL,-1,Z1,1)
     wall('z',XR,.6,2.0,-1);wall('z',XR,5.4,Z1,-1);wallZ(2.0,5.4,2.75,H,XR,-1,WAL);wallX(X0,XL,0,H,-1,-1,WAL)
     bx(-2.6,2.6,H-.02,H+.3,Z0-.15,Z0+.02,TRM,.004);[bx(x-.05,x+.05,0,H-.02,Z0-.12,Z0+.03,TRM,.004) for x in(-2.595,2.595)]
-    CE=M('conc',0xc9c6bf,.7) if A_ else M('flat',0x141416,.6);
+    CE=M('flat',0xaebcc4,.7) if Z_ else M('conc',0xc9c6bf,.7) if A_ else M('flat',0x141416,.6);
     if U_:
         ceilgrid(X0,X1,Z0,Z1,H)
         for x in(-4.2,-1.8,.6,3.0):
@@ -132,7 +135,7 @@ with grp(0):
     with at(-2.95,0,Z0+.0):box(.30,.62,.16,RED,0,.55,.10,.01);box(.20,.36,.006,BLKg,0,.55,.182,.002)
     pic('exit',.62,0,0,min(H-.14,3.05),Z1-.10,pi,e=(0,1.0));bx(-.33,.33,min(H-.14,3.05)-.09,min(H-.14,3.05)+.09,Z1-.09,Z1-.04,DG,.004)
 # ================================================================ staff window
-OW=M('flat',0xeceae4,.4) if A_ else M('flat',0xe6dcc4,.45) if U_ else M('hino',0x8a6240,.42)
+OW=M('flat',0xe6ecef,.35) if Z_ else M('flat',0xeceae4,.4) if A_ else M('flat',0xe6dcc4,.45) if U_ else M('hino',0x8a6240,.42)
 with grp(0):
     a,b=-4.6,.6;x=4.0
     bx(x,x+.10,0,1.0,a,b,OW,.004);bx(x,x+.10,2.16,H,a,b,OW,.002);bx(x+.1,X1,0,1.0,b-.10,b-.002,OW,0);bx(x+.1,X1,2.16,H,b-.10,b-.002,OW,0);bx(x+.1,X1,0,H,a+.002,a+.10,OW,0)
@@ -217,6 +220,17 @@ with grp(0):
         plant(-4.75,5.45,1.5,2,4,pot=M('ston',0x8a4a38,.6));plant(4.6,5.55,1.6,1,7,pot=M('ston',0x8a4a38,.6))
     if E__:plant(-4.72,5.5,2.2,0,3,pot=M('ston',0x2a2a2c,.4),r=.24);plant(4.62,5.55,2.0,1,5,pot=M('ston',0x2a2a2c,.4),r=.24)
     if A_:plant(4.62,5.6,1.7,1,5,pot=M('ston',0xd8d2c6,.5),r=.2);plant(-4.75,5.55,1.5,2,2,pot=M('ston',0xd8d2c6,.5),r=.18)
+if Z_:   # beyond the doors: the glazed passage to the terminal, with its moving walks
+    with grp(0):
+        Q1=14.6;P0,P1=-5.2,5.1;CH_=3.5;PNL=M('flat',0xf1f3f4,.4);fl(P0,P1,Z1,Q1,-.001,FLR,FS);wallX(P0,P1,CH_-.02,H+.1,Z1+.02,1,PNL);wallX(P0,P1,0,CH_,Q1,-1,M('flat',0x23495e,.35));flat(P0,P1,Z1,Q1,CH_,-1,PNL)
+        for s,x in((1,P0),(-1,P1)):wallZ(Z1,Q1,0,.45,x,s,PNL);wallZ(Z1,Q1,2.85,CH_,x,s,PNL);wallZ(Z1,Q1,.45,2.85,x-s*.10,s,E_(0xcfe2ee,1,1.1));[bx(x-.06,x+.06,.40,2.9,z-.035,z+.035,ALU,.004) for z in np.arange(Z1+.1,Q1,1.4)];bx(x-.07,x+.07,.43,.47,Z1,Q1,ALU,.004);area((x+s*.15,1.6,(Z1+Q1)/2),8,2.2,170,(1,1,1),(s,-.2,0),1)
+        for x in(-2.6,0,2.5):bx(x-.06,x+.06,CH_-.03,CH_-.004,Z1+.3,Q1-.2,LM,.003);area((x,CH_-.05,(Z1+Q1)/2),.12,8,70,TL)
+        for x in(-3.4,3.3):   # moving walks
+            bx(x-.50,x+.50,.0,.010,Z1+1.4,Q1-1.2,DG,0);[bx(x-.48,x+.48,.010,.013,z,z+.012,LG,0) for z in np.arange(Z1+1.5,Q1-1.3,.10)];bx(x-.55,x+.55,.0,.014,Z1+.9,Z1+1.4,SS,.002)
+            for s in(-1,1):
+                X=x+s*.60;bx(X-.09,X+.09,0,.22,Z1+1.1,Q1-1.2,SS,.02);quad([(X,.2,Z1+1.1),(X,.2,Q1-1.2),(X,.92,Q1-1.2),(X,.92,Z1+1.1)],GLS);quad([(X,.2,Q1-1.2),(X,.2,Z1+1.1),(X,.92,Z1+1.1),(X,.92,Q1-1.2)],GLS);tube([(X,.18,Z1+1.0),(X,.40,Z1+.82),(X,.72,Z1+.84),(X,.93,Z1+1.1),(X,.95,Q1-1.2)],.032,BLK,8,4)
+        for i,k in enumerate(('po0','po2','po7')):x=-1.9+i*1.9;box(1.06,1.56,.05,FRM,x,1.55,Q1-.03,.006);pic(k,1.0,1.5,x,1.55,Q1-.058,pi,e=(0,1.1))
+        with at(0,2.92,Z1+3.2,pi):sign('out_stK',2.9,0,0,0,0,.10,'s_exit',0);[cyl(.011,.011,.45,FRM,q,.42,0,8,0) for q in(-1,1)]
 # ================================================================ stairs and escalator (its steps are live)
 n,rise,run=18,.2,.309;th=math.atan2(rise,run);SL=n*math.hypot(rise,run);zT=Z0-n*run;yT=n*rise;ZE=-12.8;cH=H+(Z0-ZE)*math.tan(th)
 STP=M('conc',0xc4bfb4,.5) if A_ else M('conc',0xb0a698,.6) if U_ else M('conc',0x8f8a82,.4);NOS=M('flat',0xe0a81a,.5)
@@ -246,7 +260,7 @@ with grp(0):
         tube([(x,.95,Z0-.10),(x,.945,Z0+.34),(x,.86,Z0+.53),(x,.66,Z0+.62),(x,.40,Z0+.62),(x,.18,Z0+.52),(x,.10,Z0+.30)],.030,BLK,10,5);bx(x-.06,x+.06,0,.20,Z0-.1,Z0+.60,SSr,.02);cyl(.022,.022,.012,RED,x-.062,.40 if 0 else .13,Z0+.42,12,0,r=(0,0,pi/2))
     bx(1.0,2.0,0,.012,Z0-.12,Z0+.72,SS,.002);[box(.90,.004,.012,DG,1.5,.0135,Z0+.05+i*.05,0) for i in range(12)];bx(1.0,2.0,yT-.0,yT+.012,zT-.65,zT+.1,SS,.002)
 area((0,yT+2.4,-11.9),3.5,1.2,30,TL)
-area((0,min(H,3.2)/2,Z1+.12),10,3,110,(1,1,1),(0,-.15,-1),1);area((0,yT+2.9,-12.4),4.6,1.0,70,(1,1,1),(0,-.7,1),1)
+None if Z_ else area((0,min(H,3.2)/2,Z1+.12),10,3,110,(1,1,1),(0,-.15,-1),1);area((0,yT+2.9,-12.4),4.6,1.0,70,(1,1,1),(0,-.7,1),1)
 STAND=dict(rect=(-4.75,4.75,-5.5,5.2),obst=[(3.8,6,-4.7,.7),(-5.1,3.9,-2.9,-1.1),(-4.4,-1.5,4.95,6),(1.5,4.4,4.95,6)],extra=[(-.45,-2),(-5.3,-2.6),(4.9,-5.2),(3.35,-2),(-2.3,-5.7),(0,-6.4),(-1.2,-8),(0,5.5),(-4.0,-.6)])
-OUT_=(0,1.55,6.4);PROBE=(-.4,1.6,1.4);BOUNDS=(-6,0,-6,6,H,6)
+OUT_=(0,1.55,6.4) if not Z_ else None;PROBE=(-.4,1.6,1.4);BOUNDS=(-6,0,-6,6,H,6)
 VIEWS={'a':((0,1.6,4.6),(-.2,1.5,-3)),'b':((2.6,1.6,2.8),(-4.9,1.3,.9)),'c':((-3.6,1.6,.2),(4.6,1.4,2.2)),'d':((-3.6,1.6,-4.6),(2.0,1.3,4)),'e':((1.9,1.65,-.2),(-.6,.8,-2.6)),'f':((.6,1.6,-3.4),(-.3,2.2,-9))}
