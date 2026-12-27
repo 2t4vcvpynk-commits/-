@@ -24,7 +24,6 @@ const SPEC = {
   bottle: ['restaurant-liquor-bottles', { B00: '^B00_', B01: '^B01_', B02: '^B02_', B10: '^B10_', B11: '^B11_', B12: '^B12_' }, { ratio: .6, tex: 256 }],
   beer: ['restaurant-draft-beer-server', { DS: '^DS' }, { ratio: .7, tex: 256 }],
   stool: ['restaurant-counter-stools', { ST: '^ST' }, { ratio: .6, tex: 256 }],
-  stretcher: ['hospital-stretcher-kit', { AST: '^AST_' }, { ratio: .4, tex: 256, drop: true }],
   hplant: ['room-houseplant-kit', { HPF: '^HPF' }, { ratio: .6, tex: 256 }],
   // the flat
   hbed: ['room-bed-kit', { BST: '^BDST_' }, { ratio: .7, tex: 512 }],

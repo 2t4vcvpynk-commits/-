@@ -1,0 +1,14 @@
+// the police over a long time, sim only: node pst.js html scenario
+const L_=require('./lib');const [,,html,sc]=process.argv;(async()=>{const b=await L_.launch(),p=await L_.open(b,html,{w:300,h:150,noppl:1});await p.ev(L_.fs.readFileSync(__dirname+'/mfin.js','utf8'));await p.evaluate(()=>MF.start(0,5,2));
+await p.ev(`MF.cmd([0,"out"]);MF.cmd([1,"out"]);W.commute=false;W.t=-300;withPlayer(1,()=>{player.x=70;player.z=-60;});
+ MF.st=()=>JSON.stringify({t:Math.round(W.t),w:PLC.w.map(w=>[Math.round(w.h),w.lv,+w.un.toFixed(0)]),lo:locOf(0),hp:Math.round(players[0].P.hp),p:[Math.round(plPos(0).x),Math.round(plPos(0).z)],U:PLC.U.map(u=>[u.id,u.st,u.back||0,Math.round(u.x),Math.round(u.z),+u.v.toFixed(0),u.C.map(d=>[d.in?'in':pdown(d.m)?'DN':'',Math.round(d.x),Math.round(d.z)].join(' '))].join('/'))});
+ MF.go=(n,A,f)=>{for(let k=0;k<n;k++){if(f)f(k);const a={...IDLE(),yaw:view.yaw,pitch:view.pitch,...A},b=IDLE();MF.step([enc(a),enc(b)],1);}return MF.st();};0`);
+const go=(n,A,f)=>p.ev(`MF.go(${n},${A||'{}'},${f||'null'})`).then(v=>console.log(v));
+const at=(x,z)=>p.ev(`withPlayer(0,()=>{player.x=${x};player.z=${z};});0`);
+if(sc==='kill'){ // whoever gets out is shot at once
+ await at(-9,12);await p.ev(`withPlayer(0,()=>crime(150));0`);for(let i=0;i<13;i++){await p.ev(`players[0].yaw=yaw=view.yaw=${i%6<3?0:3.14};0`);await go(200,'{}',`k=>{P.hp=100;players[0].P.hp=100;if(k%60===59)PLC.U.forEach(u=>u.C.forEach(d=>{if(!d.in&&!pdown(d.m)&&u.st==='out')withPlayer(0,()=>pedHit(d.m,200,'pistol',new THREE.Vector3(0,0,1),{hp:new THREE.Vector3(d.x,1.2,d.z),d:new THREE.Vector3(0,0,1),head:false},5));}));}`);}}
+if(sc==='hide'){await at(-9,12);await p.ev(`withPlayer(0,()=>{crime(150);setHand({type:'weapon',w:'ak'});});0`);for(let i=0;i<4;i++)await go(200,'{}',`k=>{players[0].P.hp=100;}`);await at(70,-60);for(let i=0;i<14;i++)await go(200,'{}',`k=>{players[0].P.hp=100;}`);}
+if(sc==='foot'){await at(-13,-430);await p.ev(`withPlayer(0,()=>{crime(100);setHand({type:'weapon',w:'ak'});});0`);for(let i=0;i<9;i++)await go(150,'{}',`k=>{players[0].P.hp=100;}`);}
+if(sc==='car'){await p.ev(`withPlayer(0,()=>{player.x=-13;player.z=0;Object.assign(CAR,{x:-15.1,z:12,h:0,v:0,inCar:true,engine:true,side:false,gear:'D',parked:false});crime(150);});0`);for(let i=0;i<16;i++)await go(100,'{}',`k=>{players[0].P.hp=100;withPlayer(0,()=>{CAR.gearF=0;if(CAR.z>-80)CAR.v=${process.env.V||9};});}`);}
+if(sc==='rkt'){await at(-9,12);await p.ev(`withPlayer(0,()=>crime(150));0`);for(let i=0;i<8;i++){await go(100,'{}',`k=>{players[0].P.hp=100;}`);await p.ev(`withPlayer(0,()=>{const u=PLC.U.find(u=>u.wr<2&&(u.x+9)**2+(u.z-12)**2<900);if(u&&${i}>1)explode(0,OUT.scene,u.x,.8,u.z);});0`);}console.log(await p.ev(`JSON.stringify(PLC.U.map(u=>[u.st,u.wr]))`));}
+console.log('OOPS',JSON.stringify([await p.evaluate(()=>[__G.OOPS,MF.err]),p.E]).slice(0,900));await b.close();})().catch(e=>{console.log('FAIL',e.message.slice(0,500));process.exit(1);});

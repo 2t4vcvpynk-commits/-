@@ -1,8 +1,8 @@
 # Prop models (public/onope/models)
 
 The 3D props in the izakaya game (vending machines, street trees, utility poles, parked bicycles and scooters,
-recycling bins, the bus stop, potted plants, liquor bottles, the beer server, counter stools, the ambulance
-stretcher; the flat's bed, low table, cushion, rug, TV and TV board, microwave, dish rack, bin, toilet and doormat, bookshelf, laundry basket, air purifier and coat stand; the staff room's office chairs and the paper lanterns over the counter;
+recycling bins, the bus stop, potted plants, liquor bottles, the beer server, counter stools;
+the flat's bed, low table, cushion, rug, TV and TV board, microwave, dish rack, bin, toilet and doormat, bookshelf, laundry basket, air purifier and coat stand; the staff room's office chairs and the paper lanterns over the counter;
 the izakaya's zashiki tables and cushions, dining tables and chairs, pendant lamps, register, umbrella stand, rice
 cooker and kitchen bowls; the rideable bicycle and the player's car; the town's residential streetlights, four houses and the stations'
 automatic ticket gates; the traffic and pedestrian signals, taxis and a kei truck, benches, kerb posts, garden
@@ -35,7 +35,6 @@ each part's root on its pivot (wheel and crank centres, the steering axis, the d
 | `restaurant-liquor-bottles` | https://3d.freegameui.net/models/restaurant-liquor-bottles |
 | `restaurant-counter-stools` | https://3d.freegameui.net/models/restaurant-counter-stools |
 | `room-houseplant-kit` | https://3d.freegameui.net/models/room-houseplant-kit |
-| `hospital-stretcher-kit` | https://3d.freegameui.net/models/hospital-stretcher-kit |
 | `room-bed-kit` | https://3d.freegameui.net/models/room-bed-kit |
 | `room-table-kit` | https://3d.freegameui.net/models/room-table-kit |
 | `room-floor-cushion-kit` | https://3d.freegameui.net/models/room-floor-cushion-kit |

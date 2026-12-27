@@ -1,0 +1,6 @@
+// the police. H heat to give, HR hour, X Z where I stand, T ticks between frames, K frames, G=1 weapon in hand, CAM
+const e=process.env,K=+(e.K||8),T=+(e.T||45);
+const st=`LOG=JSON.stringify({t:+W.t.toFixed(1),w:PLC.w.map(w=>[+w.h.toFixed(0),w.lv,+w.un.toFixed(1),+w.cd.toFixed(1)]),hp:Math.round(players[0].P.hp),lo:locOf(0),U:PLC.U.map(u=>[u.id,u.st,u.p,+u.v.toFixed(1),Math.round(u.x),Math.round(u.z),+(u.e||0).toFixed(0),u.C.map(d=>[d.in?'in':pdown(d.m)?'DOWN':'',+d.x.toFixed(1),+d.z.toFixed(1),d.aim,d.sh||0].join(' '))])});`;
+module.exports=[['s',`MF.cmd([0,"out"]);MF.cmd([1,"out"]);W.commute=false;W.t=W.dur*(${e.HR||15}-18)/3;Math.random=seedRand(3);withPlayer(0,()=>{player.x=${e.X||-8};player.z=${e.Z||10};});withPlayer(1,()=>{player.x=70;player.z=-60;});view.yaw=${e.Y||0};view.pitch=0;0`,30,'{}','{}',10],
+['c',`withPlayer(0,()=>{${e.G?"setHand({type:'weapon',w:'ak'});":''}for(let i=0;i<${e.H||1};i++)crime(35);PLC.w[0].cd=.05;});${e.PRE||''};0`,3,'{}','{}',1],
+...Array.from({length:K},(_,i)=>['f'+i,`{${e.HP?'P.hp=100;':''}const u=PLC.U[${e.U||0}];if(u){const v=${e.LK?`u.C[0]&&!u.C[0].in?u.C[0]:u`:'u'};const p=players[0].pos;view.yaw=Math.atan2(p.x-v.x,p.z-v.z);view.pitch=${e.PI||-.05};}${e.CAM?`camPose=()=>{const u=PLC.U[${e.U||0}];return u?${e.CAM}:null};`:''}}${e['P'+i]||''};${st}`,T,e['A'+i]||'{}','{}',0])];
