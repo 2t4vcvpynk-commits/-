@@ -1,6 +1,6 @@
 // two phones over the real server: make a room, join, play S seconds, optional cut. node net2.js html [secs] [cut]
 const L_=require('./lib');const [,,html,S='40',cut]=process.argv;
-(async()=>{const b=[await L_.launch(),await L_.launch()];const P=[];for(const x of b)P.push(await L_.open(x,html,{w:320,h:160,noppl:1,prebuild:1}));
+(async()=>{const b=[await L_.launch(),await L_.launch()];const P=[];for(const x of b)P.push(await L_.open(x,html,{w:320,h:160,noppl:1,prebuild:1,lang:(process.env.LG||'ja,ja').split(',')[P.length]}));
 for(const p of P)await p.ev(`window.HS={};{const h0=hashState;hashState=function(){const h=h0();if(MP.on&&!MP.replay)HS[MP.tick]=h;return h;};}0`).catch(e=>console.log('hook',e.message.slice(0,120)));
 const st=p=>p.ev(`({t:MP.tick,on:MP.on,run:W.running,stall:+MP.stall.toFixed(2),D:MP.myD,room:!!MP.room,msg:$('#mpMsg').textContent,oops:OOPS})`);
 await P[0].ev(`$('#mpBtn').click();$('#mpNm').value='あ';$('#mpNm').dispatchEvent(new Event('change'));$('#mkRoom').click();0`);await P[0].waitForTimeout(2500);const code=await P[0].ev('MP.code');console.log('room',code);

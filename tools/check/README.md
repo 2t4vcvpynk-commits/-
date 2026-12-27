@@ -5,3 +5,4 @@ Run the server on port 3411 (`PORT=3411 node server.js`), put three@0.128.0 in `
 - `printf '11 1 5000\n' | P=3 bash camp.sh index.html` : many of those at once, logs in `t/camp`
 - `node net2.js index.html 40` : two pages over the real relay server
 - `node view.js index.html v_day.js out 3` : pictures of chosen places in `t/`
+- `LG=ko,en node net2.js index.html 30 1` : the same with each phone in its own language (also for `mf.js`)
