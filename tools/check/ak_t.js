@@ -2,7 +2,7 @@
 const L_=require('./lib');const [,,html,mode='den']=process.argv;
 (async()=>{const b=await L_.launch(),p=await L_.open(b,html,{w:844,h:390,dpr:2});p.on('console',m=>{if(m.type()==='error'&&!/ERR_/.test(m.text()))console.log('CE',m.text().slice(0,300));});const w=t=>p.waitForTimeout(t);
 await p.ev(`$('#soBtn').click();0`);await w(400);await p.ev(`$('#go').click();0`);await w(1800);await p.ev(`P.bd=null;W.home=false;startCommute();0`);await w(2500);
-await p.ev(`window.NS=0;window.MS=[];{const f=gunShot;gunShot=n=>{const t=performance.now();f(n);MS.push(performance.now()-t);NS++;};}0`);
+await p.ev(`window.NS=0;window.MS=[];{const f=gunShot;gunShot=(...a)=>{const t=performance.now();f(...a);MS.push(performance.now()-t);NS++;};}0`);
 const aim=(x,z,tx,ty,tz)=>p.ev(`player.x=${x};player.z=${z};view.yaw=Math.atan2(-(${tx}-player.x),-(${tz}-player.z));view.pitch=Math.atan2(${ty}-1.6,Math.hypot(${tx}-player.x,${tz}-player.z));0`);
 const ms=()=>p.ev(`JSON.stringify([NS,'ms per shot',+(MS.reduce((a,b)=>a+b,0)/MS.length).toFixed(1),+Math.max(...MS).toFixed(1),'ticks',Math.round(W.t*30)])`);
 if(mode==='den'){await p.ev(`enterStore('arms');0`);await w(3500);const X=await p.ev('STORES.arms.X');await aim(X-.02,-4.2,X-.02,.90,-5.1);await w(1200);console.log(await p.ev(`$('#prompt').textContent+'|'+$('#vcap').textContent`));await p.screenshot({path:'t/ak0.png'});
