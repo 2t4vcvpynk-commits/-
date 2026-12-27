@@ -65,6 +65,6 @@ im,d=new(210,140,'#1b1c1e');[E(d,r.uniform(0,210),r.uniform(0,140),1.4,1.4,'#262
 im,d=new(150,70,'#23262a');[(E(d,x,30,14,14,'#d8d4c4','#0c0c0c',2),d.line([(x*Q,30*Q),((x+a)*Q,20*Q)],fill=hx(RED),width=3)) for x,a in((28,6),(68,-4))];[E(d,104+i%2*22,18+i//2*20,5,5,'#8a8c90') for i in range(4)];[R(d,10+i*13,54,18+i*13,60,r.choice(('#40c070','#d8a030','#404448'))) for i in range(10)];put('rad',im)
 im,d=new(90,120,'#0c1013');[R(d,6,6+i*9,6+r.uniform(20,76),10+i*9,'#3a8a66') for i in range(12)];put('trm',im)
 sg('exit',150,56,'#1f7a48',((.5,'出口',34,WH,'dela'),))
-[sg('tag%d'%i,62,34,'#efe8d2',((.52,t,17,INK if i%2 else RED,'pen'),),None) for i,t in enumerate(('九八〇〇','四八〇〇〇','六八〇〇〇','一二八〇〇〇','売約済','応相談'))]
+[sg('tag%d'%i,62,34,'#efe8d2',((.52,t,17,INK,'boku'),),None) for i,t in enumerate(('二九八〇','六八〇〇','九八〇〇','一五八〇〇','二四八〇〇','二九八〇〇'))]
 sg('whk',60,80,'#e8dcb8',((.28,'古酒',20,INK,'boku'),(.62,'十八年',13,RED,'fude')),'#8a7a52')
 pack('m',2048)
