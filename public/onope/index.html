@@ -1110,7 +1110,7 @@ function trWheels(){if(VK.trw)return VK.trw;const p=VK.lo.P.all,g=p.g,A=g.attrib
   for(let i=0;i<I.length;i+=3){const k=W4[I[i]];if(k>=0&&W4[I[i+1]]===k&&W4[I[i+2]]===k)Q[k].push(I[i],I[i+1],I[i+2]);else B.push(I[i],I[i+1],I[i+2]);}
   const mk=L=>{const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(new THREE.BufferAttribute(A.count>65535?new Uint32Array(L):new Uint16Array(L),1));o.boundingSphere=g.boundingSphere;o.boundingBox=g.boundingBox;return o;};
   return VK.trw={b:mk(B),w:Q.map(mk),c:WC,p};}
-function trMesh(i){const [col,kind]=TRC[i]||[0x111114,'police'],g=new THREE.Group(),c=new THREE.Color(col),cv=v=>({value:new THREE.Color(v)}),U={uPaint:{value:new THREE.Color(c.r**2.2*.8+.01,c.g**2.2*.8+.01,c.b**2.2*.8+.01)},uHl:cv(0x666660),uDrl:cv(0x8a9aa8),uTl:cv(0x4a0808),uRv:cv(0x333333),uTwo:{value:kind==='police'?.80:0}},mb=vkMat(U),mg=vkMat(U,{transparent:true,defines:{GLS:''}}),T=trWheels(),drv=new THREE.Group(),p=T.p,put=(geo,par,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,mb);o.scale.setScalar(p.sc);o.position.set(p.lo[0]-x,p.lo[1]-y,p.lo[2]-z);o.raycast=()=>{};o.frustumCulled=false;par.add(o);return o;};
+function trMesh(i){const [col,kind]=TRC[i]||[0x111114,'police'],g=new THREE.Group(),c=new THREE.Color(col),cv=v=>({value:new THREE.Color(v)}),U={uPaint:{value:new THREE.Color(c.r**2.2*.8+.01,c.g**2.2*.8+.01,c.b**2.2*.8+.01)},uHl:cv(0x666660),uDrl:cv(0x8a9aa8),uTl:cv(0x4a0808),uRv:cv(0x333333),uTwo:{value:kind==='police'?.80:0},uAmb:{value:0}},mb=vkMat(U),mg=vkMat(U,{transparent:true,defines:{GLS:''}}),T=trWheels(),drv=new THREE.Group(),p=T.p,put=(geo,par,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,mb);o.scale.setScalar(p.sc);o.position.set(p.lo[0]-x,p.lo[1]-y,p.lo[2]-z);o.raycast=()=>{};o.frustumCulled=false;par.add(o);return o;};
   put(T.b,g);const W_=T.w.map((w,k)=>{const st=new THREE.Group(),sp=new THREE.Group();st.position.set(T.c[k][0],.315,T.c[k][1]);st.add(sp);g.add(st);put(w,sp,T.c[k][0],.315,T.c[k][1]);return{st,sp};});
   const gl=vkPut(VK.lo,'allG',mg,g);gl.renderOrder=6;gl.frustumCulled=false;vkShadow(g,VK.T.car_s,2.7,4.9);vehShadow(g,1);
   {const dm=fxT('trDrv',()=>[lam(0x2a221c),lam(0x9a7760),lam(0x2b3038)]),q=(G,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(G,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.raycast=()=>{};drv.add(o);},S=fxT('trSph',()=>new THREE.SphereGeometry(1,10,8)); // whoever is driving, seen through the glass
@@ -1129,7 +1129,7 @@ function trafficOut(dt){const V=TRF.v;if(!V||VK.state!=='ready'||!VK.lo)return;i
     M.g.visible=true;between(M.g.position,d);M.g.position.y=0;const h=lerpAngle(d.ph,d.h,simK());let st=M.ph==null?0:Math.atan2(Math.sin(h-M.ph),Math.cos(h-M.ph));M.ph=h;M.g.rotation.set(0,h,0,'YXZ');
     M.st=(M.st||0)+(clamp(d.v>.5?st/Math.max(.002,d.v*dt)*2.55:M.st||0,-.6,.6)-(M.st||0))*Math.min(1,dt*6);M.rz-=d.v*dt/.31;M.W.forEach((w,k)=>{w.sp.rotation.x=M.rz;if(k<2)w.st.rotation.y=M.st;});
     M.pt+=((d.bk&&d.v>.4?-.016:0)-M.pt)*Math.min(1,dt*5);M.g.rotation.x=M.pt;
-    const lit=(nite?2:0)+(d.bk?1:0);if(M.lit!==lit){M.lit=lit;M.N.visible=!!nite;M.U.uHl.value.set(nite?0xffffff:0x666660);M.U.uDrl.value.set(nite?0xe8f4ff:0x8a9aa8);M.U.uTl.value.set(d.bk?0xff2a1a:nite?0xa01408:0x4a0808);}
+    const lit=(nite?2:0)+(d.bk?1:0);if(M.lit!==lit){M.lit=lit;M.N.visible=!!nite;M.U.uAmb.value=nite?.13:0;M.U.uHl.value.set(nite?0xffffff:0x666660);M.U.uDrl.value.set(nite?0xe8f4ff:0x8a9aa8);M.U.uTl.value.set(d.bk?0xff2a1a:nite?0xa01408:0x4a0808);}
     if(M.hk==null)M.hk=d.hk;if(M.hk!==d.hk){M.hk=d.hk;trHorn(d,cp);}});
   trSound(nr.length?V[nr[0][0]]:null,nr.length?nr[0][1]:0,dt);}
 // tyres on asphalt and a quiet motor: one voice, always the nearest car
@@ -3197,6 +3197,10 @@ const AP={
   overhead:{t:[.17,.62,.16],curl:1.6,pole:[.8,.1,-.4]},
   slam:{t:[.13,-.16,.38],curl:1.6},
   point:{t:[.12,.24,.56],curl:1.1},
+  aimR:{t:[.015,.29,.50],curl:1.5,pole:[.75,-.7,.05]},
+  aimL:{t:[-.005,.262,.485],curl:1.35,pole:[.75,-.7,.05]},
+  lowR:{dn:1,t:[.03,-.05,.36],curl:1.5,pole:[.8,-.6,-.1]},
+  lowL:{dn:1,t:[.01,-.085,.345],curl:1.35,pole:[.8,-.6,-.1]},
   tense:{dn:1,t:[.24,-.2,.15],curl:1.5},
   cower:{t:[.045,.40,.02],curl:.75,pole:[.75,.05,.75]},
   guard:{t:[.09,.3,.26],curl:1.6,pole:[.8,-.6,.1]},
@@ -13057,7 +13061,7 @@ function folkSim(dt){const OP=players.map((p,j)=>locOf(j)==='out'?plPos(j):null)
     if(k<2&&u>55&&!OP.some(q=>(q.x-p.dn.x)**2+(q.z-p.dn.z)**2<70*70)&&(!d||!OP.some(q=>(q.x-(k?d.x:p.hm[0]))**2+(q.z-(k?d.z:p.hm[1]))**2<55*55))){vis(()=>reviveOne(p));p.dead=p.inj=0;p.dn=null;p.vit=100;if(!k){d.x=d.px=p.hm[0];d.z=d.pz=p.hm[1];d.bc=[];d.fr=0;d.ob=0;pedOb(i,p.hm[0],p.hm[1]);}else d.fr=0;}};
   (OUT.peds||[]).forEach((p,i)=>f(p,WKD.p&&WKD.p[i],0,i));(OUT.walkers||[]).forEach((p,i)=>f(p,WKD.w&&WKD.w[i],1,i));PLC.U.forEach(U=>U.C.forEach((d,i)=>f(d.m,d,2,U.id*3+i)));}
 // ---- models are used again: officers and cars both
-function copModel(){let m=PLC.bod.pop();if(!m){m=vis(()=>{const m=buildModel(COP_TYPE,'#d9a57c');Object.assign(m,{type:COP_TYPE,name:'警察官',skin:'#d9a57c',ctx:m.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,lv:0,cop:1,isCop:1});setExpr(m,'annoyed');const g=weaponMesh('gun');g.scale.setScalar(1.3);g.position.set(0,-.09,.04);g.rotation.x=-.2;m.hands[1].add(g);m.gun=g;return m;})||{isCop:1,g:new THREE.Group()};}
+function copModel(){let m=PLC.bod.pop();if(!m){m=vis(()=>{const m=buildModel(COP_TYPE,'#d9a57c');Object.assign(m,{type:COP_TYPE,name:'警察官',skin:'#d9a57c',ctx:m.fc.getContext('2d'),expr:'',hy:0,hp:0,hr:0,walkT:0,lv:0,cop:1,isCop:1});setExpr(m,'annoyed');const g=weaponMesh('gun');g.scale.setScalar(1.12);g.position.set(0,-.09,.04);g.rotation.x=-.2;m.hands[1].add(g);m.gun=g;return m;})||{isCop:1,g:new THREE.Group()};}
   Object.assign(m,{vit:100,dn:null,dead:0,inj:0,fx:0,low:0,rc:0});vis(()=>{if(m.rig){OUT.scene.add(m.g);m.g.visible=false;setExpr(m,'annoyed');m.rig.init=false;}});return m;}
 function copFree(m){vis(()=>{if(m.rig)rdClear(m);m.g.visible=false;if(m.g.parent)m.g.parent.remove(m.g);});m.dead=m.inj=0;m.dn=null;m.baseY=null;m.sd=null;PLC.bod.push(m);}
 function plcDrop(U){const k=PLC.U.indexOf(U);if(k>=0)PLC.U.splice(k,1);U.C.forEach(d=>copFree(d.m));U.C=[];if(U.M){const M=U.M;U.M=null;vis(()=>{unwreckCar(M.g);M.g.visible=false;});M.wr=0;PLC.cars.push(M);}}
@@ -13065,18 +13069,22 @@ const copsOn=()=>{const L=[];PLC.U.forEach(U=>U.C.forEach(d=>{if(!d.in&&d.m.rig)
 function plcWreck(U){vis(()=>{if(U.M&&U.M.wr<U.wr){U.M.wr=U.wr;wreckCar(U.M.g,U.wr);}});}
 const downSeen=(p,c)=>{const q=p.g.position;return(q.x-c.x)**2+(q.z-c.z)**2<62*62;};
 // ---- how it looks
+// the pistol sits in the fist and points where the officer looks, whatever the wrist does
+const _cg={a:new THREE.Quaternion(),b:new THREE.Quaternion(),e:new THREE.Euler(0,0,0,'YXZ'),p:new THREE.Vector3(),q:new THREE.Vector3()};
+function copGrip(m,d,dt){const h=m.hands[1],c=_cg;if(!h)return;h.updateWorldMatrix(true,false);m.rc=Math.max(0,(m.rc||0)-dt*7);m.gp=(m.gp||0)+((d.aim===1?0:-.75)-(m.gp||0))*Math.min(1,dt*9);
+  c.e.set(m.gp+m.rc*.16,m.g.rotation.y+Math.PI,0);c.b.setFromEuler(c.e);h.getWorldQuaternion(c.a);m.gun.quaternion.copy(c.a.invert()).multiply(c.b);c.p.set(0,-.085,.012);h.localToWorld(c.p);c.q.set(0,.006,-.034).applyQuaternion(c.b);c.p.add(c.q);h.worldToLocal(c.p);m.gun.position.copy(c.p);}
 function plcOut(dt){if(!PLC.U.length){plSiren(null,0,dt);return;}const cp=camera.getWorldPosition(_wv).clone(),t=glNow(),nite=NIGHT.md&&NIGHT.md!=='day'||isRain(),k=simK();let sr=null,sd=1e9;
   PLC.U.forEach(U=>{const D=U.x==null?1e9:Math.hypot(U.x-cp.x,U.z-cp.z);
     if(!U.foot&&VK.state==='ready'&&VK.lo&&TRF.g){let M=U.M;if(!M){M=PLC.cars.pop();if(!M){const l=MAT_LITE,q=MAT_TOWN;MAT_LITE=MAT_TOWN=true;try{M=trMesh(99);M.bar=patrolBar(M.g);M.g.userData.kit=1;M.wr=0;const mk=s=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.4),new THREE.MeshBasicMaterial({map:fxT('trGlow',()=>spot(64,[[0,1],[.09,.95],[.17,.42],[.42,.12],[1,0]])),color:0xff3a22,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-400}));o.position.set(s*.31,1.56,.36);o.raycast=()=>{};o.renderOrder=7;o.userData.noOcc=o.userData.noWreck=1;M.g.add(o);return o;};M.gl=[mk(-1),mk(1)];{const o=M.fl=new THREE.Mesh(new THREE.PlaneGeometry(13,13),new THREE.MeshBasicMaterial({map:fxT('trGlow'),color:0xff1c10,transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));o.rotation.x=-Math.PI/2;o.position.set(0,.035,0);o.raycast=()=>{};o.renderOrder=2;o.userData.noOcc=o.userData.noWreck=1;M.g.add(o);}M.e={g:M.g,pol:1};WRECKABLE.push(M.e);}finally{MAT_LITE=l;MAT_TOWN=q;}}U.M=M;M.ph=null;M.lit=null;M.st=0;M.g.visible=true;}
       if(M.wr<U.wr)plcWreck(U);const on=D<130;M.g.visible=on;if(on){between(M.g.position,U);M.g.position.y=0;const h=lerpAngle(U.ph,U.h,k),st=M.ph==null?0:Math.atan2(Math.sin(h-M.ph),Math.cos(h-M.ph));M.ph=h;M.g.rotation.set(0,h,0,'YXZ');M.st+=(clamp(U.v>.5?st/Math.max(.002,U.v*dt)*2.55:M.st,-.6,.6)-M.st)*Math.min(1,dt*6);M.rz-=U.v*dt/.31;M.W.forEach((w,n)=>{w.sp.rotation.x=M.rz;if(n<2)w.st.rotation.y=M.st;});
-        const bk=U.v<(M.lv||0)-1e-3||U.v<.05;if(U.v!==M.lv){M.pt+=((bk&&U.v>.4?-.02:0)-M.pt)*.3;M.lv=U.v;}M.g.rotation.x=M.pt;const lit=(nite?2:0)+(bk?1:0);if(M.lit!==lit){M.lit=lit;M.N.visible=!!nite&&!U.wr;M.U.uHl.value.set(0xffffff);M.U.uDrl.value.set(0xe8f4ff);M.U.uTl.value.set(bk?0xff2a1a:nite?0xa01408:0x4a0808);}
+        const bk=U.v<(M.lv||0)-1e-3||U.v<.05;if(U.v!==M.lv){M.pt+=((bk&&U.v>.4?-.02:0)-M.pt)*.3;M.lv=U.v;}M.g.rotation.x=M.pt;const lit=(nite?2:0)+(bk?1:0);if(M.lit!==lit){M.lit=lit;M.N.visible=!!nite&&!U.wr;M.U.uAmb.value=nite&&!U.wr?.34:0;M.U.uHl.value.set(0xffffff);M.U.uDrl.value.set(0xe8f4ff);M.U.uTl.value.set(bk?0xff2a1a:nite?0xa01408:0x4a0808);}
         M.drv.visible=U.st==='drive'||U.st==='leave';const lamp=!U.wr&&U.st!=='leave',b=Math.sin(t*13+U.id*1.7)>0;if(lamp)M.bar.blink(b);else M.bar.children.length&&M.bar.blink&&(M.dk!==1&&patrolOff(M));M.dk=lamp?0:1;const s=nite?1.05:.62;M.fl.visible=lamp&&!!nite;M.fl.position.x=b?-1.2:1.2;M.fl.material.opacity=.10+.16*Math.abs(Math.sin(t*13+U.id*1.7));M.gl.forEach((o,n)=>{o.visible=lamp&&b===(n===0);if(o.visible){o.quaternion.copy(M.g.quaternion).invert().multiply(camera.getWorldQuaternion(_q0));o.scale.setScalar(s*(.7+D/45));}});}
       if(!U.wr&&(U.st==='drive')&&D<sd){sd=D;sr=U;}}
     U.C.forEach(d=>{const m=d.m;if(!m.rig)return;if(d.in){m.g.visible=false;return;}m.g.visible=downSeen(m,cp)||!pdown(m);if(pdown(m)||m.fly){pedDownStep(m,dt);return;}
       between(m.g.position,d);m.g.position.y=groundY(m.g.position.x,m.g.position.z);const a=d.ry-m.g.rotation.y;m.g.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*11);if(d.mv)legsWalk(m,dt,true);m.gun.visible=!!(d.aim||d.hot&&!U.hm);
-      if(d.aim===1){armTo(m,1,'point',dt,11);armTo(m,0,'guard',dt,8);headTo(m,0,.02,0,dt,8);}else if(d.aim===2){armTo(m,1,'guard',dt,7);armTo(m,0,'guard',dt,7);headTo(m,Math.sin(t*.9+d.k*2)*.7,0,0,dt,3);}else if(d.ask&&!d.mv){armTo(m,1,'raise',dt,6);armTo(m,0,'hang',dt,6);headTo(m,0,.05,0,dt,6);}else{armTo(m,1,'hang',dt,7);armTo(m,0,'hang',dt,7);headTo(m,0,.02,0,dt,4);}
+      if(d.aim===1){armTo(m,1,'aimR',dt,11);armTo(m,0,'aimL',dt,11);headTo(m,0,.04,0,dt,8);}else if(d.aim===2){armTo(m,1,'lowR',dt,7);armTo(m,0,'lowL',dt,7);headTo(m,Math.sin(t*.9+d.k*2)*.7,0,0,dt,3);}else if(d.ask&&!d.mv){armTo(m,1,'raise',dt,6);armTo(m,0,'hang',dt,6);headTo(m,0,.05,0,dt,6);}else{armTo(m,1,'hang',dt,7);armTo(m,0,'hang',dt,7);headTo(m,0,.02,0,dt,4);}
       if(U.i===me&&d.k===(U.id&1)&&!U.hm&&locOf(me)==='out'&&(d.ask||d.aim===1)&&D<60&&t-(PLC.said||-99)>5.5&&t-U.said>11){PLC.said=U.said=t;sub('警察官',(L=>L[Math.random()*L.length|0])(d.aim?['銃を捨てろ!!','動くな!! 撃つぞ!!','武器を下ろせ!!','応援を頼む!!','包囲しろ!!']:['警察だ!! その場を動くな!','手を上げろ!!','止まれ!!']),'loud');}
-      vis(()=>rigUpdate(m,dt));});});
+      vis(()=>rigUpdate(m,dt));if(m.gun.visible)copGrip(m,d,dt);});});
   plSiren(sr,sd,dt);}
 function patrolOff(M){M.bar.children.forEach(h=>h.traverse(o=>{if(o.isMesh&&o.material.emissive&&o.material.shininess===140){o.material.emissive.setHex(0x200000);o.material.color.setHex(0x7a0c0a);}}));}
 // the siren: one long wail, up and down; the nearest car, bent by its speed towards me
