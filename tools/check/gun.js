@@ -1,0 +1,22 @@
+// node gun.js html out place[:hour[:idIndex[:weapon[:shots[:dist]]]]] ... : go there, shoot the n-th person, wait, take a picture; prints what was booked
+const L_=require('./lib');const [,,html,out,...PL]=process.argv;
+(async()=>{const b=await L_.launch(),p=await L_.open(b,html,{dpr:+(process.env.DPR||1)});await p.ev(L_.fs.readFileSync(__dirname+'/mfin.js','utf8').replace('renderer.render=()=>{};',`renderer.setPixelRatio(${process.env.DPR||1});`));await p.evaluate(()=>MF.start(0,5,2));
+await p.addStyleTag({content:'body>*:not(canvas):not(#game):not(.lb){visibility:hidden}canvas{visibility:visible}'});
+await p.ev(`MP.replay=false;window.__SV=(n,A,last)=>{for(let k=0;k<n;k++){const a={...IDLE(),yaw:view.yaw,pitch:view.pitch,...A};if(HQ.length)a.ac=HQ.shift();MF.step([enc(a),enc(IDLE())],0);MP.acc=TICK;viewUpdate(.033);if(!(last&&k===n-1)&&(k%2===0)){const r=renderer.render;renderer.render=()=>{};render(.066);renderer.render=r;}if(last&&k===n-1){TL.sd=null;if(typeof FLR!=='undefined')FLR.sc=null;render(.033);}}};
+window.__GO=(w,h)=>{[0,1].forEach(i=>withPlayer(i,()=>{P.jail=null;P.air=null;P.as=null;W.outside=false;W.home=false;W.store=null;W.commute=false;W.transit=false;W.t=W.dur*(h-18)/3;if(w==='shop'){W.dressed=W.clockedIn=true;player.x=-2;player.z=-4.6+i*.4;if(!W.open)openShop();}else if(w==='cab'){enterStore('cab');const D=flList()[0];W.t+=(D+19-gmNow())/180*W.dur;P.air={k:'l',D,s:5,st:5,tray:0,rude:0,lv:0,hits:0,up:0,re:0};}else{enterStore(w);if(i)player.z-=.3;}}));if(w==='shop'){for(let k=0;k<3;k++){const f=seats.filter(s=>!s.c)[0];if(f){spawn(f);const c=customers[customers.length-1];c.g.position.set(f.x,c.g.position.y,c.g.position.z);}}for(let k=0;k<260;k++)MF.step([enc(IDLE()),enc(IDLE())],0);}};
+window.__AIM=(n,dist,hd)=>{izaIds();const sc=fxScene(me),L=folkIn(sc).filter(e=>!e[1].fall);window.__L=L;const e=L[n%L.length];if(!e)return'none';const p=e[1],g=p.g.getWorldPosition(new THREE.Vector3()),c=(hd?p.rig.headJ:p.rig.chest).getWorldPosition(new THREE.Vector3());if(hd)c.y+=.1;const ry=p.g.rotation.y;let best=null;for(let k=0;k<8;k++){const a=ry+[0,.5,-.5,1,-1,1.6,-1.6,3.1][k],x=c.x+Math.sin(a)*dist,z=c.z+Math.cos(a)*dist;const o=new THREE.Vector3(x,1.6,z),d=c.clone().sub(o),l=d.length();d.normalize();const h=rayFrom(sc,o,d,l);if(!h){best=[x,z];break;}if(!best)best=[x,z];}
+player.x=best[0];player.z=best[1];const dx=c.x-best[0],dz=c.z-best[1];view.yaw=Math.atan2(-dx,-dz);view.pitch=Math.atan2(c.y-1.6,Math.hypot(dx,dz));window.__ID=e[0];return L.length+' folk, id '+e[0]+' '+((p.type&&p.type.name)||'')+' seat '+(p.forceLP||'')+' '+p.g.position.y.toFixed(2);};0`);
+const N=[];for(const q of PL){const[w,h='14',n='0',wp='pistol',sh='2',ds='2.2',wait='70',hd='']=q.split(':');
+ const r=await p.ev(`(()=>{try{__GO('${w}',${h});return 'ok';}catch(e){return e.stack;}})()`);if(r!=='ok')console.log(r);for(let k=0;k<5;k++){await p.ev(`__SV(6,{},1)`);await p.waitForTimeout(250);}
+ const a=await p.ev(`(()=>{const r=__AIM(${n},${ds},${hd?1:0});setHand({type:'weapon',w:'${wp}'});__SV(3,{},1);__AIM(${n},${ds},${hd?1:0});return r;})()`);
+ for(let k=0;k<+sh;k++)await p.ev(wp==='rifle'?`P.scope=true;__SV(18,{a:1});__SV(5,{})`:wp==='knife'||wp==='c4'||wp==='rl'?`__SV(4,{a:1});__SV(14,{})`:`__SV(4,{a:1});__SV(5,{})`);
+ if(process.env.DBG)console.log(await p.ev(`JSON.stringify([HQ,players[me].lf,hand])`));
+ await p.ev(`P.scope=false;__SV(${wait},{},0);{const F=FL[FL.length-1];if(F){const c=new THREE.Vector3((F.rd.x[0]+F.rd.x[15])/2,(F.rd.x[1]+F.rd.x[16])/2,(F.rd.x[2]+F.rd.x[17])/2);F.g.localToWorld(c);const dx=c.x-player.x,dz=c.z-player.z;view.yaw=Math.atan2(-dx,-dz);view.pitch=Math.atan2(c.y-1.6,Math.hypot(dx,dz))+.12;}}hand=null;__SV(4,{},1);0`);
+ const S=await p.ev(`(()=>{const S=STORES[W.store];return JSON.stringify({hv:S?S.hv:0,px:PXT,fall:FALL.map(e=>[e.p.uid,e.p.name,e.v]),FL:FL.length,pan:S?S.pan&&S.pan.t.toFixed(1):W.pan,sc:P.sc,pol:W.policeT,store:W.store,err:MF.err.splice(0),oops:__G.OOPS});})()`);
+ console.log(q,'|',a,'|',S);await p.screenshot({path:`t/${out}_${N.length}.png`});N.push(q);}
+console.log('E',JSON.stringify(p.E));await b.close();
+require('child_process').execFileSync('python3',['-c',`
+from PIL import Image
+n=${N.length};c=min(n,2);H0=Image.open('t/${out}_0.png').size;W,H=H0;o=Image.new('RGB',(W*c,H*((n+c-1)//c)))
+for i in range(n):o.paste(Image.open('t/${out}_%d.png'%i).convert('RGB'),((i%c)*W,(i//c)*H))
+o.save('t/${out}.png')`]);})().catch(e=>{console.log('FAIL',e.message.slice(0,900));process.exit(1);});

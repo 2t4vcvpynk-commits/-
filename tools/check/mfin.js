@@ -31,7 +31,7 @@ X.gen=i=>{const b=X.bot[i],r=b.rnd;return withPlayer(i,()=>{
     else{o.sh=r()<.2?1:0;o.atk=X.arms&&r()<.3?1+(r()*3|0):0;o.ac=r()<.12?1+(r()*24|0):0;b.n=1+(r()*12|0);if(o.ac)b.one=1;b.what='';}}
   const o={...b.i,yaw:b.yaw};b.n--;if(b.one&&b.sent){o.ac=0;o.sh=0;}b.sent=b.one?1:0;if(b.n<=0){b.one=0;b.sent=0;if(b.gap){b.gap=0;b.i=IDLE();b.i.yaw=b.yaw;b.n=2;}}
   return enc(o).map(v=>+v||0);});};
-const dec_=a=>({mx:a[0]/64,mz:a[1]/64,yaw:a[2]/1e4,pitch:a[3]/1e4,a:a[4]&1,dk:a[4]&2?1:0,aid:a[5],atk:a[6],sh:a[7],ac:a[8]});
+const dec_=a=>({mx:a[0]/64,mz:a[1]/64,yaw:a[2]/1e4,pitch:a[3]/1e4,a:a[4]&1,dk:a[4]&2?1:0,dr:a[4]&4?1:0,aid:a[5],atk:a[6],sh:a[7],ac:a[8]});
 // one step with the two inputs as they travel over the wire; draw: also run what each phone does between two steps
 X.step=(I,draw)=>{MP.tick=X.t;players.forEach(q=>{q.px=q.pos.x;q.pz=q.pos.z;});detMath(true);try{if(typeof SMO!=='undefined')SMO.on=1;simStep(TICK,I.map(dec_));}catch(e){if(X.err.length<8)X.err.push('step '+X.t+' '+(e.stack||e.message).slice(0,300));}finally{if(typeof SMO!=='undefined')SMO.on=0;}if(W.running)quantize();detMath(false);if(typeof smoCap!=='undefined')smoCap();X.t++;
   MP.acc=TICK*(X.role?.35:.7);if(draw&&W.running){try{viewUpdate(TICK);if(typeof smoPose!=='undefined'){smoPose(1);smoPose(0);}}catch(e){if(X.err.length<8)X.err.push('view '+X.t+' '+(e.stack||e.message).slice(0,300));}}return W.running;};
