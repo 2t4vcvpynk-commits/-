@@ -9,7 +9,7 @@ for m in M:   # what is wanted is the light that arrives
     for l in list(b.inputs['Normal'].links):m.node_tree.links.remove(l)
 sel=k&~gl;rest=~sel&~gl   # hidden faces still block light
 ob=mk('T',Z,np.nonzero(sel)[0],M,kd,full[sel]);mk('rest',Z,np.nonzero(rest)[0],M,kd);tg=[ob]
-lights(kd);cyc(spp,False,int(os.environ.get('TH','4')));S=bpy.context.scene;R=2048
+lights(kd);cyc(spp,False,int(os.environ.get('TH','4')));S=bpy.context.scene;R=int(os.environ.get('LMR','2048'))
 im=bpy.data.images.new('B',R,R,float_buffer=True,alpha=True);im.colorspace_settings.name='Non-Color';im.generated_color=(0,0,0,0)
 for m in M:t=m.node_tree;n=t.nodes.new('ShaderNodeTexImage');n.image=im;t.nodes.active=n
 b=S.render.bake;b.margin=0;b.use_clear=False;b.use_pass_direct=b.use_pass_indirect=True;b.use_pass_color=False;S.cycles.use_auto_tile=False

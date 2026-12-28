@@ -1,5 +1,5 @@
 import numpy as np,xatlas,time,json,sys,math,multiprocessing as mp
-import os;SH=os.environ['SH'];WD=os.path.dirname(os.path.abspath(__file__))+'/w/'+SH+'/';RES=2048;t0=time.time();Z=np.load(WD+'m.npz');K=np.load(WD+'keep.npz');k=K['k'];T=Z['T'][k];g=Z['g'][k];o=Z['o'][k];q=Z['q'][k];d=K['d'][k];N=Z['N'][k]
+import os;SH=os.environ['SH'];WD=os.path.dirname(os.path.abspath(__file__))+'/w/'+SH+'/';RES=int(os.environ.get('LMR','2048'));t0=time.time();Z=np.load(WD+'m.npz');K=np.load(WD+'keep.npz');k=K['k'];T=Z['T'][k];g=Z['g'][k];o=Z['o'][k];q=Z['q'][k];d=K['d'][k];N=Z['N'][k]
 A_={'A':g>=0}
 def one(nm):
     s=np.nonzero(A_[nm])[0];ids=[];
