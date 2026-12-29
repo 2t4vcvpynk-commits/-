@@ -20,3 +20,9 @@ the game itself moves or shows (`shop/yago*`, `shop/lab_pc*`). The nymphs in the
 
 The airport beyond East Minato: `apt.py` (the hall with check-in and security), `apg.py` (the lounge at gate 2), `cab.py` (the cabin), all on `apcom.py`
 (the shared materials and helpers) with the atlas `prints_p.py`. What is seen through their windows (the field, the jet, the city, the clouds) is drawn by the game (`apWorld`).
+
+Aldenmoor, the grey hill town at the end of the other flight: `edt.py` + `edt2.py` (the town; `edplan.py` its streets and heights, `edlib.py` houses, lamps, ivy), `eda.py`
+(the airfield), `eds.py` (the football ground), prints in `prints_t.py`, ground and stone in `tex_ed.py`. `ednet.py`/`edgrid.py` write where one can walk (the game slides along
+those edges and takes the height of the floor from them), `runed.sh` does it all, and `eds_fix.py <in> <out>` afterwards moves one flood tower out of the lane, closes three
+gaps in its walls and lights the centre circle. The people, the match (`epTick`), the crowd (one jointed figure drawn many times, `EPVS`) and the flights belong to the game.
+Its lettering: Caudex, Cinzel, UnifrakturCook, IM Fell English (and Italic, SC), Alfa Slab One, all under the SIL Open Font License; only pictures of the letters are shipped.

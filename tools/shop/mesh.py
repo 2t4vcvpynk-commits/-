@@ -1,7 +1,7 @@
 # scene -> w/<shop>/m.npz : flat per-triangle arrays
 import importlib,sys,numpy as np,json,os
 import lib;S=importlib.import_module(lib.SH);import lights;lights.save()
-TX=['flat','wood','hino','plas','ston','qtil','wtil','stel','tata','clot','prt','vinl','conc','leat','bric'];o_=[]
+TX=['flat','wood','hino','plas','ston','qtil','wtil','stel','tata','clot','prt','vinl','conc','leat','bric','cobb','rubb','ashl','slat','gras'];o_=[]
 for i,o in enumerate(lib.OUT):
     m=o['m'];n=len(o['T'])
     if not n:continue

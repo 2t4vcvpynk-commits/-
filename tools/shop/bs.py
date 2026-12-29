@@ -1,8 +1,8 @@
 import bpy,numpy as np,math,json,sys,os
 from mathutils import Vector
 D=os.path.dirname(os.path.abspath(__file__))+'/';pi=math.pi
-TX=['flat','wood','hino','plas','ston','qtil','wtil','stel','tata','clot','prt','vinl','conc','leat','bric']
-SH=os.environ.get('SH','konbini');ATL=dict(konbini='a',super='f',police='g',vbase='h',bpan='h',karaoke='i',lab='j',arms='m',stk='c',plk='d',apt='p',apg='p',cab='p',krm='q',krh='q',kra='q',skz='r',jjb='s',kgh='s',wcr='p',wcl='p',sta='c',stu='c',ste='c',pla='d',plu='d',ple='d',trn='d',gym='e').get(SH,'b');WD=D+'w/'+SH+'/'
+TX=['flat','wood','hino','plas','ston','qtil','wtil','stel','tata','clot','prt','vinl','conc','leat','bric','cobb','rubb','ashl','slat','gras']
+SH=os.environ.get('SH','konbini');ATL=dict(konbini='a',super='f',police='g',vbase='h',bpan='h',karaoke='i',lab='j',arms='m',stk='c',plk='d',apt='p',apg='p',cab='p',krm='q',krh='q',kra='q',skz='r',jjb='s',kgh='s',wcr='p',wcl='p',sta='c',stu='c',ste='c',pla='d',plu='d',ple='d',trn='d',gym='e',edt='t',eda='t',eds='t').get(SH,'b');WD=D+'w/'+SH+'/'
 os.makedirs(WD,exist_ok=True)
 def V(x,y,z):return Vector((x,-z,y))
 def mats(glass=True):

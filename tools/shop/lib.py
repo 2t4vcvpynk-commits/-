@@ -1,8 +1,8 @@
 # small numpy modeller, game coordinates (x right, y up, z towards the kitchen's south wall), metres
 import numpy as np,json,math,random,os
 from contextlib import contextmanager
-D=os.path.dirname(os.path.abspath(__file__))+'/';pi=math.pi;SH=os.environ.get('SH','konbini');ATL=dict(konbini='a',super='f',police='g',vbase='h',bpan='h',karaoke='i',lab='j',arms='m',stk='c',plk='d',apt='p',apg='p',cab='p',krm='q',krh='q',kra='q',skz='r',jjb='s',kgh='s',wcr='p',wcl='p',sta='c',stu='c',ste='c',pla='d',plu='d',ple='d',trn='d',gym='e').get(SH,'b');PR=json.load(open(D+f'tx/prt_{ATL}.json'));GA=json.load(open(D+'tx/gain.json'))
-TS=dict(wood=1.0,hino=.8,plas=1.2,ston=1.6,qtil=1.2,wtil=.8,stel=.6,tata=.5,clot=.25,flat=.5,prt=1,vinl=1.8,conc=2.4,leat=.5,bric=.88)
+D=os.path.dirname(os.path.abspath(__file__))+'/';pi=math.pi;SH=os.environ.get('SH','konbini');ATL=dict(konbini='a',super='f',police='g',vbase='h',bpan='h',karaoke='i',lab='j',arms='m',stk='c',plk='d',apt='p',apg='p',cab='p',krm='q',krh='q',kra='q',skz='r',jjb='s',kgh='s',wcr='p',wcl='p',sta='c',stu='c',ste='c',pla='d',plu='d',ple='d',trn='d',gym='e',edt='t',eda='t',eds='t').get(SH,'b');PR=json.load(open(D+f'tx/prt_{ATL}.json'));GA=json.load(open(D+'tx/gain.json'))
+TS=dict(wood=1.0,hino=.8,plas=1.2,ston=1.6,qtil=1.2,wtil=.8,stel=.6,tata=.5,clot=.25,flat=.5,prt=1,vinl=1.8,conc=2.4,leat=.5,bric=.88,cobb=2.4,rubb=2.8,ashl=2.4,slat=2.0,gras=2.2)
 OUT=[];GR=[0];ST=[np.eye(4)]
 def rot(rx=0,ry=0,rz=0):
     cx,sx,cy,sy,cz,sz=math.cos(rx),math.sin(rx),math.cos(ry),math.sin(ry),math.cos(rz),math.sin(rz)

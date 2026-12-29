@@ -1,7 +1,7 @@
 import bpy,numpy as np,json,struct,gzip,time
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
-t0=time.time();O='/home/user/-/public/onope/shop/';SH=__import__('os').environ['SH'];SCL=30 if (SH[:2] in('pl','tr','vb') or SH in('krm','krh')) else 15;WD='w/'+SH+'/';import os;os.makedirs(O,exist_ok=True)
+t0=time.time();O='/home/user/-/public/onope/shop/';SH=__import__('os').environ['SH'];SCL={'edt':48,'eds':70}[SH] if SH in('edt','eds') else 40 if SH[:2]=='ed' else 30 if (SH[:2] in('pl','tr','vb') or SH in('krm','krh')) else 15;WD='w/'+SH+'/';import os;os.makedirs(O,exist_ok=True)
 Z=np.load(WD+'m.npz');k=np.load(WD+'keep.npz')['k'];lm=np.load(WD+'lm.npy')
 # a print with one of its two triangles culled gets it back (light: mirrored from the other one)
 _o=Z['o'];_p=np.nonzero((Z['x']==10)&(Z['q'][:,4]==0))[0];_k=np.nonzero(k)[0];_r=np.full(len(k),-1);_r[_k]=np.arange(len(_k));_n=np.bincount(_o);_add=[]
@@ -25,7 +25,7 @@ for ii,i in enumerate(st):
         j=st[h[2]]
         if nt[j]@nt[i]>.97 and ar[j]>4e-6:lift[j]=max(lift[j],.0018-h[3]);und.setdefault(i,set()).add(j)
 # the same from the sheet's side (a small print on a large panel), a whole sheet moves together
-GAP=.0032 if SCL==30 else .0020
+GAP=.0032 if SCL>=30 else .0020
 for ii,i in enumerate(st):
     if ar[i]<4e-6 or lift[i]>0:continue
     for w in((1/3,1/3,1/3),(.7,.15,.15),(.15,.7,.15),(.15,.15,.7)):
@@ -79,7 +79,10 @@ if len(_f)>50:
     _K=cKDTree(np.c_[_c,nt[_f]*.35]);_,_j=_K.query(np.c_[_c,nt[_f]*.35],k=min(40,len(_f)),workers=2);_Q=_L[_f][_j];_md=np.percentile(_Q,70,axis=1);_bad=np.nonzero(_L[_f]<.45*_md)[0]
     _pk=_j[_bad,np.abs(_Q[_bad]-.68*_md[_bad][:,None]).argmin(1)];_new=lm[_f[_pk]].mean(1);lm[_f[_bad]]=_new[:,None];cn=len(_bad)
 print('goods',len(_f),'relit',cn)
-c=T.mean(1);Mt=json.load(open(WD+'meta.json'));B=Mt['bounds'];ax=0 if B[3]-B[0]>=B[5]-B[2] else 2;NC=max(3,round((B[3+ax]-B[ax])/(4.5 if SCL==15 else 12)));ch=np.clip(((c[:,ax]-B[ax])/(B[3+ax]-B[ax])*NC).astype(int),0,NC-1);CN=[str(i) for i in range(NC)]
+c=T.mean(1);Mt=json.load(open(WD+'meta.json'));B=Mt['bounds'];ax=0 if B[3]-B[0]>=B[5]-B[2] else 2;NC=max(3,round((B[3+ax]-B[ax])/(4.5 if SCL==15 or SH=='eda' else 12)));ch=np.clip(((c[:,ax]-B[ax])/(B[3+ax]-B[ax])*NC).astype(int),0,NC-1);CN=[str(i) for i in range(NC)];DT=np.zeros(len(CN),int)
+if SH in('edt','eds'):   # a whole quarter: cells both ways, and small things apart so that they can go when far off
+    assert np.abs(T).max()<SCL,np.abs(T).max();CS=22. if SH=='edt' else 27.;n0=max(1,round((B[3]-B[0])/CS));n2=max(1,round((B[5]-B[2])/CS));i0=np.clip((c[:,0]-B[0])/(B[3]-B[0])*n0,0,n0-1).astype(int);i2=np.clip((c[:,2]-B[2])/(B[5]-B[2])*n2,0,n2-1).astype(int)
+    sz=np.linalg.norm(_bt-_bb,axis=1);dt=((sz<.85)[o]&(g<3)&(q[:,3]==0)).astype(int);ch=(i0*n2+i2)*2+dt;CN=['c%dx'%i for i in range(n0*n2*2)];DT=np.arange(len(CN))%2;print('cells',n0,n2,'small',dt.sum(),'of',len(dt))
 mat=np.where(q[:,4]>0,99,np.where(q[:,3]>0,20+q[:,2]*2+(x==10),x)).astype(int)   # 20 lamp-flat 21 lamp-print 22 always-flat 23 always-print
 blob=bytearray();out=[];nv=0
 def put(a):
@@ -91,7 +94,7 @@ for ci in range(len(CN)):
         qp=np.round(np.clip(P/SCL,-1,1)*32767).astype('<i2');qn=np.round(np.clip(np.c_[n,r],-1,1)*127).astype('i1');ql=np.round(np.clip(lm[s].reshape(-1,2),0,1)*65535).astype('<u2');qt=np.round(np.clip(np.c_[(np.clip(ti,0,8)/8)**(1/2.2),me],0,1)*255).astype('u1');u=U[s]
         u=(u-np.floor(u.reshape(len(u),-1,2).min(1))[:,None] if m!=10 and m not in(21,23) else u).reshape(-1,2).astype('<f4')
         C=np.concatenate([a.view('u1').reshape(len(P),-1) for a in(qp,qn,ql,qt,np.round(u*4000).astype('<i4'))],1);C=np.ascontiguousarray(C);_,ix,inv=np.unique(C.view([('',C.dtype)]*C.shape[1]).ravel(),return_index=True,return_inverse=True);inv=inv.ravel();_,fi=np.unique(inv,return_index=True);rk=np.argsort(np.argsort(fi));idx=rk[inv];src=np.sort(fi)
-        lo,hi=P.min(0),P.max(0);e=dict(c=CN[ci],m=int(m),n=len(src),tri=len(s),s=[round(float(v),3) for v in(*((lo+hi)/2),np.linalg.norm(P-(lo+hi)/2,axis=1).max())])
+        lo,hi=P.min(0),P.max(0);e=dict(**({'d':1} if DT[ci] else {}),c=CN[ci],m=int(m),n=len(src),tri=len(s),s=[round(float(v),3) for v in(*((lo+hi)/2),np.linalg.norm(P-(lo+hi)/2,axis=1).max())])
         e['p']=put(np.c_[qp[src],np.zeros(len(src),'<i2')]);e['q']=put(qn[src]);e['l']=put(ql[src]);e['t']=put(qt[src]);e['u']=put(u[src]);e['i']=put(idx.astype('<u4' if len(src)>65535 else '<u2'));e['w']=len(src)>65535;out.append(e);nv+=len(src)
 h=json.dumps(dict(m=out,sc=SCL,b=[float(v) for v in B],p=list(Mt['probe']),o=Mt.get('out')),separators=(',',':')).encode();h+=b' '*(-len(h)%4);d=struct.pack('<I',len(h))+h+blob;gzip.GzipFile(O+SH+'.bin.gz','wb',9,mtime=0).write(d)
 print('draws',len(out),'verts',nv,'bytes',len(d)//1024,'gz',os.path.getsize(O+SH+'.bin.gz')//1024,round(time.time()-t0,1))

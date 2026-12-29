@@ -14,8 +14,8 @@ if 'env' in what:
         a=np.minimum(exr(WD+f'env_{n}.exr'),20);a=a if j==0 else np.repeat((a@np.array([.3,.5,.2]))[...,None],3,2);y=j*384;T[y:y+256]=a;T[y+256:y+384,:256]=blur(a,256,128,60);T[y+256:y+320,256:384]=blur(a,128,64,8);print(n,a.mean(),a.max())
     Image.fromarray(np.uint8(np.sqrt(np.clip(T/8,0,1))*255+.5)[::-1]).save(O+SH+'_env.webp',quality=90,method=6)
 if 'tile' in what:
-    for n in('bric',):
-        for s in'dn':i=Image.open(f'tx/{n}_{s}.png').convert('RGB');i=i.resize((512,512),Image.LANCZOS) if n in('flat','leat','conc') else i;save(f't_{n}_{s}',np.asarray(i)/255.,'8x8' if s=='d' else '6x6',80,512)
+    for n in('bric','cobb','rubb','ashl','slat','gras'):
+        for s in'dn':i=Image.open(f'tx/{n}_{s}.png').convert('RGB');i=i.resize((512,512),Image.LANCZOS) if n in('flat','leat','conc') else i;save(f't_{n}_{s}',np.asarray(i)/255.,'8x8' if s=='d' else '6x6',80,512 if n=='bric' else 1024)
 if 'prt_s' in what:save('prt_s',np.asarray(Image.open('tx/prt_s.png').convert('RGB'))/255.,'6x6',86,1024)
-for a in 'abcdefghijmpqr':
+for a in 'abcdefghijmpqrt':
     if 'prt_'+a in what:save('prt_'+a,np.asarray(Image.open(f'tx/prt_{a}.png').convert('RGB'))/255.,'6x6',86,2048)
