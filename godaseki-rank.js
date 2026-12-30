@@ -143,6 +143,8 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
   function mine(id) {
     const o = {};
     for (const s of ['week', 'life']) { o[s] = {}; for (const c of CATS) { const r = board(s, c), i = r.findIndex((x) => x[0] === id); o[s][c] = i < 0 ? null : place(r, i); } }
+    const l = players.get(id)?.life; // いま遊んでいる人生の数(自己最多と比べる用)
+    if (l) o.now = Object.fromEntries(CATS.map((c) => [c, l[c]]));
     return o;
   }
   function top({ span, cat, pid }) {
