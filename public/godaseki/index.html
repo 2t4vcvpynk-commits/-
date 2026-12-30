@@ -1641,7 +1641,7 @@ function ttlPoster(){const now=performance.now(),k=ttlLit(now),st=[...$('ttl').c
     TTP.n++;}
   return {cv:TTP.cv,n:TTP.n,b:2.05,o:1};}
 function subPage(id){const was=!$('freeSec').hidden;$('title').classList.toggle('free',id==='freeSec');for(const k of ['homeSec','freeSec','howSec'])$(k).hidden=k!==id;$('title').classList.toggle('sub',id!=='homeSec');if(id==='freeSec')freeOpen();else if(was){G.mode='title';if(id==='homeSec')titleGo();}}
-function showHome(){G.dp=null;subPage('homeSec');$('ptypes').classList.remove('on');G.mode='title';car=opt.role==='P'?carP:carB;showHomeNote();$('title').classList.add('on');titleGo();if(PF){pfBtn();pfFlush();}}
+function showHome(){G.dp=null;subPage('homeSec');$('ptypes').classList.remove('on');G.mode='title';car=opt.role==='P'?carP:carB;showHomeNote();$('title').classList.add('on');titleGo();if(PF){pfBtn();pfFlush();dyFresh();}}
 $('goFree').addEventListener('click',()=>subPage('freeSec'));$('goHow').addEventListener('click',()=>subPage('howSec'));
 for(const k of ['backHome','backHow'])$(k).addEventListener('click',()=>subPage('homeSec'));
 $('sndNote').hidden=!(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);/* マナーモードでゲームの音が消えるのはiPhone・iPadだけ */
@@ -1816,7 +1816,7 @@ const rkRand=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return [...a]
 const rkSave=()=>store.set('rank',{pid:RK.pid,name:RK.name});let rkQ=store.get('rankQ',[]);
 async function rkApi(p,b){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{const x=await fetch('api/'+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),signal:c.signal}:{signal:c.signal});return {code:x.status,...await x.json()};}catch(e){return {code:0,ok:false,why:'つながりませんでした。少し待ってからもう一度お試しください'};}finally{clearTimeout(t);}}
 const rkCode=l=>/三振/.test(l)?'k':/四球/.test(l)?'b':/ホームラン/.test(l)?'4':/三塁打/.test(l)?'3':/二塁打/.test(l)?'2':/安打/.test(l)?'1':'o';
-async function rkBoot(n=0){if(!ON_SITE)return;const s=await rkApi('status');if(s.on&&s.ready){RK.on=true;$('goRank').hidden=false;if(s.day)dySkew=s.day-Math.floor((Date.now()+324e5)/864e5);if(dyUp)dyNote();if(!RK.pid){RK.pid=rkRand(32);rkSave();}rkMend();rkPump();dyPump();pfSend();pfGift();}else if((s.on||s.code!==200)&&n<8)setTimeout(()=>rkBoot(n+1),6000);}
+async function rkBoot(n=0){if(!ON_SITE)return;const s=await rkApi('status');if(s.on&&s.ready){RK.on=true;$('goRank').hidden=false;if(s.day)dySkew=s.day-Math.floor((Date.now()+324e5)/864e5);if(dyUp)dyNote();if(!RK.pid){RK.pid=rkRand(32);rkSave();}rkMend();rkPump();dyPump();pfSend();pfGift();dyFresh();}else if((s.on||s.code!==200)&&n<8)setTimeout(()=>rkBoot(n+1),6000);}
 /* 1試合ごとに打席の並びだけを送る。送れなかった分は端末に残して後で送り直す */
 /* 1試合目からの全打席も付ける。サーバー側で途中が抜けていても、ここから元に戻せる */
 const rkItem=(seq,log)=>{const all=car.path.map(e=>(e.log||[]).map(rkCode).join(''));return {life:car.lid,seq,bat:car.bat==='L'?'L':'R',path:car.path.map(e=>e.id),log:log.map(rkCode),...(all.length===seq&&all.every(x=>x.length===5)?{logs:all}:{})};};
@@ -1881,11 +1881,14 @@ function dySend(){dyLine();if(DY_TRY)return;const s=DYC.s;store.set('dayQ',{day:
 let dyBusy=false;async function dyPump(n=0){const q=store.get('dayQ',null);if(!q||dyBusy||!RK.on||!RK.name)return;dyBusy=true;let x=await rkApi('daily',{pid:RK.pid,...q});if(x.code===409){const m=await rkApi('name',{pid:RK.pid,name:RK.name});if(m.ok)x=await rkApi('daily',{pid:RK.pid,...q});}dyBusy=false;
   if(x.ok||x.code===400)store.set('dayQ',null);else if(n<6)setTimeout(()=>dyPump(n+1),6000);
   if(x.ok&&x.me&&DYC&&DYC.s.d===q.day){DYC.s.rk={rank:x.me.rank,of:x.me.of};dySave();if(RES&&RES.day&&resOn())dyLine();else dyNote();}}
+/* 今日の順位は後から打った人で変わるので、タイトルに出すたびに取り直す(30秒に1回まで) */
+let dyRt=-1e9;function dyRk(me){if(!me||!DYC)return;DYC.s.rk={rank:me.rank,of:me.of};dySave();}
+async function dyFresh(){const c=dyLoad();if(!c||!c.s.done||!RK.on||!RK.name||performance.now()-dyRt<3e4)return;dyRt=performance.now();const x=await rkApi('daily',{pid:RK.pid,day:c.d});if(x.ok&&x.me&&DYC&&DYC.d===c.d){dyRk(x.me);dyNote();}}
 let dyN=0;async function dyOpen(){const c=dyLoad(),k=++dyN;if(!c)return;if(!$('dyPanel').classList.contains('on')){dyScene();$('dyPanel').firstElementChild.scrollTop=0;}const s=c.s,n=s.log.length,on=n||s.n,D=new Date(c.d*864e5);$('dyDate').textContent=`${D.getUTCMonth()+1}月${D.getUTCDate()}日 ・ No.${c.no}`;$('dyName').textContent=c.p.n;$('dyRole').textContent=c.p.role;
   $('dyRule').hidden=!!s.done;$('dySide').hidden=!!on||!!s.done;$('dyGo').hidden=!!s.done&&!DY_TRY;$('dyGo').textContent=s.done?'もう一度試す（確認用）':on?`${n+1}打席目から続ける`:'挑戦する';$('dyRes').hidden=!s.done;
   if(s.done){const p=dySum(s),h=Math.ceil((864e5-(Date.now()+324e5)%864e5)/6e4);$('dyV').textContent=p.v;$('dyL').textContent=`${lineOf(p)}${dyFar(s)?` ・ 最長${dyFar(s)}m`:''}`;$('dyX').href=xLink(dyTweet());$('dyFree').firstElementChild.textContent=`${c.p.n}とフリー対戦`;$('dyLeft').textContent=`次の投手まで ${h>=60?`${Math.floor(h/60)}時間`:''}${h%60}分`;}
   sideUI();$('dyPanel').classList.add('on');const B=$('dyBody'),M=$('dyMe');B.innerHTML='';M.textContent='';M.hidden=!RK.on;if(!RK.on)return;
-  B.innerHTML='<p>順位を読み込んでいます…</p>';const x=await rkApi('daily',{pid:RK.pid,day:c.d});if(k!==dyN)return;if(!x.ok){B.firstChild.textContent=x.why;return;}
+  B.innerHTML='<p>順位を読み込んでいます…</p>';const x=await rkApi('daily',{pid:RK.pid,day:c.d});if(k!==dyN)return;if(x.ok&&x.me&&DYC&&DYC.d===c.d&&DYC.s.done){dyRt=performance.now();dyRk(x.me);}if(!x.ok){B.firstChild.textContent=x.why;return;}
   const bt=e=>`<span class="bt${e.bat==='左'?' l':''}">${escH(e.bat)}</span>`,ln=e=>`<small>${+e.ab}打数${+e.h}安打 ${+e.hr}本${e.bb>0?` ${+e.bb}四球`:''}${e.far>0?` ・ 最長${+e.far}m`:''}</small>`;
   B.innerHTML=(x.prev?`<p class="pv">昨日の1位　<b>${escH(x.prev.name)}</b>　${+x.prev.v}塁</p>`:'')+(x.list.length?`<ol>${x.list.map(e=>`<li${pk(e)} class="${e.me?'me':''}"><i>${+e.rank}</i><b>${bt(e)}${escH(e.name)}</b><em class="v">${+e.v}<span>塁</span></em>${ln(e)}</li>`).join('')}</ol>`:'<p>まだ誰も挑戦していません。最初の1人になれます。</p>');B.scrollTop=0;
   if(!RK.name)M.innerHTML='<button data-n>名前を決めて順位に載せる</button>';else M.innerHTML=x.me?`<b>${+x.me.rank}位</b>${bt(x.me)}${escH(RK.name)} ・ ${+x.me.v}塁<small>${+x.me.of}人中</small>`:`${escH(RK.name)}<small>${s.done?'記録を送っています':'今日はまだ挑戦していません'}</small>`;}

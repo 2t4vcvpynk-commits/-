@@ -657,13 +657,13 @@ let pw=0,ph=0;function size(W,H,pr){const w=Math.round(W*pr),h=Math.round(H*pr);
   mips.forEach(m=>{m.dispose=()=>{m[0].dispose();m[1].dispose();}});}
 const pass=(m,rt)=>{fsq.material=m;R.setRenderTarget(rt);R.render(fsS,fsC);};
 /* adaptive resolution */
-let Qp=Math.min(2,window.devicePixelRatio||1),ft=16,ftN=0,lastF=0;
+let Qp=Math.min(2,window.devicePixelRatio||1),ft=16,ftN=0,lastF=0,Q0=0,qLk=0;
 /* ================= frame ================= */
 /* まだ対戦していない投手は真っ黒な影で見せる */
 const inkM=new T.MeshBasicMaterial({color:'#000'});function dark(h,on){if(!!h.ink===on)return;h.ink=on;h.g.traverse(o=>{if(!o.isMesh)return;if(on){o._mat=o.material;o.material=inkM;}else o.material=o._mat;});}
 let psM=null,psT=null,psN=-1;let prevSwing=null,relax=null,lastSpec=null,batHist=[],yawPrev=0,seenB=null,strikeDone=false;const camS=v();
 function frameR(now){const G=api.G,cam=api.cam(),{W,H:HH,F}=api.view();const bc=G.mode==='bc'||G.mode==='sko',pitchMode=api.isPitch();const dt=clamp((now-lastT)/1000,0,.05);lastT=now;
-  if(lastF&&!api.noAdapt){const f=now-lastF;if(f<120){ft=ft*.95+f*.05;if(++ftN>90){ftN=0;if(ft>24&&Qp>1)Qp=Math.max(1,Qp-.25);else if(ft>33&&Qp>.7)Qp-=.15;}}}lastF=now;
+  if(lastF&&!api.noAdapt){const f=now-lastF;if(f<120){ft=ft*.95+f*.05;if(++ftN>90){ftN=0;/* 30fpsのまま1倍まで下げても速くならないなら、画面側が30fpsに抑えている(低電力モードなど)。30fpsが出ていた中でいちばん細かい画に戻して固定する */const c30=ft>28&&ft<36;if(c30&&!Q0)Q0=Qp;if(qLk&&ft<42);else if(c30&&Qp<=1){Qp=Q0;qLk=1;}else if(ft>24&&Qp>1)Qp=Math.max(1,Qp-.25);else if(ft>=36&&Qp>.7)Qp-=.15;}}}lastF=now;
   size(W,HH,Qp);const th=bc?api.cageTheme:api.theme();theme(th,bc);
   // camera: breathing sway of a real head
   const T0=now/1000,sw=pitchMode?.25:1;camera.position.set(cam.x+Math.sin(T0*.83)*.0035*sw,cam.y+Math.sin(T0*1.31)*.005*sw,-cam.z);
