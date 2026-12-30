@@ -135,7 +135,7 @@ function whyOf(e) {
   return '保存先につながりません';
 }
 
-export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10000, minGap = 20000, log = console.log } = {}) {
+export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10000, minGap = 28000, log = console.log } = {}) {
   ({ url, token } = fixKeys(url, token));
   const on = Boolean(url && token);
   const players = new Map(); // id -> {n,w,wk,best,life,t}
@@ -235,12 +235,27 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (!c.ok) return fail(400, c.why);
     const id = idOf(pid);
     let p = players.get(id);
-    if (!p) { if (players.size >= MAX_PLAYERS) return fail(503, '満員です'); p = { n: '', w: weekOf(now()), wk: zero(), best: zero(), life: null, t: 0, g: 0 }; }
+    if (!p) { if (players.size >= MAX_PLAYERS) return fail(503, '満員です'); p = { n: '', w: weekOf(now()), wk: zero(), best: zero(), life: null, t: 0, g: 0, c: now() }; }
     p.n = c.name; touch(id, p); boards.clear();
     return { code: 200, body: { ok: true, name: c.name, id } };
   }
+  /** 人生の始まりの時刻を押した札。後でまとめて送られても、その間に本当に遊べたかを確かめられる(サーバーには残さない) */
+  const tkKey = crypto.createHash('sha256').update('godaseki-start:' + token).digest();
+  const tkSig = (life, t) => crypto.createHmac('sha256', tkKey).update(`${life}:${t}`).digest('base64url').slice(0, 20);
+  const okLife = (x) => typeof x === 'string' && /^[A-Za-z0-9_-]{6,24}$/.test(x);
+  function startLife({ life }) {
+    if (!okLife(life)) return fail(400, '試合の記録が正しくありません');
+    const t = Math.floor(now() / 1000).toString(36);
+    return { code: 200, body: { ok: true, tk: `${t}.${tkSig(life, t)}` } };
+  }
+  function startedAt(life, tk) {
+    const m = typeof tk === 'string' && /^([0-9a-z]{4,9})\.([A-Za-z0-9_-]{20})$/.exec(tk);
+    return m && m[2] === tkSig(life, m[1]) ? parseInt(m[1], 36) * 1000 : 0;
+  }
+  /** n試合を遊ぶのに最低でもかかる時間。毎打席の初球を機械で打ち続けても1試合32秒、ふつうは43秒以上(2026-12-31に実測) */
+  const needMs = (n) => (n < 5 ? n * 28 : n * 36) * minGap / 28;
   /** 1試合(5打席)の結果を受け取る。合計は送らせず、打席の並びからサーバーが数える */
-  function addGame({ pid, life, seq, log: L, path, bat, logs }) {
+  function addGame({ pid, life, seq, log: L, path, bat, logs, tk }) {
     if (!okSecret(pid)) return fail(400, '記録IDが正しくありません');
     const id = idOf(pid), p = players.get(id);
     if (!p) return fail(409, '先に名前を決めてください');
@@ -261,7 +276,9 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
       touch(id, p); boards.clear();
     }
     if (same && seq <= p.life.g && !fix) return { code: 200, body: { ok: true, dup: true, me: mine(id) } }; // 送り直し
-    if (now() - (p.g || 0) < minGap) return fail(429, '試合が早すぎます', { retry: minGap });
+    // 前の記録(初めてなら登録)からの時間か、人生の始まりの札からの時間のどちらかで、その試合数を遊べたことが分かればよい。足りなければ、時間がたつまで待ってもらう
+    const add0 = Math.max(1, seq - (same ? p.life.g : 0)), wait = needMs(add0) - (now() - (p.g || p.c || 0)), t0 = startedAt(life, tk);
+    if (wait > 0 && !(t0 && now() - t0 >= needMs(seq) && now() - (p.g || 0) >= minGap)) return fail(429, '試合が早すぎます', { retry: Math.max(minGap, wait) });
     if (same && p.life.over && !fix) return fail(400, 'この人生はもう終わっています');
     const c = same ? p.life : { id: life, g: 0, n: 0, ...zero(), prev: p.top || null, ...(bat === 'L' ? { s: 'L' } : {}) }; // 打席は人生の最初に決まる // 途中から参加した人生は、そこから数える
     const add = zero();
@@ -453,15 +470,15 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
     if (limited(ip)) return send(fail(429, '少し待ってからもう一度お試しください'));
     if (route === 'reach') return send({ code: 200, body: reach() });
-    if (req.method === 'POST' && ['top', 'name', 'game', 'daily', 'poster', 'card'].includes(route)) {
+    if (req.method === 'POST' && ['top', 'name', 'game', 'start', 'daily', 'poster', 'card'].includes(route)) {
       let s = '';
       for await (const c of req) { s += c; if (s.length > 2000) { send(fail(413, '大きすぎます')); req.destroy(); return; } }
       let b; try { b = JSON.parse(s); } catch { b = null; }
       if (!b || typeof b !== 'object') return send(fail(400, '読み取れませんでした'));
-      if (route !== 'top' && route !== 'card') await adopt(b.pid);
-      return send({ top, name: setName, game: addGame, daily, poster: setPoster, card }[route](b));
+      if (!['top', 'card', 'start'].includes(route)) await adopt(b.pid);
+      return send({ top, name: setName, game: addGame, start: startLife, daily, poster: setPoster, card }[route](b));
     }
     return send(fail(404, 'ありません'));
   }
-  return { on, start, stamp, watch, flush: () => { stamp(); return Promise.all([flush(), flushDays()]); }, handle, setName, addGame, daily, top, _players: players };
+  return { on, start, stamp, watch, flush: () => { stamp(); return Promise.all([flush(), flushDays()]); }, handle, setName, startLife, addGame, daily, top, _players: players };
 }
