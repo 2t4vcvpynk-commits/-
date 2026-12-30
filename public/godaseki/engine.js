@@ -661,7 +661,7 @@ let Qp=Math.min(2,window.devicePixelRatio||1),ft=16,ftN=0,lastF=0;
 /* ================= frame ================= */
 /* まだ対戦していない投手は真っ黒な影で見せる */
 const inkM=new T.MeshBasicMaterial({color:'#000'});function dark(h,on){if(!!h.ink===on)return;h.ink=on;h.g.traverse(o=>{if(!o.isMesh)return;if(on){o._mat=o.material;o.material=inkM;}else o.material=o._mat;});}
-let prevSwing=null,relax=null,lastSpec=null,batHist=[],yawPrev=0,seenB=null,strikeDone=false;const camS=v();
+let psM=null,psT=null,psN=-1;let prevSwing=null,relax=null,lastSpec=null,batHist=[],yawPrev=0,seenB=null,strikeDone=false;const camS=v();
 function frameR(now){const G=api.G,cam=api.cam(),{W,H:HH,F}=api.view();const bc=G.mode==='bc'||G.mode==='sko',pitchMode=api.isPitch();const dt=clamp((now-lastT)/1000,0,.05);lastT=now;
   if(lastF&&!api.noAdapt){const f=now-lastF;if(f<120){ft=ft*.95+f*.05;if(++ftN>90){ftN=0;if(ft>24&&Qp>1)Qp=Math.max(1,Qp-.25);else if(ft>33&&Qp>.7)Qp-=.15;}}}lastF=now;
   size(W,HH,Qp);const th=bc?api.cageTheme:api.theme();theme(th,bc);
@@ -713,6 +713,10 @@ function frameR(now){const G=api.G,cam=api.cam(),{W,H:HH,F}=api.view();const bc=
   /* dust */
   {const p=dg.attributes.position,q=dg.attributes.q;let i=0;for(let j=du.length-1;j>=0;j--){const e=du[j];e.l+=dt;if(e.l>e.L){du.splice(j,1);continue;}e.vx*=.96;e.vz*=.96;e.vy=e.vy*.95-.15*dt;e.x+=e.vx*dt;e.y=Math.max(.02,e.y+e.vy*dt);e.z+=e.vz*dt;const u=e.l/e.L;p.setXYZ(i,e.x,e.y,e.z);q.setXY(i,e.r*(1+u*2.5),(1-u)*.22);i++;}dg.setDrawRange(0,i);p.needsUpdate=q.needsUpdate=true;}
   blobs.count=nb;blobs.instanceMatrix.needsUpdate=true;blobs.material.opacity=LT.night?.34:.55;
+  /* プロフィールの名前の札: 打者のすぐ後ろに、画面と平行に立てる */
+  {const p=api.poster&&api.poster();if(p){if(!psM){psM=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false,toneMapped:false}));psM.frustumCulled=false;psM.renderOrder=50;scene.add(psM);}
+    if(psN!==p.n){psN=p.n;psT&&psT.dispose();psT=new T.CanvasTexture(p.cv);psT.colorSpace=T.SRGBColorSpace;psT.generateMipmaps=false;psT.minFilter=T.LinearFilter;psM.material.map=psT;psM.material.needsUpdate=true;}
+    const d=p.d||5.35;psM.position.set(0,0,-d).applyQuaternion(camera.quaternion).add(camera.position);psM.quaternion.copy(camera.quaternion);psM.scale.set(d*W/F,d*HH/F,1);psM.material.color.setScalar(p.b);psM.material.opacity=p.o;psM.visible=true;}else if(psM)psM.visible=false;}
   /* render + post */
   R.info.reset();R.setRenderTarget(rtS);R.setClearColor(scene.fog.color,1);R.clear();R.render(scene,camera);
   mDown.uniforms.t.value=rtS.texture;mDown.uniforms.th.value=1.15;mDown.uniforms.px.value.set(1/pw,1/ph);pass(mDown,mips[0][0]);mDown.uniforms.th.value=0;
