@@ -370,6 +370,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     for (const s of ['week', 'life']) { o[s] = {}; for (const c of CATS) { const r = board(s, c), i = r.findIndex((x) => x[0] === id); o[s][c] = i < 0 ? null : place(r, i); } }
     { const r = board('life', 'top'), i = r.findIndex((x) => x[0] === id); o.life.top = i < 0 ? null : place(r, i, true); } // プロフィールの最高順位に使う
     if (players.get(id)?.hy) o.hy = players.get(id).hy;
+    if (players.has(id)) o.my = bestOf(players.get(id));
     const l = players.get(id)?.life; // いま遊んでいる人生の数(自己最多と比べる用)
     if (l) o.now = Object.fromEntries(CATS.map((c) => [c, l[c]]));
     return o;
@@ -391,13 +392,16 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (JSON.stringify(p.pf) !== JSON.stringify(o)) { p.pf = o; dirty.add(id); }
     return { code: 200, body: { ok: true } };
   }
+  /** ポスターに出す3つの数字。最高打率は、残っている2つの人生(いちばん上まで行った人生・最多安打の人生)のうち高いほう */
+  function bestOf(p) {
+    const hb = { h: p.best.h, ab: p.ba?.h?.ab || 0 }, t = p.top && avgOf(p.top) >= avgOf(hb) ? p.top : hb;
+    return { h1: t.h || 0, ab: t.ab || 0, h: p.best.h, hr: p.best.hr };
+  }
   /** ランキングの名前から開くポスター。k は順位表に付けた公開用の番号(本人の記録IDは出さない) */
   function card({ k }) {
     const p = typeof k === 'string' ? players.get(k) : null;
     if (!p || !p.n || hidden.has(k) || odd(p)) return fail(404, 'この人のポスターは見られません');
-    // 最高打率: 残っている2つの人生(いちばん上まで行った人生・最多安打の人生)のうち高いほう
-    const hb = { h: p.best.h, ab: p.ba?.h?.ab || 0 }, t = p.top && avgOf(p.top) >= avgOf(hb) ? p.top : hb;
-    return { code: 200, body: { ok: true, name: p.n, bat: sideName(p.top), pf: p.pf || null, h1: t.h || 0, ab: t.ab || 0, h: p.best.h, hr: p.best.hr } };
+    return { code: 200, body: { ok: true, name: p.n, bat: sideName(p.top), pf: p.pf || null, ...bestOf(p) } };
   }
   function top({ span, cat, pid }) {
     if (!['week', 'life'].includes(span) || !(CATS.includes(cat) || (cat === 'top' && span === 'life'))) return fail(400, '部門が正しくありません');
@@ -405,7 +409,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     let rank = 0;
     const list = rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || cat === 'top' || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, k: r[0], name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
     const i = id ? rows.findIndex((r) => r[0] === id) : -1;
-    return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i, cat === 'top'), ...(id && players.get(id)?.hy ? { hy: players.get(id).hy } : {}), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}) } };
+    return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i, cat === 'top'), ...(id && players.get(id)?.hy ? { hy: players.get(id).hy } : {}), ...(id && players.has(id) ? { my: bestOf(players.get(id)) } : {}), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}) } };
   }
   /** 到達点ごとの人数(名前は出さない)。順位に出ない人は数えない */
   function reach() {
