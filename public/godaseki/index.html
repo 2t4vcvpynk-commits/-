@@ -211,7 +211,8 @@ h1 span{color:var(--led)}
 #dyPanel{z-index:7;padding:0;background:#000}#dyPanel [hidden]{display:none}#dyDate{margin:10px 0 0;color:var(--led);font-weight:700;font-size:14px}.dyP{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.dyP b{font:900 40px/1.25 "Zen Kaku Gothic New",sans-serif}.dyP span{font-size:15px;color:#d5dad5}
 #dyRule{margin:8px 0 16px;font-size:15px;line-height:1.7;color:#e6ebe6}#dySide{margin:0 0 8px}#dySide button{border:1.5px solid #3a423d;background:#0a0d0b}#dySide button.on{border-color:var(--led);color:var(--led)}
 #dyPanel .btn.go{flex:none;margin:0;min-height:54px;border-radius:6px;font-size:18px;font-weight:900;color:#1b1206;background:var(--led)}
-.dyV{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:end;gap:6px;margin:10px 0 4px}.dyV i{font:700 64px/.9 Oswald,sans-serif;color:#ffd36b}.dyV small{font-size:20px;font-weight:700;color:#ffd36b}.dyV p{margin:0 0 2px 10px;font-size:15px;color:#e6ebe6}#dyLeft{margin:10px 0 4px;font-size:14px;color:#aeb6b0;text-align:center}
+.dyV{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:end;gap:6px;margin:10px 0 4px}.dyV i{font:700 64px/.9 Oswald,sans-serif;color:#ffd36b}.dyV small{font-size:20px;font-weight:700;color:#ffd36b}.dyV p{margin:0 0 2px 10px;font-size:15px;color:#e6ebe6}#dyFree{display:block;width:100%;min-height:58px;margin-top:8px;padding:8px 14px;border:1.5px solid var(--led);border-radius:6px;text-align:center}#dyFree b{display:block;font:900 17px/1.35 "Zen Kaku Gothic New",sans-serif;color:#fff}#dyFree small{display:block;font:500 12px/1.4 "Zen Kaku Gothic New",sans-serif;color:#aeb6b0}#dyFree:active{opacity:.7}
+#dyLeft{margin:10px 0 4px;font-size:14px;color:#aeb6b0;text-align:center}
 #dyBody{margin-top:14px}#dyBody em.v{color:#ffd36b}#dyBody em.v span{margin:0 0 0 3px}#dyBody .pv{margin:0 0 8px;font-size:14px}#dyBody .pv b{color:#fff}#dyBody li{padding:5px 0;row-gap:0}#dyBody li small{grid-column:2/3}#dyBody li em{grid-row:1/3;grid-column:3}
 .nm{width:min(400px,100%)}.nm p{margin:8px 0;font-size:15px;color:#d5dad5}#nmErr{color:#ff8a7a;min-height:1.5em}
 #nmIn{width:100%;height:56px;padding:0 14px;border:1.5px solid #fff;border-radius:6px;background:#000;color:#fff;font:700 22px "Zen Kaku Gothic New",sans-serif;user-select:text;-webkit-user-select:text;touch-action:auto}#nmForm .btn.go{margin:0;border-radius:6px;min-height:54px}#nmNo{display:block;width:100%}
@@ -362,7 +363,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
     <p id="dyDate"></p>
     <div class="dyP"><b id="dyName"></b><span id="dyRole"></span></div>
     <p id="dyRule">全員が、同じ投手の同じ球を打つ。挑戦は1日1回。<br>単打1、二塁打2、三塁打3、本塁打4、四球1。<br>塁の合計で競い、並んだら飛距離の勝負。</p>
-    <div id="dyRes" hidden><div class="dyV"><i id="dyV"></i><small>塁</small><p id="dyL"></p></div><div class="rsSh"><a id="dyX" target="_blank" rel="noopener" href="https://x.com/">Xで共有</a></div><p id="dyLeft"></p></div>
+    <div id="dyRes" hidden><div class="dyV"><i id="dyV"></i><small>塁</small><p id="dyL"></p></div><div class="rsSh"><a id="dyX" target="_blank" rel="noopener" href="https://x.com/">Xで共有</a></div><button id="dyFree"><b></b><small>何度でも打てる。順位には関係しない</small></button><p id="dyLeft"></p></div>
     <div class="side" id="dySide"><button data-b="L">左打席</button><button data-b="R">右打席</button></div>
     <button class="btn go" id="dyGo"></button>
     <div id="dyBody" aria-live="polite"></div>
@@ -608,7 +609,7 @@ const PGROUP=['少年野球・中学','高校','大学・社会人・草野球',
 const DAYP=[{id:'hebizuka',g:3,n:'蛇塚',role:'変則サイドスローの左腕',cm:179,fb:131,sig:.075,mv:1.12,zone:.62,lefty:1,form:'snake',mu:-.15,tempo:[1.55,2.7],mix:{SL:34,CU:24,CH:18,SI:14,FB:10},look:{shirt:'#2c2440',pants:'#d9d7de',hat:'#17122a',sock:'#17122a',ink:'#c6e04a',ink2:'#0c0918',word:'VIPER',num:'44',mullet:1,hair:'#120e0c'}}];
 [...DIFF,...DAYP].forEach(d=>{d.sc=d.cm/180;d.rel=REL[d.form];d.brk=FBRK[d.form];d.intro=[d.n,`${d.role} ・ ${d.cm}cm ・ ${d.lefty?'左':'右'}投げ`];});
 const PIX=id=>DIFF.findIndex(d=>d.id===id);
-const LV=()=>G&&G.mode==='daily'?DYC.p:typeof FR!=='undefined'&&freeOn()?DIFF[FR.i]:DIFF[Math.max(0,Math.min(DIFF.length-1,G&&G.mode==='career'?G.cLv:(opt.lv??17)))];
+const LV=()=>G&&G.mode==='daily'?DYC.p:G&&G.mode==='game'&&G.dp?G.dp.p:typeof FR!=='undefined'&&freeOn()?DIFF[FR.i]:DIFF[Math.max(0,Math.min(DIFF.length-1,G&&G.mode==='career'?G.cLv:(opt.lv??17)))];
 /* キャリア: 1ステージ=1試合5打席。結果しだいで、その場所ならではの3本の道(上・真ん中・下)のどれかへ進む。
    ND(id, 名前, 丸の中の文字(|で改行), 何編, 試合名, 年齢(0=前から+2歳。40歳で引退), 全体マップの列, 合格ラインの厳しさ0〜3, 球場, 出てくる投手, ユニフォーム(TEAMのキー), 説明, [[次のid, 見出し, 本文, (別名)]×3])
    下の道は「打てなかった人が実際に行きそうな所」にすること */
@@ -1407,7 +1408,7 @@ Object.assign(THEMES,{school:TH('day',{park:'school',dirt:2,dcol:'#84694a'}),riv
 THEMES.koshien.park='kosh';THEMES.mlb.park=THEMES.ws.park='mega';
 const PARKLIST=[['auto','おまかせ'],['school','学校の校庭'],['river','河川敷'],['nightpark','深夜の公園'],['pref','県営球場'],['campus','大学の球場'],['koshien','夏の聖地'],['ocean','南国の球場'],['brick','アメリカの田舎'],['dome','ドーム'],['night','満員のナイター'],['mlb','メジャーの巨大球場']];
 for(const k in THEMES)THEMES[k].key=k;
-function curTheme(){if(freeOn())return THEMES[FR.th]||THEMES.night;if(resOn())return RES.th;if(titleOn())return THEMES.night;if(G.mode==='daily')return THEMES[DYC.th]||THEMES.night;if((G.mode==='career'||G.mode==='pcareer')&&!car.over)return THEMES[NODES[car.node].th]||THEMES.night;if(G.mode==='game')return THEMES[opt.th==='auto'?AUTOTH[LV().g]:opt.th]||THEMES.night;return THEMES.night;}
+function curTheme(){if(freeOn())return THEMES[FR.th]||THEMES.night;if(resOn())return RES.th;if(titleOn())return THEMES.night;if(G.mode==='daily')return THEMES[DYC.th]||THEMES.night;if(G.mode==='game'&&G.dp)return THEMES[G.dp.th]||THEMES.night;if((G.mode==='career'||G.mode==='pcareer')&&!car.over)return THEMES[NODES[car.node].th]||THEMES.night;if(G.mode==='game')return THEMES[opt.th==='auto'?AUTOTH[LV().g]:opt.th]||THEMES.night;return THEMES.night;}
 const AUTOTH=['river','pref','campus','night','mlb'];
 let skyKey='';function applySky(th){auTheme(th.au||th.key);const k=th.sky.join();if(k===skyKey)return;skyKey=k;document.body.style.background=`linear-gradient(${th.sky[0]} 0%,${th.sky[1]} 40%,${th.sky[2]} 55%,#0b1220 100%)`;}
 /* ---------- 3D (engine.js) ---------- */
@@ -1540,7 +1541,7 @@ function titleBatter(now){const u=ttlSwing(now),dur=330;if(u<0||u>dur*3.6){ttlSw
 const titleCam=now=>{const t=(now-ttlT)/1000,e=1-Math.exp(-t/2.2),w=Math.sin(t*.11)*.12;return {x:2.5+w,y:.36,z:-3.25+.45*e,yaw:-.86-w*.2,pitch:-.17};};
 function titleGrade(now){const t=(now-ttlT)/1000-.35;let k=0;for(let i=0;i<5;i++)k+=Math.max(0,Math.min(1,(t-i*.3)/.12))/5;return [.05+.47*k,.36];}
 function subPage(id){const was=!$('freeSec').hidden;$('title').classList.toggle('free',id==='freeSec');for(const k of ['homeSec','freeSec','howSec'])$(k).hidden=k!==id;$('title').classList.toggle('sub',id!=='homeSec');if(id==='freeSec')freeOpen();else if(was){G.mode='title';if(id==='homeSec')titleGo();}}
-function showHome(){subPage('homeSec');$('ptypes').classList.remove('on');G.mode='title';car=opt.role==='P'?carP:carB;showHomeNote();$('title').classList.add('on');titleGo();}
+function showHome(){G.dp=null;subPage('homeSec');$('ptypes').classList.remove('on');G.mode='title';car=opt.role==='P'?carP:carB;showHomeNote();$('title').classList.add('on');titleGo();}
 $('goFree').addEventListener('click',()=>subPage('freeSec'));$('goHow').addEventListener('click',()=>subPage('howSec'));
 for(const k of ['backHome','backHow'])$(k).addEventListener('click',()=>subPage('homeSec'));
 $('sndNote').hidden=!(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);/* マナーモードでゲームの音が消えるのはiPhone・iPadだけ */
@@ -1779,7 +1780,7 @@ let dyBusy=false;async function dyPump(n=0){const q=store.get('dayQ',null);if(!q
   if(x.ok&&x.me&&DYC&&DYC.s.d===q.day){DYC.s.rk={rank:x.me.rank,of:x.me.of};dySave();if(RES&&RES.day&&resOn())dyLine();else dyNote();}}
 let dyN=0;async function dyOpen(){const c=dyLoad(),k=++dyN;if(!c)return;const s=c.s,n=s.log.length,on=n||s.n,D=new Date(c.d*864e5);$('dyDate').textContent=`${D.getUTCMonth()+1}月${D.getUTCDate()}日 ・ No.${c.no}`;$('dyName').textContent=c.p.n;$('dyRole').textContent=c.p.role;
   $('dyRule').hidden=!!s.done;$('dySide').hidden=!!on||!!s.done;$('dyGo').hidden=!!s.done&&!DY_TRY;$('dyGo').textContent=s.done?'もう一度試す（確認用）':on?`${n+1}打席目から続ける`:'挑戦する';$('dyRes').hidden=!s.done;
-  if(s.done){const p=dySum(s),h=Math.ceil((864e5-(Date.now()+324e5)%864e5)/6e4);$('dyV').textContent=p.v;$('dyL').textContent=`${lineOf(p)}${dyFar(s)?` ・ 最長${dyFar(s)}m`:''}`;$('dyX').href=xLink(dyTweet());$('dyLeft').textContent=`次の投手まで ${h>=60?`${Math.floor(h/60)}時間`:''}${h%60}分`;}
+  if(s.done){const p=dySum(s),h=Math.ceil((864e5-(Date.now()+324e5)%864e5)/6e4);$('dyV').textContent=p.v;$('dyL').textContent=`${lineOf(p)}${dyFar(s)?` ・ 最長${dyFar(s)}m`:''}`;$('dyX').href=xLink(dyTweet());$('dyFree').firstElementChild.textContent=`${c.p.n}とフリー対戦`;$('dyLeft').textContent=`次の投手まで ${h>=60?`${Math.floor(h/60)}時間`:''}${h%60}分`;}
   sideUI();$('dyPanel').classList.add('on');const B=$('dyBody'),M=$('dyMe');B.innerHTML='';M.textContent='';M.hidden=!RK.on;if(!RK.on)return;
   B.innerHTML='<p>順位を読み込んでいます…</p>';const x=await rkApi('daily',{pid:RK.pid,day:c.d});if(k!==dyN)return;if(!x.ok){B.firstChild.textContent=x.why;return;}
   const bt=e=>`<span class="bt${e.bat==='左'?' l':''}">${escH(e.bat)}</span>`,ln=e=>`<small>${+e.ab}打数${+e.h}安打 ${+e.hr}本 ${+e.bb}四球${e.far>0?` ・ 最長${+e.far}m`:''}</small>`;
@@ -1787,6 +1788,9 @@ let dyN=0;async function dyOpen(){const c=dyLoad(),k=++dyN;if(!c)return;const s=
   if(!RK.name)M.innerHTML='<button data-n>名前を決めて順位に載せる</button>';else M.innerHTML=x.me?`<b>${+x.me.rank}位</b>${bt(x.me)}${escH(RK.name)} ・ ${+x.me.v}塁<small>${+x.me.of}人中</small>`:`${escH(RK.name)}<small>${s.done?'記録を送っています':'今日はまだ挑戦していません'}</small>`;}
 function dyStart(){let c=dyLoad();if(!c||c.s.done&&!DY_TRY)return;if(c.s.done)c.s=dyNew(c.d);const s=c.s;if(s.bat)opt.bat=s.bat;else s.bat=opt.bat==='L'?'L':'R';store.set('opt',opt);dySave();audio();dyN++;for(const k of ['dyPanel','title'])$(k).classList.remove('on');
   G.introSeen=false;G.mode='daily';G.b=s.b;G.s=s.s;G.pitch=null;setCamBase();setHint();sideUI();updBoard();$('hint').classList.add('on');nextPitch();}
+/* 挑戦が終わった人だけ、その日の投手と何度でも。球は毎回ちがい、今日の順位には送らない */
+function dyFree(){const c=dyLoad();if(!c||!c.s.done)return;audio();dyN++;for(const k of ['dyPanel','title'])$(k).classList.remove('on');G.introSeen=false;G.mode='game';G.dp=dyOf(c.d);G.b=0;G.s=0;G.pitch=null;setCamBase();setHint();sideUI();updBoard();$('hint').classList.add('on');nextPitch();}
+$('dyFree').addEventListener('click',dyFree);
 $('goDay').addEventListener('click',()=>{audio();dyOpen();});$('dyClose').addEventListener('click',()=>{dyN++;$('dyPanel').classList.remove('on');dyNote();});$('dyGo').addEventListener('click',dyStart);
 $('dySide').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;opt.bat=b.dataset.b;store.set('opt',opt);sideUI();});$('dyMe').addEventListener('click',e=>{if(e.target.closest('[data-n]'))nmOpen();});
 dyUp=1;dyNote();
@@ -1811,7 +1815,7 @@ $('cpGo').addEventListener('click',()=>{audio();$('cpStats').hidden=false;if(G.c
 function setHint(){$('hint').textContent=isPitch()?(G.mode==='sko'?'ボードをドラッグで狙い、押して足を上げ、上にはじいて投げる':'ミットをドラッグで構え、押して足を上げ、上にはじいて投げる'):'ドラッグで構えて、離してスイング';}
 $('cpRestart').addEventListener('click',()=>{resetCar();phaseIntro();});
 $('cpHome').addEventListener('click',()=>{$('carPanel').classList.remove('on');showHome();});
-$('startBtn').addEventListener('click',()=>{if(opt.mode==='game'&&!unlocked(FR.i))return;audio();G.introSeen=false;G.mode=opt.mode;if(G.mode==='bc')bcNew();if(G.mode==='sko'){skoNew();G.pg=newPG();PG.tgt={x:0,y:.85};}if(G.mode==='pgame'){G.pg=newPG();PG.tgt={x:0,y:.75};}G.b=0;G.s=0;G.pitch=null;setCamBase();setHint();
+$('startBtn').addEventListener('click',()=>{if(opt.mode==='game'&&!unlocked(FR.i))return;audio();G.introSeen=false;G.dp=null;G.mode=opt.mode;if(G.mode==='bc')bcNew();if(G.mode==='sko'){skoNew();G.pg=newPG();PG.tgt={x:0,y:.85};}if(G.mode==='pgame'){G.pg=newPG();PG.tgt={x:0,y:.75};}G.b=0;G.s=0;G.pitch=null;setCamBase();setHint();
   $('title').classList.remove('on');updBoard();$('hint').classList.add('on');nextPitch();});
 $('modeBtn').addEventListener('click',()=>{$('menu').classList.remove('on');if(G.mode==='career'||G.mode==='pcareer'){G.b=0;G.s=0;}if(G.st==='pwind'||(isPitch()&&(G.st==='windup'||G.st==='pitch')))G.st='paim';G.st='title';$('bcMsg').classList.remove('on');hideBanner();$('gun').classList.remove('on');$('mini').classList.remove('on');showHome();});
 function renderMenu(){if(G.mode==='daily'){const s=DYC.s;$('statGrid').innerHTML=phStatsHTML(dySum(s),'今日の');$('logList').innerHTML=s.log.map((l,i)=>`<li class="done"><span>第${i+1}打席</span><em>${escH(l)}</em></li>`).join('');return;}if(G.mode==='pgame'){const g=G.pg;$('statGrid').innerHTML=[[g.outT?(g.r*27/g.outT).toFixed(2):'-.--','防御率'],[g.k,'奪三振'],[g.h,'被安打'],[g.r,'失点'],[ipStr(g.outT),'投球回'],[g.bb,'四球'],[g.hr,'被本塁打'],[g.pc,'球数']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');$('logList').innerHTML='';return;}
@@ -1822,7 +1826,7 @@ function renderMenu(){if(G.mode==='daily'){const s=DYC.s;$('statGrid').innerHTML
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   $('logList').innerHTML=stats.log.length?stats.log.map(r=>`<li><span>${esc(r.l)}</span><em>${esc(r.p)}</em></li>`).join(''):'<li><span>まだ打席がありません</span></li>';}
 let pausedState=null;
-$('menuBtn').addEventListener('click',()=>{renderMenu();$('optVol').value=opt.vol;$('volOut').textContent=opt.vol;$('autoNote').textContent=`自動補正中:タイミング ${opt.lagAuto>=0?'+':''}${Math.round(opt.lagAuto)}ms / 高さ ${opt.yAuto>0?'-':'+'}${Math.abs(opt.yAuto*100).toFixed(1)}cm(振るたびにクセを学習)`;$('freeMenu').hidden=G.mode==='daily'||G.mode==='career'||G.mode==='pcareer'||G.mode==='sko';$('bcMenu').hidden=G.mode!=='bc';$('optGuide').checked=opt.guide!==false;$('optAna').checked=opt.ana;$('optLag').value=opt.lag;$('lagOut').textContent=opt.lag+'ms';$('menu').classList.add('on');});
+$('menuBtn').addEventListener('click',()=>{renderMenu();$('optVol').value=opt.vol;$('volOut').textContent=opt.vol;$('autoNote').textContent=`自動補正中:タイミング ${opt.lagAuto>=0?'+':''}${Math.round(opt.lagAuto)}ms / 高さ ${opt.yAuto>0?'-':'+'}${Math.abs(opt.yAuto*100).toFixed(1)}cm(振るたびにクセを学習)`;$('freeMenu').hidden=G.mode==='daily'||!!G.dp||G.mode==='career'||G.mode==='pcareer'||G.mode==='sko';$('bcMenu').hidden=G.mode!=='bc';$('optGuide').checked=opt.guide!==false;$('optAna').checked=opt.ana;$('optLag').value=opt.lag;$('lagOut').textContent=opt.lag+'ms';$('menu').classList.add('on');});
 $('resumeBtn').addEventListener('click',()=>{$('menu').classList.remove('on');if(G.st==='ready'||G.st==='windup'||G.st==='pitch'||G.st==='pwind')nextPitch();});
 $('autoReset').addEventListener('click',()=>{opt.lagAuto=0;opt.yAuto=0;store.set('opt',opt);$('autoNote').textContent='自動補正をリセットしました';});
 $('resetBtn').addEventListener('click',()=>{stats=blankStats();store.set('stats',stats);G.paN=1;G.b=0;G.s=0;updBoard();renderMenu();});
