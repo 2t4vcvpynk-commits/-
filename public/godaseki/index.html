@@ -62,7 +62,7 @@ body.boot canvas{visibility:hidden}body.boot #homeSec{opacity:0;pointer-events:n
 #hrV{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 75% 60% at 50% 55%,transparent 35%,rgba(0,0,0,.78) 100%)}#hrV.on{animation:hrV 1.35s linear}@keyframes hrV{0%{opacity:0}7%,58%{opacity:1}100%{opacity:0}}
 #mini{right:10px;bottom:max(12px,env(safe-area-inset-bottom));width:132px;height:132px;opacity:0;transition:opacity .3s;border-radius:10px;background:rgba(6,10,8,.7);border:1px solid #2a2f2c}
 #mini.on{opacity:1}body.lh #mini,body.lh #flip{right:auto;left:10px}
-.side{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}#frSide{margin:8px 20px 0}#mapInfo #mpSide{margin-top:auto}#mapInfo #mpSide+#mpUp+.btn.go{margin-top:0}.side button{min-height:46px;border:1.5px solid #3a423d;border-radius:6px;background:rgba(6,8,7,.72);color:#aeb6b0;font:700 16px "Zen Kaku Gothic New",sans-serif;cursor:pointer}.side .on{border-color:var(--led);color:#ffd36b;background:#1a1306}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}#frSide{margin:8px 20px 0}#mapInfo #mpSide{margin-top:auto}#mapInfo #mpSide p{font-size:16px;font-weight:700;color:#fff;margin:0 0 10px}#mapInfo #mpSide small{display:block;font-size:13px;font-weight:500;color:#aeb6b0;margin-top:2px}#mpSide .side{margin:0}#mpSide .side button{min-height:56px;font-size:18px;font-weight:900;background:var(--led);border-color:var(--led);color:#1b1206}#mapInfo:has(#mpSide:not([hidden])) #mpGo{display:none}.side button{min-height:46px;border:1.5px solid #3a423d;border-radius:6px;background:rgba(6,8,7,.72);color:#aeb6b0;font:700 16px "Zen Kaku Gothic New",sans-serif;cursor:pointer}.side .on{border-color:var(--led);color:#ffd36b;background:#1a1306}
 #cutB{position:fixed;inset:0;z-index:1;pointer-events:none;background:#000;opacity:0}#cutB.on{animation:cutB .45s ease-out}@keyframes cutB{from{opacity:1}to{opacity:0}}
 #flip{position:fixed;z-index:3;right:10px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 142px);width:132px;min-height:50px;padding:0;border:1.5px solid var(--led);border-radius:10px;background:rgba(26,19,6,.88);color:#ffd36b;font:900 15px "Zen Kaku Gothic New",sans-serif;cursor:pointer;touch-action:manipulation;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility 0s .2s}#flip{line-height:1.25}#flip.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}#flip:active{background:var(--led);color:#1b1206}
 #ptypes{left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:none;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:auto;padding:0 64px 0 10px;z-index:3}
@@ -384,7 +384,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
     <h2 id="mpTitle"></h2>
     <p id="mpText"></p>
     <p id="mpSub"></p>
-    <div id="mpSide" class="side" hidden><button data-b="L">左打席</button><button data-b="R">右打席</button></div>
+    <div id="mpSide" hidden><p>どちらの打席に立つ？<small>この人生が終わるまで変えられません</small></p><div class="side"><button data-b="L">左打席</button><button data-b="R">右打席</button></div></div>
     <div id="mpUp" hidden><b>ひとつ伸ばす</b><div><button data-u="um"><span>ミート</span><small>芯に当たりやすくなる</small><i><u></u><s></s></i></button><button data-u="up"><span>パワー</span><small>打球が強くなる</small><i><u></u><s></s></i></button></div></div>
     <button class="btn go" id="mpGo"></button>
     <div class="seg two"><button id="mpHome">タイトルへ</button><button id="mpRestart">最初からやり直す</button></div>
@@ -748,8 +748,8 @@ const TOPS={};for(const x of `18:END_dendo=メジャー_殿堂入り 17:END_cham
 const topOf=ids=>ids.reduce((a,k)=>TOPS[k]&&(!a||TOPS[k][0]>a[0])?TOPS[k]:a,null);
 const STEP=3,/* 社会に出てからは3年ごとに1試合 */RETIRE_AGE=40,GPA=5,GAMES=1,ROWS=3;
 const blankPh=()=>({pa:0,ab:0,h:0,tb:0,hr:0,bb:0,k:0});
-const blankCar=()=>({bat:opt.bat==='L'?'L':'R',node:'kid',game:1,gpa:0,ph:blankPh(),gl:[],cnt:{farm:0,ichi:0,mlb:0,indep:0},v:4,age:12,path:[],tot:blankPh(),over:null,endT:'',endX:''});
-const loadCar=(b,k)=>{const o=store.get(k,null);return o?Object.assign(b,{v:0,age:0},o,/* 左打ちができる前からの人生は右打ち */o.bat?{}:{bat:'R'}):b;};
+const blankCar=()=>({bat:null,node:'kid',game:1,gpa:0,ph:blankPh(),gl:[],cnt:{farm:0,ichi:0,mlb:0,indep:0},v:4,age:12,path:[],tot:blankPh(),over:null,endT:'',endX:''});
+const loadCar=(b,k)=>{const o=store.get(k,null);return o?Object.assign(b,{v:0,age:0},o,/* 打席を決めた印がない保存は、もう打っていれば今の打席(なければ右)で確定、まだなら選び直し */o.batOK?{}:(o.path||[]).length||o.gpa||(o.ph||{}).pa||o.over?{bat:o.bat||'R',batOK:1}:{bat:null}):b;};
 let carB=loadCar(blankCar(),'career');carB.role='B';
 const blankPhP=()=>({bf:0,outs:0,k:0,h:0,bb:0,hr:0,r:0,pa:0});
 const blankCarP=()=>({role:'P',node:'kid',game:1,gpa:0,pg:null,ph:blankPhP(),gl:[],cnt:{farm:0,ichi:0,mlb:0,indep:0},v:4,age:12,path:[],tot:blankPhP(),over:null,endT:'',endX:''});
@@ -1531,10 +1531,11 @@ function mapInfo(k,t,x,sub){$('mpKick').textContent=k;$('mpTitle').textContent=t
 /* 進路が決まるたびに1つだけ。選ぶまで次の打席には進めない */
 /* 能力は数字を出さず、横長のゲージで見せる。一つの人生で伸ばせるのは最大12回なので、全部振ると満タンになる */
 const upPct=n=>Math.min(100,28+6*n);
-/* 打席: 新しい人生の最初の打席に入る前だけ選べる。フリー打席はいつでも */
-const sideOpen=()=>car.role!=='P'&&!car.over&&!car.path.length&&!car.gpa&&!car.ph.pa;
-function sideUI(){for(const [id,v] of [['mpSide',car.bat],['frSide',opt.bat]])$(id).querySelectorAll('button').forEach(b=>{const on=(v==='L'?'L':'R')===b.dataset.b;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});document.body.classList.toggle('lh',lhb());}
-for(const id of ['mpSide','frSide'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;audio();opt.bat=b.dataset.b;store.set('opt',opt);if(sideOpen()){car.bat=opt.bat;saveCar();}if(freeOn())setCamBase();sideUI();renderBcPick();});
+/* 打席: 人生を始めるときに選び、その人生が終わるまで変えられない。フリー打席はいつでも変えられる */
+const sideOpen=()=>car.role!=='P'&&!car.over&&!car.batOK;
+function sideUI(){for(const [id,v] of [['frSide',opt.bat]])$(id).querySelectorAll('button').forEach(b=>{const on=(v==='L'?'L':'R')===b.dataset.b;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});document.body.classList.toggle('lh',lhb());}
+$('mpSide').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b||!sideOpen()||$('mapPanel').classList.contains('wait'))return;audio();car.bat=b.dataset.b;car.batOK=1;saveCar();sideUI();startStage();});
+$('frSide').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;audio();opt.bat=b.dataset.b;store.set('opt',opt);if(freeOn())setCamBase();sideUI();renderBcPick();});
 function upShow(){$('mpSide').hidden=!sideOpen();sideUI();const b=$('mpUp');b.hidden=!!car.over||!car.pk&&!car.path.length;if(b.hidden)return;b.classList.toggle('see',!car.pk);
   for(const k of ['um','up']){const e=b.querySelector(`[data-u=${k}]`),n=car[k]||0;e.className='';e.disabled=!car.pk;const s=e.querySelector('s');s.style.transition='none';s.style.width=upPct(n)+'%';void s.offsetWidth;s.style.transition='';e.querySelector('u').style.width=upPct(n+1)+'%';}}
 $('mpUp').addEventListener('click',ev=>{const e=ev.target.closest('[data-u]');if(!e||!car.pk||$('mapPanel').classList.contains('wait'))return;audio();car.pk=0;car[e.dataset.u]=(car[e.dataset.u]||0)+1;saveCar();
@@ -1591,7 +1592,7 @@ function phaseIntro(){openMap();}
 $('ovr').addEventListener('pointerdown',()=>{if(ovr){const z=ovr.grow+ovr.hold,t=performance.now()-ovr.t0;if(t<z)ovr.t0-=z-t;}});
 function startStage(){G.introSeen=false;G.swapP=false;$('mapPanel').classList.remove('on');$('carPanel').classList.remove('on');G.mode=car.role==='P'?'pcareer':'career';G.b=0;G.s=0;G.carPending=null;pickCLv();
   if(car.role==='P'){if(!car.pg)car.pg=newPG();G.pg=car.pg;G.pitch=null;}setCamBase();setHint();updBoard();$('hint').classList.add('on');nextPitch();}
-$('mpGo').addEventListener('click',()=>{audio();if($('mapPanel').classList.contains('wait'))return;if(car.over)showEnd();else if(car.pk&&car.role!=='P')upShow();else startStage();});
+$('mpGo').addEventListener('click',()=>{audio();if($('mapPanel').classList.contains('wait'))return;if(car.over)showEnd();else if(sideOpen()||car.pk&&car.role!=='P')upShow();else startStage();});
 $('mpRestart').addEventListener('click',()=>{resetCar();openMap();});
 $('mpHome').addEventListener('click',()=>{clearTimeout(mapT);clearTimeout(mapT2);$('mapPanel').classList.remove('on','wait');showHome();});
 function showEnd(){if(car.role!=='P'){showLifeEnd();return;}cpShow(`${ageOf()} ・ 野球人生の終わり`,txR(car.endT),txR(car.endX),'通算 '+lineOf(car.tot),'もう一度生まれ変わる',false,phStatsHTML(car.tot,'通算'));G.carAction='new';}
