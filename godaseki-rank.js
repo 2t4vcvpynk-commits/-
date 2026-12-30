@@ -44,6 +44,20 @@ function walk(ids) {
   }
   return { at: ids[ids.length - 1], age, top, vis };
 }
+/** 1試合目から全部の打席の並びをたどり直す。進路が結果と合わない・途中で終わっているはずなら null */
+function replay(ids, logs) {
+  let at = 'kid', age = 12, vis = {}, top = null, over = false;
+  const sum = zero();
+  for (let i = 0; i < logs.length; i++) {
+    const was = ids[i];
+    if (over || (was !== at && !(i && TREE.old[ids[i - 1]]?.includes(was)))) return null;
+    top = higher(top, was);
+    const nx = nextNode(was, age, logs[i], vis);
+    for (const x of logs[i]) for (const k of CODES[x]) sum[k]++;
+    at = nx.at; age = nx.age ?? age; vis = nx.vis; over = nx.over; top = higher(top, nx.reach);
+  }
+  return { ...sum, n: logs.length, at, age, vis, over, top };
+}
 const higher = (a, b) => (b && TREE.tops[b] && (!a || TREE.tops[b][0] > TREE.tops[a][0]) ? b : a);
 /** 到達点に添える成績。1試合は必ず5打席なので、打数=打席-四球 */
 const statOf = (c) => ({ h: c.h, ab: c.n * PA - c.bb, hr: c.hr, bb: c.bb });
@@ -68,6 +82,18 @@ function fillTop(p) {
 }
 /** ベストナインの順位: 到達点 → 打率 → 安打数(安打数の部門と同じ顔ぶれにならないよう、打率を先に見る) */
 const NINE = 9;
+const SWAP = 5 * 60e3; // 起動からこの間は、入れ替わる前のサーバーがまだ書いているかもしれない
+/** 同じ人の記録が2つに分かれたとき(サーバーの入れ替え中など)、どちらの良い記録も失わないように合わせる */
+const gamesOf = (t) => ((t.ab || 0) + (t.bb || 0)) / PA;
+export function merge(a, b) {
+  if (!a || !b) return a || b;
+  const [x, y] = a.t >= b.t ? [a, b] : [b, a]; // x = 新しいほう
+  const p = { ...x, best: { ...x.best }, ba: { ...x.ba } };
+  for (const k of CATS) if ((y.best?.[k] || 0) > (p.best[k] || 0)) { p.best[k] = y.best[k]; if (y.ba?.[k]) p.ba[k] = y.ba[k]; }
+  if (x.life && y.life && x.life.id === y.life.id && (y.life.n || 0) > (x.life.n || 0)) p.life = y.life;
+  if (y.top && (!x.top || (x.top.l && x.top.l === y.top.l ? gamesOf(y.top) > gamesOf(x.top) : y.top.v > x.top.v))) p.top = y.top;
+  return p;
+}
 const avgOf = (s) => (s.ab > 0 ? Math.round((s.h / s.ab) * 1000) : 0);
 const topVal = (s) => TREE.tops[s.id][0] * 1e7 + avgOf(s) * 1000 + Math.min(999, s.h);
 const zero = () => ({ h: 0, hr: 0, bb: 0, k: 0 });
@@ -102,6 +128,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
   const dirty = new Set();
   const hidden = new Set(hide.split(',').map((s) => s.trim()).filter(Boolean));
   const hits = new Map();
+  const born = now();
   let ready = false, lastErr = '', boards = new Map(), flushing = null;
 
   async function redis(cmd) {
@@ -117,7 +144,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
       for (let i = 0; i < flat.length; i += 2) {
         try {
           const p = fillTop(JSON.parse(flat[i + 1])), m = players.get(flat[i]);
-          if (!m || p.t > m.t) { players.set(flat[i], p); n++; }
+          if (!m) { players.set(flat[i], p); n++; } else if (m.t !== p.t) { players.set(flat[i], merge(m, p)); dirty.add(flat[i]); n++; }
         } catch { /* 壊れた1件は飛ばす */ }
       }
       cur = String(next);
@@ -130,7 +157,14 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (flushing) return flushing;
     const ids = [...dirty].slice(0, 2000);
     ids.forEach((i) => dirty.delete(i));
-    flushing = redis(['HSET', KEY, ...ids.flatMap((i) => [i, JSON.stringify(players.get(i))])])
+    flushing = (async () => {
+      if (now() - born < SWAP) { // 上書きで消さないように、いま保存されている分と合わせてから書く
+        const cur = await redis(['HMGET', KEY, ...ids]);
+        ids.forEach((id, k) => { if (cur?.[k]) try { players.set(id, merge(players.get(id), fillTop(JSON.parse(cur[k])))); } catch { /* 壊れた1件は飛ばす */ } });
+        boards.clear();
+      }
+      return redis(['HSET', KEY, ...ids.flatMap((i) => [i, JSON.stringify(players.get(i))])]);
+    })()
       .then(() => { lastErr = ''; }, (e) => { ids.forEach((i) => dirty.add(i)); lastErr = whyOf(e); log('人生五打席ランキング: 保存に失敗', e.message); })
       .finally(() => { flushing = null; });
     return flushing;
@@ -144,7 +178,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
       }
     }
     // 入れ替わりで止まる前のサーバーが最後に書いた分を拾い直す
-    setTimeout(() => load().catch(() => {}), 90000).unref();
+    for (const ms of [90000, 240000]) setTimeout(() => load().catch(() => {}), ms).unref();
     setInterval(flush, flushMs).unref();
   }
 
@@ -152,6 +186,13 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
   const okSecret = (s) => typeof s === 'string' && /^[A-Za-z0-9_-]{20,64}$/.test(s);
   function wk(p) { const w = weekOf(now()); if (p.w !== w) { p.w = w; p.wk = zero(); } return p.wk; }
   function touch(id, p) { p.t = now(); players.set(id, p); dirty.add(id); }
+  /** 入れ替わった直後に来た知らない人は、保存先にいないか確かめてから受け付ける */
+  async function adopt(pid) {
+    if (!okSecret(pid) || now() - born > SWAP) return;
+    const id = idOf(pid);
+    if (players.has(id)) return;
+    try { const v = await redis(['HGET', KEY, id]); if (v && !players.has(id)) { players.set(id, fillTop(JSON.parse(v))); boards.clear(); } } catch { /* 読めなければ新しい人として扱い、書くときに合わせる */ }
+  }
   const fail = (code, why, extra) => ({ code, body: { ok: false, why, ...extra } });
 
   function setName({ pid, name }) {
@@ -165,38 +206,47 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     return { code: 200, body: { ok: true, name: c.name, id } };
   }
   /** 1試合(5打席)の結果を受け取る。合計は送らせず、打席の並びからサーバーが数える */
-  function addGame({ pid, life, seq, log: L, path, bat }) {
+  function addGame({ pid, life, seq, log: L, path, bat, logs }) {
     if (!okSecret(pid)) return fail(400, '記録IDが正しくありません');
     const id = idOf(pid), p = players.get(id);
     if (!p) return fail(409, '先に名前を決めてください');
     if (!Array.isArray(L) || L.length !== PA || !L.every((x) => typeof x === 'string' && Object.hasOwn(CODES, x))) return fail(400, '打席の記録が正しくありません');
     if (typeof life !== 'string' || !/^[A-Za-z0-9_-]{6,24}$/.test(life) || !Number.isInteger(seq) || seq < 1 || seq > MAX_GAMES) return fail(400, '試合の記録が正しくありません');
     const same = p.life && p.life.id === life;
-    if (same && seq <= p.life.g) return { code: 200, body: { ok: true, dup: true, me: mine(id) } }; // 送り直し
+    // 1試合目からの全打席が付いていれば、たどり直した数字をそのまま使う(途中が抜けていても元に戻る)
+    let full = null;
+    if (Array.isArray(logs) && logs.length === seq && Array.isArray(path) && path.length === seq && path.every((x) => typeof x === 'string' && Object.hasOwn(TREE.nodes, x))) {
+      const all = logs.map((x) => (typeof x === 'string' ? [...x] : []));
+      if (all.every((x) => x.length === PA && x.every((c) => Object.hasOwn(CODES, c))) && all[seq - 1].join() === L.join()) full = replay(path, all);
+    }
+    const fix = same && full && seq === p.life.g && (p.life.n ?? p.life.g) < seq; // 抜けていた分の送り直し
+    if (same && seq <= p.life.g && !fix) return { code: 200, body: { ok: true, dup: true, me: mine(id) } }; // 送り直し
     if (now() - (p.g || 0) < minGap) return fail(429, '試合が早すぎます', { retry: minGap });
-    if (same && p.life.over) return fail(400, 'この人生はもう終わっています');
+    if (same && p.life.over && !fix) return fail(400, 'この人生はもう終わっています');
     const c = same ? p.life : { id: life, g: 0, n: 0, ...zero(), prev: p.top || null, ...(bat === 'L' ? { s: 'L' } : {}) }; // 打席は人生の最初に決まる // 途中から参加した人生は、そこから数える
     const add = zero();
     for (const x of L) for (const k of CODES[x]) add[k]++;
     const w = wk(p);
-    c.n = (c.n ?? c.g) + 1; // この人生で数えた試合数
+    c.n = full ? full.n : (c.n ?? c.g) + 1; // この人生で数えた試合数
     p.ba ??= {};
-    for (const k of CATS) { c[k] += add[k]; w[k] += add[k]; }
+    for (const k of CATS) { const v = full ? full[k] : c[k] + add[k]; w[k] += Math.max(0, v - c[k]); c[k] = v; }
     for (const k of CATS) {
       // 記録を出した人生が続く間は、打てなかった試合の打数も足していく
       if (k in BA && (c[k] > p.best[k] || p.ba[k]?.l === life)) p.ba[k] = { l: life, ab: statOf(c).ab, ...sideOf(c) };
       p.best[k] = Math.max(p.best[k], c[k]);
     }
     // 到達点: 続きの試合はサーバーが計算した場所を使い、途中参加のときだけ送られた経歴を確かめて使う
-    let pos = seq === 1 ? { at: 'kid', age: 12, top: 'kid', vis: {} } : same && c.at && c.vis && seq === c.g + 1 ? c : null;
-    if (!pos && Array.isArray(path) && path.length === seq && path.every((x) => typeof x === 'string')) pos = walk(path);
+    if (full) { c.at = full.at; c.age = full.age; c.vis = full.vis; c.over = full.over; c.top = full.top; }
+    let pos = full ? null : seq === 1 ? { at: 'kid', age: 12, top: 'kid', vis: {} } : same && c.at && c.vis && seq === c.g + 1 ? c : null;
+    if (!full && !pos && Array.isArray(path) && path.length === seq && path.every((x) => typeof x === 'string')) pos = walk(path);
     if (pos) {
       const nx = nextNode(pos.at, pos.age, L, pos.vis);
       c.top = higher(higher(c.top || null, pos.top), nx.reach); c.at = nx.at; c.age = nx.age; c.over = nx.over; c.vis = nx.vis;
-    } else c.at = null;
+    } else if (!full) c.at = null;
     // 続いている人生の打率は上下するので、前の人生までの最高(prev)と毎回比べ直す
     if (c.prev === undefined) c.prev = p.top && p.top.l !== life ? p.top : null;
-    if (c.top) { const t = { id: c.top, l: life, ...statOf(c), ...sideOf(c) }; t.v = topVal(t); p.top = c.prev && c.prev.v >= t.v ? c.prev : t; }
+    // ベストナインは、1試合目から全部数えた人生だけ(抜けがあると打率が正しくない)
+    if (c.top && c.n === seq) { const t = { id: c.top, l: life, ...statOf(c), ...sideOf(c) }; t.v = topVal(t); p.top = c.prev && c.prev.v >= t.v ? c.prev : t; }
     c.g = seq; p.life = c; p.g = now();
     touch(id, p); boards.clear();
     return { code: 200, body: { ok: true, add, me: mine(id) } };
@@ -252,6 +302,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
       for await (const c of req) { s += c; if (s.length > 2000) { send(fail(413, '大きすぎます')); req.destroy(); return; } }
       let b; try { b = JSON.parse(s); } catch { b = null; }
       if (!b || typeof b !== 'object') return send(fail(400, '読み取れませんでした'));
+      if (route !== 'top') await adopt(b.pid);
       return send({ top, name: setName, game: addGame }[route](b));
     }
     return send(fail(404, 'ありません'));
