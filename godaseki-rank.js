@@ -15,28 +15,34 @@ const MAX_PLAYERS = 100000;
 // 進路の木と格付け(public/godaseki/index.html から書き出したもの)。結果から次の進路をサーバーでも計算して、到達点のうそを防ぐ
 const TREE = JSON.parse(fs.readFileSync(new URL('./godaseki-tree.json', import.meta.url), 'utf8'));
 const BASES = { 1: 1, 2: 2, 3: 3, 4: 4 };
-/** 打席の並びと今いる場所から、次の行き先 */
-export function nextNode(at, age, log) {
+/** 低迷したら早めに引退: 草野球まわりは一生で合わせて stay 試合まで。一軍より下で同じ場所に居座るのも stay 回まで */
+const bump = (vis, id) => { const v = { ...vis, [id]: (vis?.[id] || 0) + 1 }; if (TREE.low.includes(id)) v._low = (v._low || 0) + 1; return v; };
+const stuck = (to, vis) => { const n = TREE.nodes[to]; return !n.y && n.lv < 3 && ((vis[to] || 0) >= TREE.stay || (TREE.low.includes(to) && (vis._low || 0) >= TREE.stay)); };
+/** 打席の並びと今いる場所から、次の行き先。vis はこれまでに各所で出た試合数(いまの試合は含まない) */
+export function nextNode(at, age, log, vis0 = {}) {
+  const vis = bump(vis0, at);
   const n = TREE.nodes[at], need = TREE.needs[n.lv];
   const h = log.filter((x) => BASES[x]).length, tb = log.reduce((a, x) => a + (BASES[x] || 0), 0);
   const sc = h + 0.6 * (tb - h) + 0.45 * log.filter((x) => x === 'b').length - 0.1 * log.filter((x) => x === 'k').length + 1e-6;
   let g = 0; while (g < need.length && sc < need[g]) g++;
   const to = n.next[g];
-  if (to.startsWith('END_')) return { at: null, over: true, reach: to };
+  if (to.startsWith('END_')) return { at: null, over: true, reach: to, vis };
+  if (stuck(to, vis)) return { at: null, over: true, reach: null, vis };
   const a = TREE.nodes[to].y || Math.max(18, age) + 2;
-  return a >= TREE.retire ? { at: null, over: true, reach: null } : { at: to, age: a, over: false, reach: to };
+  return a >= TREE.retire ? { at: null, over: true, reach: null, vis } : { at: to, age: a, over: false, reach: to, vis };
 }
 /** 途中から参加した人の経歴が、木の上でつながっているか。つながっていれば今の場所と年齢と最高到達点 */
 function walk(ids) {
-  let age = 12, top = null;
+  let age = 12, top = null, vis = {};
   for (let i = 0; i < ids.length; i++) {
     const n = TREE.nodes[ids[i]];
-    if (!n || (i ? !TREE.nodes[ids[i - 1]].next.includes(ids[i]) : ids[i] !== 'kid')) return null;
+    if (!n || (i ? !(TREE.nodes[ids[i - 1]].next.includes(ids[i]) || TREE.old[ids[i - 1]]?.includes(ids[i])) : ids[i] !== 'kid')) return null;
     if (i) age = n.y || Math.max(18, age) + 2;
     if (age >= TREE.retire) return null;
     top = higher(top, ids[i]);
+    if (i < ids.length - 1) vis = bump(vis, ids[i]);
   }
-  return { at: ids[ids.length - 1], age, top };
+  return { at: ids[ids.length - 1], age, top, vis };
 }
 const higher = (a, b) => (b && TREE.tops[b] && (!a || TREE.tops[b][0] > TREE.tops[a][0]) ? b : a);
 /** 到達点に添える成績。1試合は必ず5打席なので、打数=打席-四球 */
@@ -175,11 +181,11 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
       p.best[k] = Math.max(p.best[k], c[k]);
     }
     // 到達点: 続きの試合はサーバーが計算した場所を使い、途中参加のときだけ送られた経歴を確かめて使う
-    let pos = seq === 1 ? { at: 'kid', age: 12, top: 'kid' } : same && c.at && seq === c.g + 1 ? c : null;
+    let pos = seq === 1 ? { at: 'kid', age: 12, top: 'kid', vis: {} } : same && c.at && c.vis && seq === c.g + 1 ? c : null;
     if (!pos && Array.isArray(path) && path.length === seq && path.every((x) => typeof x === 'string')) pos = walk(path);
     if (pos) {
-      const nx = nextNode(pos.at, pos.age, L);
-      c.top = higher(higher(c.top || null, pos.top), nx.reach); c.at = nx.at; c.age = nx.age; c.over = nx.over;
+      const nx = nextNode(pos.at, pos.age, L, pos.vis);
+      c.top = higher(higher(c.top || null, pos.top), nx.reach); c.at = nx.at; c.age = nx.age; c.over = nx.over; c.vis = nx.vis;
     } else c.at = null;
     if (c.top) { const v = topVal(c.top, c.h); if (v > (p.top?.v ?? -1)) p.top = { v, id: c.top, l: life, ...statOf(c) }; else if (p.top.l === life) Object.assign(p.top, statOf(c)); }
     c.g = seq; p.life = c; p.g = now();

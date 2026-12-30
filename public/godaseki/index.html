@@ -696,11 +696,11 @@ ND('ws','ワールドシリーズ','ワールド|シリーズ',E8,'ワールド�
  ['END_dendo','世界一、MVP、そして殿堂入り','近所のグラウンドから始まった野球人生は、永遠に残る。','殿堂|入り'],['END_champ','世界一の一員に','シャンパンの匂いのするロッカーで泣いた。','世界一'],['mlb','世界一には届かず','来年、もう一度ここへ戻ってくる。','あと|一歩']]);
 /* ---- 草野球・どん底 */
 ND('kusa','草野球','草野球','草野球編','市民リーグ',0,7,1,'river','ohba gen kuroda','kusa','平日は仕事、日曜は河川敷。まだ諦めきれない。',[
- ['kusaZ','草野球の全国大会へ','全国に、同じような大人が1万チームいた。'],['kusa','日曜の4番打者','相手の投手に「元選手?」と聞かれる。','日曜の|4番'],['kasen','チームに呼ばれなくなった','グループLINEの返事が来ない。']]);
+ ['kusaZ','草野球の全国大会へ','全国に、同じような大人が1万チームいた。'],['kusa','日曜の4番打者','相手の投手に「元選手?」と聞かれる。','日曜の|4番'],['END_kusa','チームに呼ばれなくなった','グループLINEの返事が来ない。日曜の朝は、寝て過ごす。','引退']]);
 ND('kusaZ','草野球 日本一決定戦','草野球|全国',"草野球編",'全国大会 決勝',0,8,1,'dome','ohba iwasaki gozen','kusa','決勝の舞台は、本物のドーム球場。',[
  ['tryout','会社を休んでトライアウトへ','誰にも言わず、新幹線に乗った。'],['crew','社会人クラブチームに誘われた','「うちで硬球、打ってみない?」'],['kusa','月曜の朝、いつもの電車へ','準優勝の盾が、鞄の中で鳴っている。']]);
 ND('kasen','河川敷の助っ人','河川敷',E9,'人数合わせの練習試合',0,7,1,'riverDusk','gen ohba','kasen','人数が足りない日だけ呼ばれる。観客はゼロ。',[
- ['kusa','草野球チームに誘われた','「来週も来てくれませんか」'],['kasen','また人数合わせ','借りたバットを、今日も返して帰る。','また|助っ人'],['yoru','日曜も働くことにした','河川敷の横を、配達のバイクで通る。']]);
+ ['kusa','草野球チームに誘われた','「来週も来てくれませんか」'],['kasen','また人数合わせ','借りたバットを、今日も返して帰る。','また|助っ人'],['END_quit','日曜も働くことにした','河川敷の横を、配達のバイクで通る。もうバットは持っていない。','引退']]);
 ND('yoru','深夜のバッティングセンター','深夜の|バッセン',E9,'午前三時の真剣勝負',0,8,1,'nightpark','gozen kuroda','yoru','夜勤明け、午前3時。まだ振っている自分がいる。',[
  ['tryout','動画がバズった','「この人は誰だ」と、球団からDMが届いた。'],['yoru','今夜も200円','この音を聞くと、眠れる気がする。','今夜も|200円'],['END_quit','店が閉店した','最後の一球を見送って、バットを置いた。','引退']]);
 /* 全体マップの配置: 列ごとに「上の道ほど上」に並べる */
@@ -712,6 +712,11 @@ const RETIRE={mlb:['END_mlb','メジャーリーガーとして引退','世界�
  shakai:['END_company','社会人野球の功労者として引退','会社の仲間が胴上げしてくれた。'],crew:['END_company','クラブチームの監督になった','明日からは、教える側だ。'],indep:['END_indep','独立リーグのレジェンド','背番号は永久欠番になった。'],kaigai:['END_indep','旅の終わり','7か国の言葉で「ホームラン」が言える。'],
  kusa:['END_kusa','生涯、草野球','40歳。来週の日曜も試合がある。'],kasen:['END_quit','バットを置いた','河川敷に、もう用はなかった。'],yoru:['END_kusa','バッティングセンターの店長になった','子どもたちに、構え方を教えている。']};
 Object.assign(RETIRE,{toshi:RETIRE.shakai,title:RETIRE.ichi,riha:RETIRE.farm,dfa:RETIRE.mlb,kusaZ:RETIRE.kusa,salary:['END_kusa','会社の野球部の監督になった','「昔、すごかったらしいよ」と新人が噂している。']});
+/* 低迷したら早めに終わる: 草野球まわりは一生で合わせて3試合まで。一軍より下で同じ場所に4度目の居残りもない。上の舞台へ抜ければ続く */
+const LOWS=['salary','crew','kusa','kusaZ','kasen','yoru'],STAY=3;
+const stuck=(to,ids)=>{const M=NODES[to];return !!M&&!M.y&&M.lv<3&&(ids.filter(i=>i===to).length>=STAY||LOWS.includes(to)&&ids.filter(i=>LOWS.includes(i)).length>=STAY);};
+const FADE={kusa:['END_kusa','野球は、日曜の趣味になった','もう上は目指さない。それでも、晴れた日曜は少し早く目が覚める。'],kasen:['END_quit','バットを置いた','河川敷に、もう用はなかった。'],yoru:['END_quit','バットを置いた','深夜のケージの灯りを、もう見に行かなくなった。'],
+ salary:['END_quit','野球は、昔話になった','飲み会で一度だけ、あの頃の話をした。'],crew:['END_company','ユニフォームを返した','若手に、いちばん使い込んだバットを譲った。'],indep:['END_indep','独立リーグで現役を終えた','最後の試合も、自分たちで片づけた。'],shakai:['END_company','社会人野球で現役を終えた','会社の仲間が、胴上げしてくれた。']};FADE.kusaZ=FADE.kusa;
 /* 最高到達点の格付け。数字が大きいほど上。同じ数字の中では、その人生の通算安打で競う */
 const TOPS={};for(const x of `18:END_dendo=殿堂入り 17:END_champ=世界一 16:ws=ワールドシリーズ出場 15:allstar=メジャーのスター 14:mlb=メジャーリーガー,dfa=メジャーリーガー 13:samurai=日本代表 12:title=首位打者争い 11:ichi=プロ一軍
  10:farm=プロ二軍,minor=米マイナー,riha=プロ二軍 9:ikusei=育成選手 8:u18=U-18日本代表,indep=独立リーガー,tryout=トライアウト挑戦,kaigai=海外リーグ 7:toshi=都市対抗出場 6:shakai=社会人野球,koshien=夏の全国大会出場,koshienC=夏の全国大会出場,koshienP=夏の全国大会出場,kiseki=夏の全国大会出場,senbatsu=春の全国大会出場
@@ -1623,7 +1628,7 @@ function careerResult(){const age0=car.age,th0=curTheme(),look0=batLook(),N=NODE
   car.path.push({id:car.node,n:N.n,t:g,to,line:lineOf(p),log:gl.log.slice()});
   if(to.startsWith('END_')){car.over=to;car.endT=head;car.endX=body;}
   else{const M=NODES[to];if(M.y)car.age=M.y;else car.age=Math.max(18,car.age)+2;
-    if(car.age>=RETIRE_AGE){const e=RETIRE[to]||RETIRE.kusa;car.over=e[0];car.endT=e[1];car.endX=e[2];}
+    const sk=stuck(to,car.path.map(e=>e.id));if(sk||car.age>=RETIRE_AGE){const e=sk&&FADE[to]||RETIRE[to]||RETIRE.kusa;car.over=e[0];car.endT=e[1];car.endX=e[2];}
     else{car.node=to;car.game=1;car.gpa=0;car.pg=null;car.ph=P?blankPhP():blankPh();car.gl=[];if(!P)car.pk=1;}}
   saveCar();
   const gap=!P&&g>0?nd[g-1]-scoreOf(p):9;const near=g===0?'文句なしの内容。':gap<=1?'あと1本出ていれば、もう一つ上の道だった。':gap<=1.6?'長打が1本あれば、もう一つ上の道だった。':g===0?'文句なしの内容。':g===2?'最後まで、快音は響かなかった。':'';
@@ -1654,7 +1659,7 @@ $('optGuide').addEventListener('change',e=>{opt.guide=e.target.checked;store.set
 $('optAna').addEventListener('change',e=>{opt.ana=e.target.checked;store.set('opt',opt)});
 $('optVol').addEventListener('input',e=>{opt.vol=+e.target.value;$('volOut').textContent=opt.vol;store.set('opt',opt);if(AU.out)AU.out.gain.value=opt.vol/100;});
 $('optLag').addEventListener('input',e=>{opt.lag=+e.target.value;$('lagOut').textContent=opt.lag+'ms';store.set('opt',opt)});
-window.__G=G;window.__dbg={FR,freeGo,met:()=>met,meet,unlocked,abil,TOPS,NEEDS,RETIRE_AGE,RES:()=>RES,makeCard,resDone,showEnd,DIFF,PARKLIST,POOL,engineAPI,PIX,openMap,ovr:()=>ovr,resetCar,EDGES,NODES,careerResult,gradeOf,showMap,car0:()=>car,saveCar,startStage,plStats,simBatted,opt,AU,frame,makePitch,throwPitch,evalSwing,nextPitch,THEMES,batterFn:engineAPI,cam,car:()=>car,PG,proj,ZC,opt,STANCE,setMode,au:()=>({st:AC&&AC.state,key:AU.key}),sfx:{auCrack,auMitt,auCrowd,auNet,auFar,auMachine,auBallPass,auUmp}};
+window.__G=G;window.__dbg={FR,freeGo,met:()=>met,meet,unlocked,abil,TOPS,NEEDS,RETIRE_AGE,LOWS,STAY,RES:()=>RES,makeCard,resDone,showEnd,DIFF,PARKLIST,POOL,engineAPI,PIX,openMap,ovr:()=>ovr,resetCar,EDGES,NODES,careerResult,gradeOf,showMap,car0:()=>car,saveCar,startStage,plStats,simBatted,opt,AU,frame,makePitch,throwPitch,evalSwing,nextPitch,THEMES,batterFn:engineAPI,cam,car:()=>car,PG,proj,ZC,opt,STANCE,setMode,au:()=>({st:AC&&AC.state,key:AU.key}),sfx:{auCrack,auMitt,auCrowd,auNet,auFar,auMachine,auBallPass,auUmp}};
 updBoard();requestAnimationFrame(frame);
 }
 </script>
