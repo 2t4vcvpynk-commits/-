@@ -14,7 +14,29 @@ const zero = () => ({ h: 0, hr: 0, bb: 0, k: 0 });
 /** 日本時間の月曜0時で切り替わる週番号 */
 export const weekOf = (ms) => Math.floor((Math.floor((ms + 9 * 3600e3) / 86400e3) + 3) / 7);
 
+/** 貼り間違いを直す: 引用符・空白・「名前=」ごとの貼り付け・https抜け・redis:// 形式・URLとトークンの入れ違い */
+export function fixKeys(url = '', token = '') {
+  const clean = (x) => String(x).trim().replace(/^(export\s+)?UPSTASH_REDIS_REST_(URL|TOKEN)\s*=\s*/i, '').replace(/^["'`“”\s]+|["'`“”\s]+$/g, '');
+  let u = clean(url), t = clean(token);
+  if (/upstash\.io/i.test(t) && !/upstash\.io/i.test(u)) [u, t] = [t, u];
+  const m = u.match(/rediss?:\/\/[^:\s]*:([^@\s]+)@([^:/\s]+)/i);
+  if (m) { u = m[2]; t = t && !/:\/\//.test(t) ? t : m[1]; }
+  if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+  if (/upstash\.io/i.test(u)) u = u.replace(/:\d+(?=\/|$)/, '').replace(/\/+$/, '');
+  return { url: u, token: t };
+}
+/** 鍵の中身は出さずに、どこを直せばいいかだけ伝える */
+function whyOf(e) {
+  const m = String(e.message);
+  if (/NOPERM|read.?only/i.test(m)) return 'トークンが読み取り専用です。Read-Onlyではない方を入れてください';
+  if (/WRONGPASS|unauthorized|HTTP 40[13]/i.test(m)) return 'トークンが違います(UPSTASH_REDIS_REST_TOKEN)';
+  if (/parse URL|Invalid URL|ENOTFOUND|fetch failed|HTTP 404/i.test(m + ' ' + (e.cause && e.cause.code))) return 'URLが違います(UPSTASH_REDIS_REST_URL)';
+  if (/max requests limit|limit exceeded/i.test(m)) return '無料枠の上限に達しました';
+  return '保存先につながりません';
+}
+
 export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10000, minGap = 20000, log = console.log } = {}) {
+  ({ url, token } = fixKeys(url, token));
   const on = Boolean(url && token);
   const players = new Map(); // id -> {n,w,wk,best,life,t}
   const dirty = new Set();
@@ -49,7 +71,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     const ids = [...dirty].slice(0, 2000);
     ids.forEach((i) => dirty.delete(i));
     flushing = redis(['HSET', KEY, ...ids.flatMap((i) => [i, JSON.stringify(players.get(i))])])
-      .then(() => { lastErr = ''; }, (e) => { ids.forEach((i) => dirty.add(i)); lastErr = String(e.message); log('人生五打席ランキング: 保存に失敗', e.message); })
+      .then(() => { lastErr = ''; }, (e) => { ids.forEach((i) => dirty.add(i)); lastErr = whyOf(e); log('人生五打席ランキング: 保存に失敗', e.message); })
       .finally(() => { flushing = null; });
     return flushing;
   }
@@ -57,7 +79,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (!on) return;
     for (let wait = 5000; !ready; wait = Math.min(wait * 2, 120000)) {
       try { const n = await load(); ready = true; lastErr = ''; log(`人生五打席ランキング: ${n}人を読み込み`); } catch (e) {
-        lastErr = String(e.message); log('人生五打席ランキング: 読み込みに失敗', e.message);
+        lastErr = whyOf(e); log('人生五打席ランキング: 読み込みに失敗', e.message);
         await new Promise((z) => setTimeout(z, wait).unref());
       }
     }
@@ -140,7 +162,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
   async function handle(req, res, pathname) {
     const send = ({ code, body }) => res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
     const route = pathname.slice('/godaseki/api/'.length);
-    if (route === 'status') return send({ code: 200, body: { on, ready, players: players.size, ...(lastErr ? { error: '保存先につながりません' } : {}) } });
+    if (route === 'status') return send({ code: 200, body: { on, ready, players: players.size, ...(lastErr ? { error: lastErr } : {}) } });
     if (!on || !ready) return send(fail(503, 'ランキングは準備中です'));
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
     if (limited(ip)) return send(fail(429, '少し待ってからもう一度お試しください'));
