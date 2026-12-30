@@ -2,6 +2,8 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Room } from './public/js/shared/room.js';
@@ -26,24 +28,55 @@ const MIME = {
   '.webp': 'image/webp',
 };
 
-function serveFile(res, baseDir, rel) {
+// 通信量の節約: 文字のファイルは圧縮して送り、変わっていなければ「前のでいい」(304)とだけ返す
+const TEXT = /\.(html|js|css|json|svg)$/;
+const packed = new Map(); // ファイル(+差し込んだホスト名) -> { stamp, raw, etag, br, gzip }
+const squeeze = {
+  br: (b) => new Promise((ok, ng) => zlib.brotliCompress(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: b.length } }, (e, r) => (e ? ng(e) : ok(r)))),
+  gzip: (b) => new Promise((ok, ng) => zlib.gzip(b, { level: 6 }, (e, r) => (e ? ng(e) : ok(r)))),
+};
+async function sendFile(req, res, file, { key = file, change = null } = {}) {
+  const type = MIME[path.extname(file)] || 'application/octet-stream';
+  // the prop models and the home kit are large and only change with a deploy: let the browser keep them for a day
+  const cache = /\.(glb|mp3|webp|bin|gz)$/.test(file) || file.startsWith(THREE_DIR) ? 'public, max-age=86400' : 'no-cache';
+  const same = (tag) => String(req.headers['if-none-match'] || '').split(',').some((t) => t.trim().replace(/^W\//, '') === tag.replace(/^W\//, ''));
+  try {
+    const st = await fs.promises.stat(file), stamp = `${st.size}-${Math.round(st.mtimeMs)}`;
+    if (!TEXT.test(file)) {
+      const head = { 'Content-Type': type, 'Cache-Control': cache, ETag: `W/"${stamp}"` };
+      if (same(head.ETag)) { res.writeHead(304, head).end(); return; }
+      const data = await fs.promises.readFile(file);
+      res.writeHead(200, { ...head, 'Content-Length': data.length }).end(data);
+      return;
+    }
+    let p = packed.get(key);
+    if (!p || p.stamp !== stamp) {
+      const buf = await fs.promises.readFile(file), raw = change ? Buffer.from(change(buf.toString('utf8'))) : buf;
+      p = { stamp, raw, etag: `W/"${crypto.createHash('sha1').update(raw).digest('base64url')}"` };
+      if (packed.size > 300) packed.clear();
+      packed.set(key, p);
+    }
+    const head = { 'Content-Type': type, 'Cache-Control': cache, ETag: p.etag, Vary: 'Accept-Encoding' };
+    if (same(p.etag)) { res.writeHead(304, head).end(); return; }
+    const want = String(req.headers['accept-encoding'] || ''), enc = /\bbr\b/.test(want) ? 'br' : /\bgzip\b/.test(want) ? 'gzip' : null;
+    let body = p.raw;
+    if (enc && p.raw.length > 1000) {
+      body = await (p[enc] ??= squeeze[enc](p.raw));
+      head['Content-Encoding'] = enc;
+    }
+    res.writeHead(200, { ...head, 'Content-Length': body.length }).end(body);
+  } catch {
+    if (!res.headersSent) res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not found');
+  }
+}
+function serveFile(req, res, baseDir, rel) {
   const file = path.normalize(path.join(baseDir, rel));
   if (!file.startsWith(baseDir + path.sep)) {
     res.writeHead(403).end();
     return;
   }
-  fs.readFile(file, (err, data) => {
-    if (err) {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
-      return;
-    }
-    res.writeHead(200, {
-      'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
-      // the prop models and the home kit are large and only change with a deploy: let the browser keep them for a day
-      'Cache-Control': /\.(glb|mp3|webp|bin|gz)$/.test(file) ? 'public, max-age=86400' : 'no-cache',
-    });
-    res.end(data);
-  });
+  sendFile(req, res, file);
 }
 
 // 人生五打席のランキング(環境変数がなければ動かない)
@@ -63,7 +96,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (pathname.startsWith('/vendor/three/')) {
-    serveFile(res, THREE_DIR, pathname.slice('/vendor/three/'.length));
+    serveFile(req, res, THREE_DIR, pathname.slice('/vendor/three/'.length));
     return;
   }
   if (pathname === '/onope') {
@@ -88,17 +121,11 @@ const server = http.createServer((req, res) => {
     // 人生五打席: Xのカード画像は絶対URLが要るので、開かれたホスト名を差し込む
     const host = /^[\w.-]+(:\d+)?$/.test(req.headers.host || '') ? req.headers.host : 'localhost';
     const proto = req.headers['x-forwarded-proto'] === 'http' || /^(localhost|127\.)/.test(host) ? 'http' : 'https';
-    fs.readFile(path.join(PUBLIC_DIR, 'godaseki', 'index.html'), 'utf8', (err, html) => {
-      if (err) {
-        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
-        return;
-      }
-      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
-      res.end(html.replaceAll('__ORIGIN__', `${proto}://${host}`));
-    });
+    const origin = `${proto}://${host}`;
+    sendFile(req, res, path.join(PUBLIC_DIR, 'godaseki', 'index.html'), { key: 'godaseki@' + origin, change: (html) => html.replaceAll('__ORIGIN__', origin) });
     return;
   }
-  serveFile(res, PUBLIC_DIR, pathname.slice(1));
+  serveFile(req, res, PUBLIC_DIR, pathname.slice(1));
 });
 
 // ---- ルーム管理 ----
