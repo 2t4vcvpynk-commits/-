@@ -351,6 +351,12 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     const i = id ? rows.findIndex((r) => r[0] === id) : -1;
     return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}) } };
   }
+  /** 到達点ごとの人数(名前は出さない)。順位に出ない人は数えない */
+  function reach() {
+    const n = {}; let total = 0, ended = 0;
+    for (const p of players.values()) { if (!p.top || odd(p)) continue; const e = p.life?.over ? 1 : 0; total++; ended += e; const [v, l] = TREE.tops[p.top.id], c = (n[l] ??= [v, 0, 0]); c[1]++; c[2] += e; }
+    return { ok: true, players: players.size, total, ended, reach: Object.entries(n).sort((a, b) => b[1][0] - a[1][0]).map(([l, [, c, e]]) => [l, c, e]) }; // [到達点, 全員, いまの人生が引退まで終わっている人]
+  }
   /** 携帯回線は多くの人が同じIPになるので、ゆるめに数える */
   function limited(ip) {
     const m = Math.floor(now() / 60000), h = hits.get(ip);
@@ -364,6 +370,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (!on || !ready) return send(fail(503, 'ランキングは準備中です'));
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
     if (limited(ip)) return send(fail(429, '少し待ってからもう一度お試しください'));
+    if (route === 'reach') return send({ code: 200, body: reach() });
     if (req.method === 'POST' && ['top', 'name', 'game', 'daily'].includes(route)) {
       let s = '';
       for await (const c of req) { s += c; if (s.length > 2000) { send(fail(413, '大きすぎます')); req.destroy(); return; } }
