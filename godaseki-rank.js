@@ -47,6 +47,9 @@ function walk(ids) {
 const higher = (a, b) => (b && TREE.tops[b] && (!a || TREE.tops[b][0] > TREE.tops[a][0]) ? b : a);
 /** 到達点に添える成績。1試合は必ず5打席なので、打数=打席-四球 */
 const statOf = (c) => ({ h: c.h, ab: c.n * PA - c.bb, hr: c.hr, bb: c.bb });
+/** 記録を出した人生の打席。左だけ印をつけ、印のない記録(左打ちができる前のものも)は右 */
+const sideOf = (c) => (c.s === 'L' ? { s: 'L' } : {});
+const sideName = (c) => (c?.s === 'L' ? '左' : '右');
 /** 成績を持たない前の版の記録を、いまの人生が同じものなら補う */
 function fillTop(p) {
   const l = p.life;
@@ -162,7 +165,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     return { code: 200, body: { ok: true, name: c.name, id } };
   }
   /** 1試合(5打席)の結果を受け取る。合計は送らせず、打席の並びからサーバーが数える */
-  function addGame({ pid, life, seq, log: L, path }) {
+  function addGame({ pid, life, seq, log: L, path, bat }) {
     if (!okSecret(pid)) return fail(400, '記録IDが正しくありません');
     const id = idOf(pid), p = players.get(id);
     if (!p) return fail(409, '先に名前を決めてください');
@@ -172,7 +175,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (same && seq <= p.life.g) return { code: 200, body: { ok: true, dup: true, me: mine(id) } }; // 送り直し
     if (now() - (p.g || 0) < minGap) return fail(429, '試合が早すぎます', { retry: minGap });
     if (same && p.life.over) return fail(400, 'この人生はもう終わっています');
-    const c = same ? p.life : { id: life, g: 0, n: 0, ...zero(), prev: p.top || null }; // 途中から参加した人生は、そこから数える
+    const c = same ? p.life : { id: life, g: 0, n: 0, ...zero(), prev: p.top || null, ...(bat === 'L' ? { s: 'L' } : {}) }; // 打席は人生の最初に決まる // 途中から参加した人生は、そこから数える
     const add = zero();
     for (const x of L) for (const k of CODES[x]) add[k]++;
     const w = wk(p);
@@ -181,7 +184,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     for (const k of CATS) { c[k] += add[k]; w[k] += add[k]; }
     for (const k of CATS) {
       // 記録を出した人生が続く間は、打てなかった試合の打数も足していく
-      if (k in BA && (c[k] > p.best[k] || p.ba[k]?.l === life)) p.ba[k] = { l: life, ab: statOf(c).ab };
+      if (k in BA && (c[k] > p.best[k] || p.ba[k]?.l === life)) p.ba[k] = { l: life, ab: statOf(c).ab, ...sideOf(c) };
       p.best[k] = Math.max(p.best[k], c[k]);
     }
     // 到達点: 続きの試合はサーバーが計算した場所を使い、途中参加のときだけ送られた経歴を確かめて使う
@@ -193,7 +196,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     } else c.at = null;
     // 続いている人生の打率は上下するので、前の人生までの最高(prev)と毎回比べ直す
     if (c.prev === undefined) c.prev = p.top && p.top.l !== life ? p.top : null;
-    if (c.top) { const t = { id: c.top, l: life, ...statOf(c) }; t.v = topVal(t); p.top = c.prev && c.prev.v >= t.v ? c.prev : t; }
+    if (c.top) { const t = { id: c.top, l: life, ...statOf(c), ...sideOf(c) }; t.v = topVal(t); p.top = c.prev && c.prev.v >= t.v ? c.prev : t; }
     c.g = seq; p.life = c; p.g = now();
     touch(id, p); boards.clear();
     return { code: 200, body: { ok: true, add, me: mine(id) } };
@@ -203,9 +206,9 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (c && c.w === w && now() - c.t < 5000) return c.rows;
     const rows = [];
     for (const [id, p] of players) {
-      if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], avg: avgOf(p.top), h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb }]); continue; }
+      if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], avg: avgOf(p.top), bat: sideName(p.top), h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb }]); continue; }
       const v = span === 'week' ? (p.w === w ? p.wk[cat] : 0) : p.best[cat];
-      if (v > 0 && p.n && !hidden.has(id)) rows.push([id, p.n, v, p.t, span === 'life' && p.ba?.[cat] ? { ab: p.ba[cat].ab } : {}]);
+      if (v > 0 && p.n && !hidden.has(id)) rows.push([id, p.n, v, p.t, { bat: sideName(p.ba?.[cat]), ...(span === 'life' && p.ba?.[cat] ? { ab: p.ba[cat].ab } : {}) }]);
     }
     rows.sort((a, b) => b[2] - a[2] || a[3] - b[3]);
     boards.set(key, { w, t: now(), rows });
