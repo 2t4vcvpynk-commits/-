@@ -38,6 +38,15 @@ function walk(ids) {
   return { at: ids[ids.length - 1], age, top };
 }
 const higher = (a, b) => (b && TREE.tops[b] && (!a || TREE.tops[b][0] > TREE.tops[a][0]) ? b : a);
+/** 到達点に添える成績。1試合は必ず5打席なので、打数=打席-四球 */
+const statOf = (c) => ({ h: c.h, ab: c.n * PA - c.bb, hr: c.hr, bb: c.bb });
+/** 成績を持たない前の版の記録を、いまの人生が同じものなら補う */
+function fillTop(p) {
+  const l = p.life;
+  if (l && l.n === undefined) l.n = l.g;
+  if (p.top && p.top.ab === undefined && l && l.top === p.top.id && l.h === p.top.h) Object.assign(p.top, statOf(l));
+  return p;
+}
 const topVal = (id, h) => TREE.tops[id][0] * 1000 + Math.min(999, h);
 const zero = () => ({ h: 0, hr: 0, bb: 0, k: 0 });
 /** 日本時間の月曜0時で切り替わる週番号 */
@@ -85,7 +94,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
       const [next, flat] = await redis(['HSCAN', KEY, cur, 'COUNT', '1000']);
       for (let i = 0; i < flat.length; i += 2) {
         try {
-          const p = JSON.parse(flat[i + 1]), m = players.get(flat[i]);
+          const p = fillTop(JSON.parse(flat[i + 1])), m = players.get(flat[i]);
           if (!m || p.t > m.t) { players.set(flat[i], p); n++; }
         } catch { /* 壊れた1件は飛ばす */ }
       }
@@ -144,11 +153,12 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (same && seq <= p.life.g) return { code: 200, body: { ok: true, dup: true, me: mine(id) } }; // 送り直し
     if (now() - (p.g || 0) < minGap) return fail(429, '試合が早すぎます', { retry: minGap });
     if (same && p.life.over) return fail(400, 'この人生はもう終わっています');
-    const c = same ? p.life : { id: life, g: 0, ...zero() }; // 途中から参加した人生は、そこから数える
+    const c = same ? p.life : { id: life, g: 0, n: 0, ...zero() }; // 途中から参加した人生は、そこから数える
     const add = zero();
     for (const x of L) for (const k of CODES[x]) add[k]++;
     const w = wk(p);
     for (const k of CATS) { c[k] += add[k]; w[k] += add[k]; p.best[k] = Math.max(p.best[k], c[k]); }
+    c.n = (c.n ?? c.g) + 1; // この人生で数えた試合数
     // 到達点: 続きの試合はサーバーが計算した場所を使い、途中参加のときだけ送られた経歴を確かめて使う
     let pos = seq === 1 ? { at: 'kid', age: 12, top: 'kid' } : same && c.at && seq === c.g + 1 ? c : null;
     if (!pos && Array.isArray(path) && path.length === seq && path.every((x) => typeof x === 'string')) pos = walk(path);
@@ -156,7 +166,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
       const nx = nextNode(pos.at, pos.age, L);
       c.top = higher(higher(c.top || null, pos.top), nx.reach); c.at = nx.at; c.age = nx.age; c.over = nx.over;
     } else c.at = null;
-    if (c.top) { const v = topVal(c.top, c.h); if (v > (p.top?.v ?? -1)) p.top = { v, id: c.top, h: c.h }; }
+    if (c.top) { const v = topVal(c.top, c.h); if (v > (p.top?.v ?? -1)) p.top = { v, id: c.top, ...statOf(c) }; }
     c.g = seq; p.life = c; p.g = now();
     touch(id, p); boards.clear();
     return { code: 200, body: { ok: true, add, me: mine(id) } };
@@ -166,7 +176,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (c && c.w === w && now() - c.t < 5000) return c.rows;
     const rows = [];
     for (const [id, p] of players) {
-      if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], h: p.top.h }]); continue; }
+      if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb }]); continue; }
       const v = span === 'week' ? (p.w === w ? p.wk[cat] : 0) : p.best[cat];
       if (v > 0 && p.n && !hidden.has(id)) rows.push([id, p.n, v, p.t]);
     }
