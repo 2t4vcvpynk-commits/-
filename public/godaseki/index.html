@@ -63,7 +63,7 @@ body.boot canvas{visibility:hidden}body.boot #homeSec{opacity:0;pointer-events:n
 #mini{right:10px;bottom:max(12px,env(safe-area-inset-bottom));width:132px;height:132px;opacity:0;transition:opacity .3s;border-radius:10px;background:rgba(6,10,8,.7);border:1px solid #2a2f2c}
 #mini.on{opacity:1}
 #cutB{position:fixed;inset:0;z-index:1;pointer-events:none;background:#000;opacity:0}#cutB.on{animation:cutB .45s ease-out}@keyframes cutB{from{opacity:1}to{opacity:0}}
-#flip{position:fixed;z-index:3;right:10px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 142px);width:132px;min-height:50px;padding:0;border:1.5px solid var(--led);border-radius:10px;background:rgba(26,19,6,.88);color:#ffd36b;font:900 15px "Zen Kaku Gothic New",sans-serif;cursor:pointer;touch-action:manipulation;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility 0s .2s}#flip.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}#flip:active{background:var(--led);color:#1b1206}
+#flip{position:fixed;z-index:3;right:10px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 142px);width:132px;min-height:50px;padding:0;border:1.5px solid var(--led);border-radius:10px;background:rgba(26,19,6,.88);color:#ffd36b;font:900 15px "Zen Kaku Gothic New",sans-serif;cursor:pointer;touch-action:manipulation;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility 0s .2s}#flip{line-height:1.25}#flip.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}#flip:active{background:var(--led);color:#1b1206}
 #ptypes{left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:none;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:auto;padding:0 64px 0 10px;z-index:3}
 #ptypes.on{display:flex}
 #ptypes button{min-height:38px;padding:0 10px;border-radius:20px;border:1px solid #2d3530;background:rgba(8,10,9,.84);color:#dfe5e0;font:700 13px "Zen Kaku Gothic New";cursor:pointer}
@@ -979,7 +979,7 @@ function updBoard(){const P5=$('pas');P5.hidden=G.mode!=='career';if(!P5.hidden)
 let msgT=0;function bcMsg(big,cls,sub){const m=$('bcMsg');m.textContent=big;m.className='hud on '+cls;if(sub){const x=document.createElement('small');x.textContent=sub;m.append(x);}clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),2200);}
 function banner(big,cls,sub='',ana=''){if(G.mode==='bc'&&G.st!=='bcEnd'){bcMsg(big,cls==='hr'?'hr':sub?'':'miss',opt.ana&&ana?ana.split(' / ').slice(0,2).join(' / '):sub);return;}if(isPitch()&&G.mode!=='sko'){cls={hr:'k',hit:'k',k:'hr',out:'hit'}[cls]||cls;if(G.innMsg){sub=G.innMsg+(sub?' ・ '+sub:'');G.innMsg='';}ana='';}const e=$('bBig');e.textContent=big;e.className='big '+cls;$('bSub').textContent=sub;$('bAna').textContent=opt.ana?ana:'';$('banner').classList.add('on');}
 function hideBanner(){$('banner').classList.remove('on');}
-function nextPitch(){if(G.flip&&G.flip.w0&&!G.carPending){const c=$('cutB');c.classList.remove('on');void c.offsetWidth;c.classList.add('on');}G.flip=null;if(G.mode==='bc'&&G.bc.n>=BC_N){bcFinish();return;}
+function nextPitch(){if((G.mad||G.flip&&G.flip.w0)&&!G.carPending){const c=$('cutB');c.classList.remove('on');void c.offsetWidth;c.classList.add('on');}G.flip=G.mad=null;G.madOK=false;if(G.mode==='bc'&&G.bc.n>=BC_N){bcFinish();return;}
   if((G.mode==='career'||G.mode==='pcareer')&&G.carPending){const r=G.carPending;G.carPending=null;careerResult(r);return;}
   if(isPitch()){if(G.mode==='sko'&&(G.sko.left<=0||G.sko.n>=9)){skoFinish();return;}
     if(G.pitch)PG.lastV=G.pitch.kmh;G.st='paim';G.pitch=null;G.swing=null;G.bat=null;G.res=null;G.fielder=null;STANCE.x=0;STANCE.y=.8;
@@ -1013,7 +1013,7 @@ function callPitch(){ // no swing or whiff
   else if(P.strike){G.s++;big='ストライク';if(G.s<3)auUmp('ストライク');}else{G.b++;big='ボール';}
   if(G.s>=3){big=sw?'空振り三振':'見逃し三振';cls='k';endPA('k',big,false);if(!sw)auUmp('ストライク、バッターアウト');crowdR('k');}
   else if(G.b>=4){big='フォアボール';cls='hit';endPA('bb','四球',false);crowdR('bb');}
-  updBoard();banner(big,cls,sub,sw?anaText(sw):'');G.st='result';G.tEnd=performance.now()+1500;}
+  updBoard();banner(big,cls,sub,sw?anaText(sw):'');G.st='result';G.madOK=cls!=='hit';G.tEnd=performance.now()+1500;}
 
 /* ホームランだけ: 当たった瞬間に一度止まり、ゆっくり動き出して元の速さへ戻る。
    時計そのものではなく、投球・スイング・打球の開始時刻を後ろへずらして遅く見せる */
@@ -1198,8 +1198,15 @@ function drawBall(x,y,z,px,py,pz){const s=proj(x,y,z);if(s[2]<.15)return;const r
 const flipEnd=()=>{const f=G.flip;return f?f.r0?f.r0+2100:f.w0?f.w0+2700:f.t0+2150:0;},flipBusy=now=>now<flipEnd();
 /* バットフリップ → 確信歩き → 雄叫び の順に、同じボタンで続けて押せる */
 const FLIPN=['バットフリップ','確信歩き','雄叫び'];
-const flipUI=now=>{const on=GL3&&G.mode!=='bc'&&!isPitch()&&!!G.bat&&!G.hr&&(G.flip?flipBusy(now)&&!G.flip.r0&&now-(G.flip.w0||G.flip.t0)>(G.flip.w0?900:650):G.st==='batted'&&$('mini').classList.contains('on')||G.st==='result');if(on!==flipUI.on){if(on)$('flip').textContent=FLIPN[!G.flip?0:G.flip.w0?2:1];flipUI.on=on;$('flip').classList.toggle('on',on);}};
-$('flip').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const now=performance.now();if(!flipUI.on||!G.bat)return;audio();const f=G.flip;
+/* ボール・ストライク・空振り・三振のあとは、同じ場所が「マウンドに詰め寄る」になる(四球とファウルは対象外) */
+const MAD_T=2600,madCan=()=>GL3&&G.mode!=='bc'&&!isPitch()&&G.st==='result'&&!G.bat&&!!G.madOK&&!G.mad;
+const flipUI=now=>{const m=madCan(),on=m||GL3&&G.mode!=='bc'&&!isPitch()&&!!G.bat&&!G.hr&&(G.flip?flipBusy(now)&&!G.flip.r0&&now-(G.flip.w0||G.flip.t0)>(G.flip.w0?900:650):G.st==='batted'&&$('mini').classList.contains('on')||G.st==='result');if(on!==flipUI.on){if(on)$('flip').innerHTML=m?'マウンドに<br>詰め寄る':FLIPN[!G.flip?0:G.flip.w0?2:1];flipUI.on=on;$('flip').classList.toggle('on',on);}};
+function madGo(now){G.mad={t0:now};G.tEnd=now+MAD_T;flipUI(now);hideBanner();buzz([40,60,40]);
+  if(AC){const t=AC.currentTime;for(let i=0;i<6;i++){nb(t+.42+i*.39,.09,'lowpass',430,.8,.24,0);nb(t+.45+i*.39,.10,'bandpass',1700,.7,.035,0);}setTimeout(()=>auCrowd('ooh',1.2),350);}}
+/* 歩く打者の背中を少し後ろから追う。終わったら元の位置へ戻す */
+let madCam=false;function madCamTick(now){const m=G.st==='result'&&G.mad;if(!m){if(madCam){madCam=false;Object.assign(cam,camBase());}return;}
+  madCam=true;const u=(now-m.t0)/1000,k=sm01(u/.9),B=camBase(),z=B.z+1.15*Math.max(0,u-.35);cam.x=B.x+(-.42-B.x)*k;cam.y=B.y+(1.5-B.y)*k;cam.z=z;cam.yaw+=(-.02-cam.yaw)*.08;cam.pitch+=(.10-cam.pitch)*.08;}
+$('flip').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const now=performance.now();if(!flipUI.on)return;if(madCan()){audio();madGo(now);return;}if(!G.bat)return;audio();const f=G.flip;
   if(f){if(f.w0)f.r0=now;else f.w0=now;flipUI(now);if(G.st==='result')G.tEnd=Math.max(G.tEnd,flipEnd());if(f.r0)roar();else{buzz(20);if(AC)for(let i=0;i<4;i++)nb(AC.currentTime+.42+i*.625,.07,'lowpass',520,.8,.16,0);}return;}
   G.flip={t0:now};flipUI(now);buzz(30);if(G.st==='result')G.tEnd=Math.max(G.tEnd,flipEnd());
   if(AC){const t=AC.currentTime;for(let i=0;i<4;i++)nb(t+.34+i*.29,.12,'bandpass',620-i*60,1.6,.09-i*.012,0);const c=G.res&&G.res.cls;setTimeout(()=>auCrowd(c==='hr'||c==='hit'?'hit':'ooh'),420);}});
@@ -1390,7 +1397,7 @@ function frame(){const now=performance.now();hrTick(now);ffTick(now);flipUI(now)
   /* 球速と球種は、当たっても空振りでも見逃しても毎球出す。次の投球動作に入ったら消す */
   if((G.st==='batted'||G.st==='result')&&G.mode!=='sko'&&G.pitch&&!G.pitch.gunShown){G.pitch.gunShown=true;showGun();}
   if(G.st==='windup'&&G.mode!=='bc')$('gun').classList.remove('on');
-  if(G.st==='result'&&now>=G.tEnd)nextPitch();
+  if(G.st==='result'&&now>=G.tEnd)nextPitch();madCamTick(now);
   if(G.st==='ready'||G.st==='windup'||G.st==='paim'||G.st==='pwind'){const CB=camBase();cam.yaw+=(CB.yaw-cam.yaw)*.15;cam.pitch+=(CB.pitch-cam.pitch)*.15;}
 
   ctx.setTransform(DPR,0,0,DPR,0,0);

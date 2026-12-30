@@ -571,6 +571,17 @@ function roarSpec(s,u,now){const y=WK.yaw,b=v(BX,0,-.15).addScaledVector(v(Math.
   return {P:o(0,.86+.05*up-.05*dw,.02+.05*dw),Rp:ypr(Y,4),Rc:ypr(Y,lerp(-7+26*dw,-13,end),0),Rh:lookQ(fw.clone().add(v(0,lerp(.10-.25*dw,.32,end),0)),Y,70),
     hR:H(-1,o(-lerp(.30,.40,end),lerp(1.22+.52*up-.20*dw,1.22,end)+sh,lerp(.30+.02*up+.14*dw,.20,end)),.9),hL:H(1,o(lerp(.32,.40,end),lerp(1.10-.06*dw,1.22,end)-sh,lerp(.20,.20,end)),.9),
     fL:foot(o(.27,0,.10),Y+16),fR:foot(o(-.27,0,-.10),Y-16),kL:fw.clone().addScaledVector(sd,.35),kR:fw.clone().addScaledVector(sd,-.35)};}
+/* マウンドに詰め寄る: バットを肩に担ぎ、ガニ股で肩を揺らしながら投手をにらんで歩く */
+const MD={v:1.55,L:.60,yaw:Math.atan2(-BX*.7,-18.3)/D};
+const madS=u=>{u=Math.max(0,u-.12);return MD.v*(u-.3*(1-Math.exp(-u/.3)));};
+function madSpec(s0,u){const y=MD.yaw,s=madS(u),O=v(BX,0,-.15),dir=v(Math.sin(y*D),0,Math.cos(y*D)),{fw,sd,o}=frm(O.clone().addScaledVector(dir,s),y),G0=frm(O,y).o,L=MD.L;
+  const ft=off=>{const c=s/(2*L)+off,n=Math.floor(c),f=c-n,a=2*L*(n+.3-off),w=f<.6?0:sm((f-.6)/.4),q=f<.6?0:Math.sin((f-.6)/.4*Math.PI);return {s:a+2*L*w,y:q*.13,x:q*.07,p:f<.44?0:f<.6?(f-.44)/.16*24:lerp(24,-20,w)};};
+  const a=ft(0),b=ft(.5),ph=s/L*Math.PI,c=Math.cos(ph),q=Math.sin(ph),k=sm(u/.42);
+  const d1=v(-.25,.95,.1).normalize(),d2=v(0,.50,0).addScaledVector(fw,-.84).addScaledVector(sd,.20).normalize(),d=(k<.5?s0.bat.d.clone().lerp(d1,sm(k*2)):d1.clone().lerp(d2,sm(k*2-1))).normalize();
+  const hr=o(-.255-.045*q,1.30+.012*c,.20),T={P:o(-.065*q,.90-.02*Math.cos(ph*2),-.03),Rp:ypr(y+c*9,-3,q*5),Rc:ypr(y-c*15,-9,-q*8),Rh:lookQ(fw.clone().add(v(0,.10,0)),y,70),
+    hR:{g:hr,lat:d,pole:sd.clone().multiplyScalar(-.55).add(v(0,-1,0)).addScaledVector(fw,.25)},hL:{g:o(.43-.05*q,.93+.04*Math.abs(c),.05-c*.24),pole:sd.clone().addScaledVector(fw,-.45),lat:v(0,.9,0).addScaledVector(fw,.35).normalize()},
+    fL:foot(G0(.19+a.x,a.y,a.s),y+34,a.p),fR:foot(G0(-.19-b.x,b.y,b.s),y-34,b.p),kL:fw.clone().addScaledVector(sd,.95),kR:fw.clone().addScaledVector(sd,-.95)};
+  const n=blend(s0,T,k);n.av=1;n.p=s0.p;n.hR.lat=d.clone();n.bat={H:n.hR.g.clone().addScaledVector(d,-.092),d};return n;}
 /* 手を離れたあとのバット: 重心の放物線と回転。落ちたら小さく跳ねて止まる */
 function flipBat(now,fl,H,d){const u=(now-fl.t0)/1000-FLIP_R;if(!fl.c){fl.c=H.clone().addScaledVector(d,.5);fl.a=Math.atan2(d.x,d.y);fl.z=clamp(d.z,-.3,.3);fl.T=(FLIP_V.y+Math.sqrt(FLIP_V.y**2+19.6*(fl.c.y-.04)))/9.8;}
   const T=fl.T,t=Math.max(0,Math.min(u,T)),e=Math.max(0,u-T),c=fl.c.clone().addScaledVector(FLIP_V,t);c.y-=4.9*t*t;
@@ -633,18 +644,19 @@ function frameR(now){const G=api.G,cam=api.cam(),{W,H:HH,F}=api.view();const bc=
   bat.visible=ghost.visible=trail.visible=false;
   if(G.mode!=='sko'&&(vis||!pitchMode)){const b=api.batter(now),bl=pitchMode?null:api.batLook(),kk=pitchMode?'batP':'bat_'+(bl?bl.key:''),h=hum(kk,pitchMode?ST.batP:bl?{...ST.bat,...bl}:ST.bat);const eye=v(BX+.1,1.55,-.05),look=(bpos&&G.st!=='title'?bpos.clone():v(0,1.7,-17)).sub(eye);
     if(b.sw&&b.sw.done&&b.p>1.05&&G.st!=='batted')look.set(.6,-.55,-.9);
-    let s=batterSpec(now,{...b,look});if(prevSwing&&!b.sw&&lastSpec&&!walked)relax={s:lastSpec,t:now};prevSwing=b.sw;walked=!!(b.sw&&G.flip&&G.flip.w0);
+    let s=batterSpec(now,{...b,look});if(prevSwing&&!b.sw&&lastSpec&&!walked)relax={s:lastSpec,t:now};prevSwing=b.sw;const mad=G.st==='result'&&G.mad;walked=!!(b.sw&&(mad||G.flip&&G.flip.w0));if(mad)relax=null;
     if(relax&&!b.sw){const u=sm((now-relax.t)/650);if(u<1){const B0=relax.s.bat,B1=s.bat;const n=blend(relax.s,s,u);/* the hands travel round the front of the chest, never through it */
       const loc=(q,x)=>x.clone().applyQuaternion(q.clone().invert()),A=relax.s,HA=loc(A.Rc,B0.H.clone().sub(A.P)),HB=loc(s.Rc,B1.H.clone().sub(s.P)),H0=HA.lerp(HB,u);H0.z+=Math.sin(u*Math.PI)*.12;H0.y-=Math.sin(u*Math.PI)*.10;H0.applyQuaternion(n.Rc).add(n.P);
       const da=loc(A.Rc,B0.d),db=loc(s.Rc,B1.d),mid=v(-.1,.75,.65).normalize(),d=(u<.5?da.lerp(mid,sm(u*2)):mid.lerp(db,sm(u*2-1))).normalize().applyQuaternion(n.Rc);n.av=1;n.bat={H:H0,d};n.hL.lat=d.clone();n.hR.lat=d.clone();n.hL.g=H0.clone();n.hR.g=H0.clone().addScaledVector(d,.092);n.p=-1;s=n;}else relax=null;}else if(b.sw)relax=null;
     const fl=b.sw&&G.st!=='title'&&G.flip;if(fl){s=flipSpec(s,now,fl,look);
       if(fl.w0){const bt=s.bat,p=s.p,uw=(now-fl.w0)/1000,ur=fl.r0?(now-fl.r0)/1000:-1,sw=ur<0?walkS(uw):walkS((fl.r0-fl.w0)/1000)+.22*(1-Math.exp(-ur*5));if(!fl.sf)fl.sf=s;let n=blend(fl.sf,walkSpec(sw,look),sm(uw/.45));if(ur>=0)n=blend(n,roarSpec(sw,ur,now),sm(ur/.30));n.av=1;n.p=p;n.bat=bt;s=n;}}
+    if(mad)s=madSpec(s,(now-mad.t0)/1000);
     const r=h.pose(s,1,b.mu);if(!relax)lastSpec=s;
     // seat the bat in the hands that were actually solved
-    const gp=S=>r['a'+S].sol.W.clone().add(HD[S].off.clone().applyQuaternion(r['a'+S].qh));const g1=gp('L');let H0=s.bat.H.clone().lerp(g1,.5),d=s.bat.d;if(fl){const k=sm((now-fl.t0)/120);H0.lerp(gp('R').addScaledVector(d,-.092),k);if(now-fl.t0>=FLIP_R*1000){const f=flipBat(now,fl,H0,d);H0=f.H;d=f.d;}}const qb=new Q4().setFromUnitVectors(v(0,1,0),d);bat.matrix.compose(H0,qb,one);bat.matrixWorldNeedsUpdate=true;bat.visible=true;
+    const gp=S=>r['a'+S].sol.W.clone().add(HD[S].off.clone().applyQuaternion(r['a'+S].qh));const g1=gp('L');let H0=s.bat.H.clone().lerp(g1,.5),d=s.bat.d;if(mad)H0.lerp(gp('R').addScaledVector(d,-.092),sm((now-mad.t0)/160));if(fl){const k=sm((now-fl.t0)/120);H0.lerp(gp('R').addScaledVector(d,-.092),k);if(now-fl.t0>=FLIP_R*1000){const f=flipBat(now,fl,H0,d);H0=f.H;d=f.d;}}const qb=new Q4().setFromUnitVectors(v(0,1,0),d);bat.matrix.compose(H0,qb,one);bat.matrixWorldNeedsUpdate=true;bat.visible=true;
     if(b.sw&&s.p>.35&&s.p<1.9){trail.visible=true;const pa=trG.attributes.position,al=trG.attributes.a;for(let i=0;i<TR;i++){const q=batPath(clamp((now-i/(TR-1)*15-b.sw.t0)/b.sw.dur,0,2.4),b.aim);for(let j=0;j<5;j++){const w=.1+j/4*.68,x=q.H.clone().addScaledVector(q.d,w);pa.setXYZ(i*5+j,x.x,x.y,x.z);al.setX(i*5+j,(1-i/(TR-1))*.42*(j/4));}}pa.needsUpdate=al.needsUpdate=true;}
-    if(b.guide&&!b.sw){const g=batPath(1,b.aim);ghost.matrix.compose(g.H1,new Q4().setFromUnitVectors(v(0,1,0),g.d1),one);ghost.matrixWorldNeedsUpdate=true;ghost.visible=true;ghost.material.opacity=b.guide*(LT.night?.075:.22);}
-    if(LT.night)blob(fl?s.P.x+.05:BX,fl?s.P.z:.03,.34,dirs.slice(1),1.6);if(b.sw&&s.p>.3&&!b.sw.puff){b.sw.puff=1;if(!bc)puff(BX+.05,.03,.36,10,.5,.09,.4);}}
+    if(b.guide&&!b.sw&&!mad){const g=batPath(1,b.aim);ghost.matrix.compose(g.H1,new Q4().setFromUnitVectors(v(0,1,0),g.d1),one);ghost.matrixWorldNeedsUpdate=true;ghost.visible=true;ghost.material.opacity=b.guide*(LT.night?.075:.22);}
+    if(LT.night)blob(fl||mad?s.P.x+.05:BX,fl||mad?s.P.z:.03,.34,dirs.slice(1),1.6);if(b.sw&&s.p>.3&&!b.sw.puff){b.sw.puff=1;if(!bc)puff(BX+.05,.03,.36,10,.5,.09,.4);}}
   /* defence */
   if(!bc){for(const f of api.FIELD){if(f.k==='P'||f.k==='C')continue;const moved=Math.hypot(f.cx-(f.px??f.cx),f.cz-(f.pz??f.cz));if(moved>.002){f.dx=f.cx-f.px;f.dz=f.cz-f.pz;}f.px=f.cx;f.pz=f.cz;const chase=G.fielder&&G.fielder.f===f&&G.st==='batted',run=chase&&moved>.008;f.run=run;
       const h=hum('f'+f.k,ST.pit,'lo');tint(h,pitchMode?ST.pitP:pstyle(api.pitcher()));h.pose(fielderSpec(f,now,run,bpos&&G.st==='batted'?bpos:null,G.st==='pitch'||(G.st==='windup'&&pt>.9)?1:.35));blob(f.cx,-f.cz,.36,dirs,1.6);}
