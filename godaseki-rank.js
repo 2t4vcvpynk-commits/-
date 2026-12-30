@@ -213,7 +213,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     }
     // 入れ替わりで止まる前のサーバーが最後に書いた分を拾い直す
     for (const ms of [90000, 240000]) setTimeout(() => load().catch(() => {}), ms).unref();
-    setInterval(() => { stamp(); flush(); flushDays(); }, flushMs).unref();
+    setInterval(() => { stamp(); watch(); flush(); flushDays(); }, flushMs).unref();
   }
 
   const idOf = (secret) => crypto.createHash('sha256').update('godaseki:' + secret).digest('base64url').slice(0, 16);
@@ -345,6 +345,27 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     boards.set(key, { w, t: now(), rows });
     return rows;
   }
+  /** 不自然な成績で順位から外れた人・戻った人を、サーバーのログにだけ書く(運営者の確認用。画面にもAPIにも出さない) */
+  const out = new Set();
+  function watch() {
+    if (!ready) return;
+    const f = (h, ab, hr) => `${ab}打数${h}安打${hr === undefined ? '' : ` ${hr}本`} ${ab > 0 ? (h / ab).toFixed(3) : '-'}`;
+    for (const [id, p] of players) {
+      const o = odd(p);
+      if (o === out.has(id)) continue;
+      if (!o) { out.delete(id); log(`[順位外→復帰] ${p.n} (${id.slice(0, 6)})`); continue; }
+      out.add(id);
+      const why = [], t = p.top, l = p.life, b = p.best || {}, ba = p.ba || {};
+      if (t) why.push(`${over(t.ab || 0, t.h || 0, t.hr || 0) ? '★' : ''}最高到達(${TREE.tops[t.id][1]}) ${f(t.h || 0, t.ab || 0, t.hr || 0)}`);
+      if (l) { const ab = l.n * PA - l.bb; why.push(`${over(ab, l.h, l.hr) ? '★' : ''}いまの人生 ${f(l.h, ab, l.hr)}`); }
+      if (ba.h) why.push(`${over(ba.h.ab || 0, b.h || 0, 0) ? '★' : ''}最多安打 ${f(b.h || 0, ba.h.ab || 0)}`);
+      if (ba.hr) why.push(`${over(ba.hr.ab || 0, 0, b.hr || 0) ? '★' : ''}最多本塁打 ${ba.hr.ab || 0}打数${b.hr || 0}本`);
+      log(`[順位外] ${p.n} (${id.slice(0, 6)}) ${why.join(' / ')}`);
+    }
+    const nm = new Map(); for (const [id, p] of players) if (p.top && TREE.tops[p.top.id][0] >= 17) nm.set(id, p); // 世界一・殿堂入りの人は、載っているかどうかも添える
+    const line = [...nm].map(([id, p]) => `${p.n}(${id.slice(0, 6)}) ${TREE.tops[p.top.id][1]} ${f(p.top.h, p.top.ab, p.top.hr)}${odd(p) ? ' 順位外' : hidden.has(id) ? ' 非表示' : ''}`).join(' | ');
+    if (line !== watch.last) { watch.last = line; log(`[世界一・殿堂入り ${nm.size}人] ${line}`); }
+  }
   /** これまでの最高順位を本人の記録に残す(見ていない間に抜かれても、次に開いたとき称号が届くように)。100位まで */
   function stamp() {
     if (!ready) return;
@@ -442,5 +463,5 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     }
     return send(fail(404, 'ありません'));
   }
-  return { on, start, stamp, flush: () => { stamp(); return Promise.all([flush(), flushDays()]); }, handle, setName, addGame, daily, top, _players: players };
+  return { on, start, stamp, watch, flush: () => { stamp(); return Promise.all([flush(), flushDays()]); }, handle, setName, addGame, daily, top, _players: players };
 }
