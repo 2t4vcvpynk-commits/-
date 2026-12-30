@@ -162,7 +162,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
   async function handle(req, res, pathname) {
     const send = ({ code, body }) => res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
     const route = pathname.slice('/godaseki/api/'.length);
-    if (route === 'status') return send({ code: 200, body: { on, ready, players: players.size, ...(lastErr ? { error: lastErr } : {}) } });
+    if (route === 'status') return send({ code: 200, body: { on, ready, players: players.size, version: (process.env.RENDER_GIT_COMMIT || '').slice(0, 7), ...(lastErr ? { error: lastErr } : {}) } });
     if (!on || !ready) return send(fail(503, 'ランキングは準備中です'));
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
     if (limited(ip)) return send(fail(429, '少し待ってからもう一度お試しください'));
