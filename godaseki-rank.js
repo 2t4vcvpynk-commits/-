@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { checkName } from './godaseki-names.js';
 
-const KEY = 'godaseki:players';
+const KEY = 'godaseki:players:2'; // 数字を変えると空のランキングから始まる(前の分は保存先に残る。2 = 2026-12-30 早期引退ルールから)
 const CATS = ['h', 'hr', 'bb', 'k']; // 安打・本塁打・四球・三振
 const CODES = { o: [], k: ['k'], b: ['bb'], 1: ['h'], 2: ['h'], 3: ['h'], 4: ['h', 'hr'] };
 const BA = { h: 1, hr: 1 }; // 打数を添える部門
