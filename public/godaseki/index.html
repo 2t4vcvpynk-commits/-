@@ -62,6 +62,9 @@ body.boot canvas{visibility:hidden}body.boot #homeSec{opacity:0;pointer-events:n
 #hrV{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 75% 60% at 50% 55%,transparent 35%,rgba(0,0,0,.78) 100%)}#hrV.on{animation:hrV 1.35s linear}@keyframes hrV{0%{opacity:0}7%,58%{opacity:1}100%{opacity:0}}
 #mini{right:10px;bottom:max(12px,env(safe-area-inset-bottom));width:132px;height:132px;opacity:0;transition:opacity .3s;border-radius:10px;background:rgba(6,10,8,.7);border:1px solid #2a2f2c}
 #mini.on{opacity:1}
+#cutB{position:fixed;inset:0;z-index:1;pointer-events:none;background:#000;opacity:0}#cutB.on{animation:cutB .45s ease-out}@keyframes cutB{from{opacity:1}to{opacity:0}}
+#shout{position:fixed;z-index:2;left:0;right:0;top:calc(max(10px,env(safe-area-inset-top)) + min(13vh,110px));text-align:center;pointer-events:none;font:900 clamp(32px,10vw,54px)/1 "Zen Kaku Gothic New",sans-serif;color:#fff;-webkit-text-stroke:7px #0b0d0c;paint-order:stroke fill;opacity:0}#shout.on{animation:shout 1.75s .42s both}
+@keyframes shout{0%{opacity:0;transform:rotate(-6deg) scale(.5)}8%{opacity:1;transform:rotate(-6deg) scale(1.12)}16%,28%{transform:rotate(-6deg) scale(1)}34%{transform:rotate(-6deg) scale(1.16)}44%,82%{opacity:1;transform:rotate(-6deg) scale(1.03)}100%{opacity:0;transform:rotate(-6deg) scale(1.06)}}
 #flip{position:fixed;z-index:3;right:10px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 142px);width:132px;min-height:50px;padding:0;border:1.5px solid var(--led);border-radius:10px;background:rgba(26,19,6,.88);color:#ffd36b;font:900 15px "Zen Kaku Gothic New",sans-serif;cursor:pointer;touch-action:manipulation;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility 0s .2s}#flip.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}#flip:active{background:var(--led);color:#1b1206}
 #ptypes{left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:none;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:auto;padding:0 64px 0 10px;z-index:3}
 #ptypes.on{display:flex}
@@ -271,6 +274,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <div class="hud" id="bcMsg"></div>
 <div class="hud" id="intro"><b></b><span></span></div>
 <div id="hrV" aria-hidden="true"></div>
+<div id="cutB" aria-hidden="true"></div><div id="shout" aria-hidden="true">っしゃあああ!!</div>
 <button id="flip">バットフリップ</button>
 <canvas class="hud" id="mini" width="264" height="264"></canvas>
 <div class="hud" id="ptypes"></div>
@@ -977,7 +981,7 @@ function updBoard(){const P5=$('pas');P5.hidden=G.mode!=='career';if(!P5.hidden)
 let msgT=0;function bcMsg(big,cls,sub){const m=$('bcMsg');m.textContent=big;m.className='hud on '+cls;if(sub){const x=document.createElement('small');x.textContent=sub;m.append(x);}clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),2200);}
 function banner(big,cls,sub='',ana=''){if(G.mode==='bc'&&G.st!=='bcEnd'){bcMsg(big,cls==='hr'?'hr':sub?'':'miss',opt.ana&&ana?ana.split(' / ').slice(0,2).join(' / '):sub);return;}if(isPitch()&&G.mode!=='sko'){cls={hr:'k',hit:'k',k:'hr',out:'hit'}[cls]||cls;if(G.innMsg){sub=G.innMsg+(sub?' ・ '+sub:'');G.innMsg='';}ana='';}const e=$('bBig');e.textContent=big;e.className='big '+cls;$('bSub').textContent=sub;$('bAna').textContent=opt.ana?ana:'';$('banner').classList.add('on');}
 function hideBanner(){$('banner').classList.remove('on');}
-function nextPitch(){G.flip=null;if(G.mode==='bc'&&G.bc.n>=BC_N){bcFinish();return;}
+function nextPitch(){if(G.flip&&G.flip.w0&&!G.carPending){const c=$('cutB');c.classList.remove('on');void c.offsetWidth;c.classList.add('on');}$('shout').classList.remove('on');G.flip=null;if(G.mode==='bc'&&G.bc.n>=BC_N){bcFinish();return;}
   if((G.mode==='career'||G.mode==='pcareer')&&G.carPending){const r=G.carPending;G.carPending=null;careerResult(r);return;}
   if(isPitch()){if(G.mode==='sko'&&(G.sko.left<=0||G.sko.n>=9)){skoFinish();return;}
     if(G.pitch)PG.lastV=G.pitch.kmh;G.st='paim';G.pitch=null;G.swing=null;G.bat=null;G.res=null;G.fielder=null;STANCE.x=0;STANCE.y=.8;
@@ -1193,10 +1197,16 @@ function drawBall(x,y,z,px,py,pz){const s=proj(x,y,z);if(s[2]<.15)return;const r
 
 /* ---------- minimap ---------- */
 /* バットフリップ: 打ったあとならアウトでも押せる。投げ終わるまでは次の投球へ進まない */
-const FLIP_MS=2150,flipBusy=now=>!!G.flip&&now-G.flip.t0<FLIP_MS;
-const flipUI=now=>{const on=GL3&&G.mode!=='bc'&&!isPitch()&&!G.flip&&!!G.bat&&!G.hr&&(G.st==='batted'&&$('mini').classList.contains('on')||G.st==='result');if(on!==flipUI.on){flipUI.on=on;$('flip').classList.toggle('on',on);}};
-$('flip').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const now=performance.now();if(!flipUI.on||G.flip||!G.bat)return;audio();G.flip={t0:now};flipUI(now);buzz(30);if(G.st==='result')G.tEnd=Math.max(G.tEnd,now+FLIP_MS);
+const flipEnd=()=>{const f=G.flip;return f?f.r0?f.r0+2100:f.w0?f.w0+2700:f.t0+2150:0;},flipBusy=now=>now<flipEnd();
+/* バットフリップ → 確信歩き → 雄叫び の順に、同じボタンで続けて押せる */
+const FLIPN=['バットフリップ','確信歩き','雄叫び'];
+const flipUI=now=>{const on=GL3&&G.mode!=='bc'&&!isPitch()&&!!G.bat&&!G.hr&&(G.flip?flipBusy(now)&&!G.flip.r0&&now-(G.flip.w0||G.flip.t0)>(G.flip.w0?900:650):G.st==='batted'&&$('mini').classList.contains('on')||G.st==='result');if(on!==flipUI.on){if(on)$('flip').textContent=FLIPN[!G.flip?0:G.flip.w0?2:1];flipUI.on=on;$('flip').classList.toggle('on',on);}};
+$('flip').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const now=performance.now();if(!flipUI.on||!G.bat)return;audio();const f=G.flip;
+  if(f){if(f.w0)f.r0=now;else f.w0=now;flipUI(now);if(G.st==='result')G.tEnd=Math.max(G.tEnd,flipEnd());if(f.r0)roar();else{buzz(20);if(AC)for(let i=0;i<4;i++)nb(AC.currentTime+.42+i*.625,.07,'lowpass',520,.8,.16,0);}return;}
+  G.flip={t0:now};flipUI(now);buzz(30);if(G.st==='result')G.tEnd=Math.max(G.tEnd,flipEnd());
   if(AC){const t=AC.currentTime;for(let i=0;i<4;i++)nb(t+.34+i*.29,.12,'bandpass',620-i*60,1.6,.09-i*.012,0);const c=G.res&&G.res.cls;setTimeout(()=>auCrowd(c==='hr'||c==='hit'?'hit':'ooh'),420);}});
+function roar(){const e=$('shout');e.classList.remove('on');void e.offsetWidth;e.classList.add('on');setTimeout(()=>buzz([70,350,120]),480);
+  if(!AC)return;const t=AC.currentTime,V=AU.v||{},p=(n,g,d,r)=>{if(V[n])playBuf(V[n],t+d,g,0,r);};p('cheer',1.5,.42,.74);p('cheer',1.5,.94,.70);p('cheer',.9,1.15,1);p('clap',.9,1.2,1);nb(t+.5,.10,'lowpass',260,.8,.3,0);nb(t+1.02,.12,'lowpass',240,.8,.34,0);}
 function drawMini(){const m=$('mini'),c=m.getContext('2d'),S=264,sc=S/150;c.clearRect(0,0,S,S);
   const X=x=>S/2+x*sc,Y=z=>S-14-z*sc;c.fillStyle='#1b4a26';c.beginPath();c.moveTo(X(0),Y(0));
   for(let a=-45;a<=45;a+=3){const p=polar(fenceD(a),a);c.lineTo(X(p[0]),Y(p[1]))}c.closePath();c.fill();
@@ -1375,7 +1385,7 @@ function frame(){const now=performance.now();hrTick(now);ffTick(now);flipUI(now)
   if(G.st==='batted'){const t=(now-G.bat.t0)/1000;
     if(G.fielder){const f=G.fielder.f,u=Math.max(0,Math.min(1,(t-f.re)/Math.max(.01,G.fielder.t-f.re)));f.cx=f.x+(G.fielder.x-f.x)*u;f.cz=f.z+(G.fielder.z-f.z)*u;}
     const bp=bPos(G.bat.b,Math.min(t,G.bat.endT));const ty=Math.atan2(bp[0]-cam.x,bp[2]-cam.z),hd=Math.hypot(bp[0]-cam.x,bp[2]-cam.z);
-    const tp=Math.max(-.9,Math.min(.75,-Math.atan2(bp[1]-cam.y,hd)+.12));const k=G.mode==='bc'?0:hrSlow(now)?.02:Math.min(1,.09+t*.02);cam.yaw+=(ty-cam.yaw)*k;cam.pitch+=(tp-cam.pitch)*k;
+    const tp=Math.max(-.9,Math.min(.75,-Math.atan2(bp[1]-cam.y,hd)+.12));const k=G.mode==='bc'?0:hrSlow(now)?.02:Math.min(1,.09+t*.02);if(G.flip&&G.flip.w0){const B=camBase();cam.yaw+=(B.yaw-cam.yaw)*.06;cam.pitch+=(B.pitch*.6-cam.pitch)*.06;}/* 歩き出したら打球から打者へ視線を戻す */else{cam.yaw+=(ty-cam.yaw)*k;cam.pitch+=(tp-cam.pitch)*k;}
     if(G.mode==='bc'){if(t>.6)nextPitch();}else{if(t>.5&&!$('mini').classList.contains('on')){$('mini').classList.add('on');}
     if(t>Math.min(.9,G.bat.endT)&&!$('banner').classList.contains('on')){banner(G.res.big,G.res.cls,G.res.sub,G.res.ana);crowdR(G.res.cls==='hr'?'hr':G.res.cls==='hit'?'hit':/ファウル$/.test(G.res.big)?'foul':'out');}
     /* 早送り中は時計も速いので、捕ってからの間もその分のばす */if(t>G.bat.endT+(G.bat.ff?.6*FF_R:G.bat.out?.7:1.8)&&!flipBusy(now)){G.st='result';G.tEnd=now+400;updBoard();}}}

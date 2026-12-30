@@ -548,12 +548,29 @@ function batterSpec(now,o){const {sw,L,S,aim,look,hold}=o;const p=sw?clamp((now-
   s.kL=v(1,.1,lerp(-.25,-.7,st));s.kR=v(1,.1,lerp(.15,-.9,q));
   s.Rh=lookQ(look,cy-(sw&&p>1.1?sm((p-1.1)/.8)*45:0),sw?88:84,sw?-6:-4);s.bat={H,d};s.p=p;return s;}
 /* ---- バットフリップ: 右手一本で持ちかえて放り上げ、バットは回りながら落ちて転がる ---- */
-const FLIP_R=.36,FLIP_V=v(.55,5.0,-1.1);
+let walked=false;const FLIP_R=.36,FLIP_V=v(.55,5.0,-1.1);
 function flipSpec(s0,now,fl,look){const u=(now-fl.t0)/1000,k=sm(u/.24),up=sm((u-.2)/.2),dn=sm((u-1.15)/.55);
   const d1=v(-.35,.80,.30).normalize(),d2=v(.20,.96,-.16).normalize(),D0=s0.bat.d,d=(k<.5?D0.clone().lerp(d1,sm(k*2)):d1.clone().lerp(d2,sm(k*2-1))).normalize();
   const g=v(BX+.40,lerp(1.12,1.60,up),lerp(-.30,-.44,up)).lerp(v(BX+.30,.93,-.16),dn);
   const T={...s0,Rc:ypr(lerp(206,192,dn),lerp(3,-7,up)+dn*5),Rp:ypr(192,0),Rh:lookQ(look,196,60),hR:{g,lat:u<FLIP_R?d:v(.1,.9,-.3).normalize(),pole:v(.55,-1,.35)},hL:{g:v(BX-.34,.95,-.14),lat:v(0,.9,-.3).normalize(),pole:v(-.7,-.5,.7)}};
   const n=blend(s0,T,k);n.av=1;n.p=s0.p;n.hR.lat=(u<FLIP_R?d:T.hR.lat).clone();n.bat={H:n.hR.g.clone().addScaledVector(d,-.092),d};return n;}
+/* 確信歩き: 打球の行方を見ながら、一塁方向へゆっくり歩く。足は着いた場所から動かさない */
+const WK={v:1.12,L:.70,yaw:136};
+const walkS=u=>{u=Math.max(0,u);return WK.v*(u-.3*(1-Math.exp(-u/.3)));};
+const frm=(b,yaw)=>{const fw=v(Math.sin(yaw*D),0,Math.cos(yaw*D)),sd=v(fw.z,0,-fw.x);return {fw,sd,o:(s,y,w)=>b.clone().addScaledVector(sd,s).addScaledVector(fw,w).add(v(0,y,0))};};
+function walkSpec(s,look){const y=WK.yaw,O=v(BX,0,-.15),F=frm(O.clone().addScaledVector(v(Math.sin(y*D),0,Math.cos(y*D)),s),y),{fw,sd,o}=F,G0=frm(O,y).o;
+  const ft=off=>{const c=s/(2*WK.L)+off,n=Math.floor(c),f=c-n,a=2*WK.L*(n+.3-off),w=f<.6?0:sm((f-.6)/.4),sw=f<.6?0:Math.sin((f-.6)/.4*Math.PI);return {s:a+2*WK.L*w,y:sw*.09,p:f<.42?0:f<.6?(f-.42)/.18*32:lerp(32,-12,w)};};
+  const a=ft(0),e=ft(.5),ph=s/WK.L*Math.PI,c=Math.cos(ph),q=Math.sin(ph);
+  return {P:o(-.035*q,.945-.016*Math.cos(ph*2),-.02),Rp:ypr(y+c*6,2),Rc:ypr(y+16-c*7,-5,q*3.5),Rh:lookQ(look,y+16,72),
+    hL:{g:o(.33,.90+.03*Math.abs(c),.06-c*.20),pole:sd.clone().multiplyScalar(.7).addScaledVector(fw,-.8),lat:v(0,.9,0).addScaledVector(fw,.35).normalize()},hR:{g:o(-.33,.90+.03*Math.abs(c),.06+c*.20),pole:sd.clone().multiplyScalar(-.7).addScaledVector(fw,-.8),lat:v(0,.9,0).addScaledVector(fw,.35).normalize()},
+    fL:foot(G0(.10,a.y,a.s),y+8,a.p),fR:foot(G0(-.10,e.y,e.s),y-8,e.p),kL:fw.clone().addScaledVector(sd,.12),kR:fw.clone().addScaledVector(sd,-.12)};}
+/* 雄叫び: 一塁側ベンチへ向き直り、拳を振り下ろしながら吠える */
+function roarSpec(s,u,now){const y=WK.yaw,b=v(BX,0,-.15).addScaledVector(v(Math.sin(y*D),0,Math.cos(y*D)),s),Y=lerp(y,58,sm(u/.38)),{fw,sd,o}=frm(b,Y),pump=t=>sm((u-t)/.20)*(1-sm((u-t-.20)/.12)),hit=t=>sm((u-t-.20)/.10)*(1-sm((u-t-.36)/.22));
+  const up=Math.max(pump(.30),pump(.82)),dw=Math.max(hit(.30),hit(.82)),end=sm((u-1.3)/.25),sh=(dw+end)*Math.sin(now*.085)*.010;
+  const H=(m,g,p)=>({g,pole:sd.clone().multiplyScalar(m*p).add(v(0,-.55,0)).addScaledVector(fw,-.35),lat:v(0,1,0).addScaledVector(fw,.25).normalize()});
+  return {P:o(0,.86+.05*up-.05*dw,.02+.05*dw),Rp:ypr(Y,4),Rc:ypr(Y,lerp(-7+26*dw,-13,end),0),Rh:lookQ(fw.clone().add(v(0,lerp(.10-.25*dw,.32,end),0)),Y,70),
+    hR:H(-1,o(-lerp(.30,.40,end),lerp(1.22+.52*up-.20*dw,1.22,end)+sh,lerp(.30+.02*up+.14*dw,.20,end)),.9),hL:H(1,o(lerp(.32,.40,end),lerp(1.10-.06*dw,1.22,end)-sh,lerp(.20,.20,end)),.9),
+    fL:foot(o(.27,0,.10),Y+16),fR:foot(o(-.27,0,-.10),Y-16),kL:fw.clone().addScaledVector(sd,.35),kR:fw.clone().addScaledVector(sd,-.35)};}
 /* 手を離れたあとのバット: 重心の放物線と回転。落ちたら小さく跳ねて止まる */
 function flipBat(now,fl,H,d){const u=(now-fl.t0)/1000-FLIP_R;if(!fl.c){fl.c=H.clone().addScaledVector(d,.5);fl.a=Math.atan2(d.x,d.y);fl.z=clamp(d.z,-.3,.3);fl.T=(FLIP_V.y+Math.sqrt(FLIP_V.y**2+19.6*(fl.c.y-.04)))/9.8;}
   const T=fl.T,t=Math.max(0,Math.min(u,T)),e=Math.max(0,u-T),c=fl.c.clone().addScaledVector(FLIP_V,t);c.y-=4.9*t*t;
@@ -616,17 +633,18 @@ function frameR(now){const G=api.G,cam=api.cam(),{W,H:HH,F}=api.view();const bc=
   bat.visible=ghost.visible=trail.visible=false;
   if(G.mode!=='sko'&&(vis||!pitchMode)){const b=api.batter(now),bl=pitchMode?null:api.batLook(),kk=pitchMode?'batP':'bat_'+(bl?bl.key:''),h=hum(kk,pitchMode?ST.batP:bl?{...ST.bat,...bl}:ST.bat);const eye=v(BX+.1,1.55,-.05),look=(bpos&&G.st!=='title'?bpos.clone():v(0,1.7,-17)).sub(eye);
     if(b.sw&&b.sw.done&&b.p>1.05&&G.st!=='batted')look.set(.6,-.55,-.9);
-    let s=batterSpec(now,{...b,look});if(prevSwing&&!b.sw&&lastSpec)relax={s:lastSpec,t:now};prevSwing=b.sw;
+    let s=batterSpec(now,{...b,look});if(prevSwing&&!b.sw&&lastSpec&&!walked)relax={s:lastSpec,t:now};prevSwing=b.sw;walked=!!(b.sw&&G.flip&&G.flip.w0);
     if(relax&&!b.sw){const u=sm((now-relax.t)/650);if(u<1){const B0=relax.s.bat,B1=s.bat;const n=blend(relax.s,s,u);/* the hands travel round the front of the chest, never through it */
       const loc=(q,x)=>x.clone().applyQuaternion(q.clone().invert()),A=relax.s,HA=loc(A.Rc,B0.H.clone().sub(A.P)),HB=loc(s.Rc,B1.H.clone().sub(s.P)),H0=HA.lerp(HB,u);H0.z+=Math.sin(u*Math.PI)*.12;H0.y-=Math.sin(u*Math.PI)*.10;H0.applyQuaternion(n.Rc).add(n.P);
       const da=loc(A.Rc,B0.d),db=loc(s.Rc,B1.d),mid=v(-.1,.75,.65).normalize(),d=(u<.5?da.lerp(mid,sm(u*2)):mid.lerp(db,sm(u*2-1))).normalize().applyQuaternion(n.Rc);n.av=1;n.bat={H:H0,d};n.hL.lat=d.clone();n.hR.lat=d.clone();n.hL.g=H0.clone();n.hR.g=H0.clone().addScaledVector(d,.092);n.p=-1;s=n;}else relax=null;}else if(b.sw)relax=null;
-    const fl=b.sw&&G.st!=='title'&&G.flip;if(fl)s=flipSpec(s,now,fl,look);
+    const fl=b.sw&&G.st!=='title'&&G.flip;if(fl){s=flipSpec(s,now,fl,look);
+      if(fl.w0){const bt=s.bat,p=s.p,uw=(now-fl.w0)/1000,ur=fl.r0?(now-fl.r0)/1000:-1,sw=ur<0?walkS(uw):walkS((fl.r0-fl.w0)/1000)+.22*(1-Math.exp(-ur*5));if(!fl.sf)fl.sf=s;let n=blend(fl.sf,walkSpec(sw,look),sm(uw/.45));if(ur>=0)n=blend(n,roarSpec(sw,ur,now),sm(ur/.30));n.av=1;n.p=p;n.bat=bt;s=n;}}
     const r=h.pose(s,1,b.mu);if(!relax)lastSpec=s;
     // seat the bat in the hands that were actually solved
     const gp=S=>r['a'+S].sol.W.clone().add(HD[S].off.clone().applyQuaternion(r['a'+S].qh));const g1=gp('L');let H0=s.bat.H.clone().lerp(g1,.5),d=s.bat.d;if(fl){const k=sm((now-fl.t0)/120);H0.lerp(gp('R').addScaledVector(d,-.092),k);if(now-fl.t0>=FLIP_R*1000){const f=flipBat(now,fl,H0,d);H0=f.H;d=f.d;}}const qb=new Q4().setFromUnitVectors(v(0,1,0),d);bat.matrix.compose(H0,qb,one);bat.matrixWorldNeedsUpdate=true;bat.visible=true;
     if(b.sw&&s.p>.35&&s.p<1.9){trail.visible=true;const pa=trG.attributes.position,al=trG.attributes.a;for(let i=0;i<TR;i++){const q=batPath(clamp((now-i/(TR-1)*15-b.sw.t0)/b.sw.dur,0,2.4),b.aim);for(let j=0;j<5;j++){const w=.1+j/4*.68,x=q.H.clone().addScaledVector(q.d,w);pa.setXYZ(i*5+j,x.x,x.y,x.z);al.setX(i*5+j,(1-i/(TR-1))*.42*(j/4));}}pa.needsUpdate=al.needsUpdate=true;}
     if(b.guide&&!b.sw){const g=batPath(1,b.aim);ghost.matrix.compose(g.H1,new Q4().setFromUnitVectors(v(0,1,0),g.d1),one);ghost.matrixWorldNeedsUpdate=true;ghost.visible=true;ghost.material.opacity=b.guide*(LT.night?.075:.22);}
-    if(LT.night)blob(BX,.03,.34,dirs.slice(1),1.6);if(b.sw&&s.p>.3&&!b.sw.puff){b.sw.puff=1;if(!bc)puff(BX+.05,.03,.36,10,.5,.09,.4);}}
+    if(LT.night)blob(fl?s.P.x+.05:BX,fl?s.P.z:.03,.34,dirs.slice(1),1.6);if(b.sw&&s.p>.3&&!b.sw.puff){b.sw.puff=1;if(!bc)puff(BX+.05,.03,.36,10,.5,.09,.4);}}
   /* defence */
   if(!bc){for(const f of api.FIELD){if(f.k==='P'||f.k==='C')continue;const moved=Math.hypot(f.cx-(f.px??f.cx),f.cz-(f.pz??f.cz));if(moved>.002){f.dx=f.cx-f.px;f.dz=f.cz-f.pz;}f.px=f.cx;f.pz=f.cz;const chase=G.fielder&&G.fielder.f===f&&G.st==='batted',run=chase&&moved>.008;f.run=run;
       const h=hum('f'+f.k,ST.pit,'lo');tint(h,pitchMode?ST.pitP:pstyle(api.pitcher()));h.pose(fielderSpec(f,now,run,bpos&&G.st==='batted'?bpos:null,G.st==='pitch'||(G.st==='windup'&&pt>.9)?1:.35));blob(f.cx,-f.cz,.36,dirs,1.6);}
