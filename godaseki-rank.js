@@ -95,6 +95,7 @@ export function merge(a, b) {
   if (!a || !b) return a || b;
   const [x, y] = a.t >= b.t ? [a, b] : [b, a]; // x = 新しいほう
   const p = { ...x, best: { ...x.best }, ba: { ...x.ba }, ...(x.pf || y.pf ? { pf: x.pf || y.pf } : {}) };
+  if (x.hi || y.hi) { p.hi = { ...x.hi }; for (const k in y.hi || {}) p.hi[k] = Math.min(p.hi[k] || Infinity, y.hi[k]); }
   for (const k of CATS) if ((y.best?.[k] || 0) > (p.best[k] || 0)) { p.best[k] = y.best[k]; if (y.ba?.[k]) p.ba[k] = y.ba[k]; }
   if (x.life && y.life && x.life.id === y.life.id && (y.life.n || 0) > (x.life.n || 0)) p.life = y.life;
   if (y.top && (!x.top || (x.top.l && x.top.l === y.top.l ? gamesOf(y.top) > gamesOf(x.top) : y.top.v > x.top.v))) p.top = y.top;
@@ -211,7 +212,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     }
     // 入れ替わりで止まる前のサーバーが最後に書いた分を拾い直す
     for (const ms of [90000, 240000]) setTimeout(() => load().catch(() => {}), ms).unref();
-    setInterval(() => { flush(); flushDays(); }, flushMs).unref();
+    setInterval(() => { stamp(); flush(); flushDays(); }, flushMs).unref();
   }
 
   const idOf = (secret) => crypto.createHash('sha256').update('godaseki:' + secret).digest('base64url').slice(0, 16);
@@ -343,6 +344,18 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     boards.set(key, { w, t: now(), rows });
     return rows;
   }
+  /** これまでの最高順位を本人の記録に残す(見ていない間に抜かれても、次に開いたとき称号が届くように)。100位まで */
+  function stamp() {
+    if (!ready) return;
+    for (const cat of ['top', 'h', 'hr']) {
+      let rank = 0;
+      board('life', cat).slice(0, 100).forEach((r, i, a) => {
+        if (!i || cat === 'top' || a[i - 1][2] !== r[2]) rank = i + 1;
+        const p = players.get(r[0]);
+        if (p && !(p.hi?.[cat] <= rank)) { p.hi = { ...p.hi, [cat]: rank }; dirty.add(r[0]); }
+      });
+    }
+  }
   /** 同じ数は同じ順位。next = 一つ上の順位まであと何本か */
   function place(rows, i, solo) {
     const v = rows[i][2], rank = solo ? i + 1 : rows.findIndex((r) => r[2] === v) + 1;
@@ -352,6 +365,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     const o = {};
     for (const s of ['week', 'life']) { o[s] = {}; for (const c of CATS) { const r = board(s, c), i = r.findIndex((x) => x[0] === id); o[s][c] = i < 0 ? null : place(r, i); } }
     { const r = board('life', 'top'), i = r.findIndex((x) => x[0] === id); o.life.top = i < 0 ? null : place(r, i, true); } // プロフィールの最高順位に使う
+    if (players.get(id)?.hi) o.hi = players.get(id).hi;
     const l = players.get(id)?.life; // いま遊んでいる人生の数(自己最多と比べる用)
     if (l) o.now = Object.fromEntries(CATS.map((c) => [c, l[c]]));
     return o;
@@ -387,7 +401,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     let rank = 0;
     const list = rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || cat === 'top' || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, k: r[0], name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
     const i = id ? rows.findIndex((r) => r[0] === id) : -1;
-    return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i, cat === 'top'), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}) } };
+    return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i, cat === 'top'), ...(id && players.get(id)?.hi ? { hi: players.get(id).hi } : {}), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}) } };
   }
   /** 到達点ごとの人数(名前は出さない)。順位に出ない人は数えない */
   function reach() {
@@ -419,5 +433,5 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     }
     return send(fail(404, 'ありません'));
   }
-  return { on, start, flush: () => Promise.all([flush(), flushDays()]), handle, setName, addGame, daily, top, _players: players };
+  return { on, start, stamp, flush: () => { stamp(); return Promise.all([flush(), flushDays()]); }, handle, setName, addGame, daily, top, _players: players };
 }
