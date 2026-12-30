@@ -377,7 +377,8 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
   function card({ k }) {
     const p = typeof k === 'string' ? players.get(k) : null;
     if (!p || !p.n || hidden.has(k) || odd(p)) return fail(404, 'この人のポスターは見られません');
-    const t = p.top || {};
+    // 最高打率: 残っている2つの人生(いちばん上まで行った人生・最多安打の人生)のうち高いほう
+    const hb = { h: p.best.h, ab: p.ba?.h?.ab || 0 }, t = p.top && avgOf(p.top) >= avgOf(hb) ? p.top : hb;
     return { code: 200, body: { ok: true, name: p.n, bat: sideName(p.top), pf: p.pf || null, h1: t.h || 0, ab: t.ab || 0, h: p.best.h, hr: p.best.hr } };
   }
   function top({ span, cat, pid }) {
