@@ -90,8 +90,18 @@ body.cut #board,body.cut #gun,body.cut #hint{visibility:hidden}
 @media (prefers-reduced-motion:reduce){#mapBox .go.an{animation-duration:.01s}}
 #mapInfo{flex:none;width:min(480px,100%);margin:0 auto;padding:0 20px max(16px,env(safe-area-inset-bottom));min-height:290px;display:flex;flex-direction:column}
 #mapInfo h2{font:900 26px/1.2 "Zen Kaku Gothic New",sans-serif;margin:4px 0 6px;text-wrap:balance}#mapInfo p{margin:0 0 4px;font-size:15px;color:#cfd6d0}#mapInfo #mpSub{font-size:13px;color:var(--dim)}
-#mapInfo .btn.go{margin-top:auto}#mpUp{margin-top:auto}#mpUp>b{display:block;font-size:14px;color:var(--led);margin-bottom:6px}#mpUp>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}#mpUp button{min-height:84px;padding:8px 6px;border:1.5px solid var(--led);border-radius:6px;background:#1a1306;color:#fff;font-family:inherit;cursor:pointer;transition:opacity .2s,background .2s}#mpUp span{display:block;font-weight:900;font-size:17px}#mpUp em{display:block;font:700 16px/1.4 Oswald,"Zen Kaku Gothic New",sans-serif;color:#ffd36b}#mpUp small{display:block;font-size:12px;color:#c6cdc7}#mpUp .got{background:var(--led)}#mpUp .got :is(span,em,small){color:#1b1206}#mpUp .no{opacity:.25}#mapPanel.wait #mpUp{visibility:hidden}#mapInfo #mpUp[hidden]{display:none}
-#mapInfo:has(#mpUp:not([hidden])) #mpGo{display:none}#mapInfo .seg{margin-top:8px}#mapInfo .seg button{min-height:44px;font-size:13px;color:#c3ccc5}#mapInfo [hidden]{display:none}#mapPanel.wait .btn,#mapPanel.wait .seg{visibility:hidden}
+#mapInfo .btn.go{margin-top:auto}#mpUp{margin-top:auto}#mpUp>b{display:block;font-size:14px;color:var(--led);margin-bottom:6px}#mpUp>div{display:grid;gap:8px}
+#mpUp button{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:6px 10px;width:100%;padding:9px 12px 12px;border:1.5px solid var(--led);border-radius:6px;background:#1a1306;color:#fff;font-family:inherit;text-align:left;cursor:pointer;transition:opacity .3s,border-color .3s,background .3s}
+#mpUp span{font-weight:900;font-size:17px}#mpUp small{font-size:12px;color:#c6cdc7;text-align:right}
+#mpUp i{grid-column:1/3;position:relative;display:block;height:12px;border-radius:3px;background:#3a3323;overflow:hidden}
+#mpUp i>*{position:absolute;inset:0 auto 0 0;border-radius:3px 0 0 3px}#mpUp i u{background:var(--led);opacity:.45;animation:upNext 1.1s ease-in-out infinite alternate}@keyframes upNext{from{opacity:.15}to{opacity:.6}}
+#mpUp i s{background:linear-gradient(90deg,#c9741a,#ffc04d);transition:width .85s cubic-bezier(.3,.05,.2,1)}
+#mpUp .got i{animation:upGlow 1.1s ease-out}#mpUp .got i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%);transform:translateX(-100%);animation:upSweep .85s .12s ease-in both}@keyframes upSweep{to{transform:translateX(100%)}}@keyframes upGlow{0%{box-shadow:none}65%{box-shadow:0 0 20px 3px rgba(255,176,58,.95)}100%{box-shadow:0 0 0 0 rgba(255,176,58,0)}}
+#mpUp .no{opacity:.4}#mpUp.see button{border-color:transparent;background:none;padding:2px 0 4px;cursor:default;opacity:1}#mpUp.see :is(small,u){display:none}#mpUp.see>b{display:none}
+#mapInfo #mpUp.see{margin-bottom:10px}#mpUp.see+.btn.go{margin-top:0}
+@media (prefers-reduced-motion:reduce){#mpUp i u,#mpUp .got i,#mpUp .got i::after{animation:none}#mpUp .got i::after{display:none}#mpUp i s{transition:none}}
+#mapPanel.wait #mpUp{visibility:hidden}#mapInfo #mpUp[hidden]{display:none}
+#mapInfo:has(#mpUp:not([hidden],.see)) #mpGo{display:none}#mapInfo .seg{margin-top:8px}#mapInfo .seg button{min-height:44px;font-size:13px;color:#c3ccc5}#mapInfo [hidden]{display:none}#mapPanel.wait .btn,#mapPanel.wait .seg{visibility:hidden}
 #bcMsg{left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 46px);font:700 14px/1.35 "Zen Kaku Gothic New",sans-serif;color:#fff;text-shadow:0 1px 4px #000,0 0 10px rgba(0,0,0,.6);opacity:0;transition:opacity .15s}
 #bcMsg.on{opacity:1}#bcMsg small{display:block;font-weight:500;font-size:12px;color:#ccd5ce}#bcMsg.hr{color:#ffd54a}#bcMsg.miss{color:#c3ccc5}
 .panel{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 50% 30%,rgba(10,22,40,.82),rgba(2,4,8,.94))}
@@ -368,7 +378,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
     <h2 id="mpTitle"></h2>
     <p id="mpText"></p>
     <p id="mpSub"></p>
-    <div id="mpUp" hidden><b>ひとつ伸ばす</b><div><button data-u="um"><span>ミート</span><em></em><small>芯に当たりやすくなる</small></button><button data-u="up"><span>パワー</span><em></em><small>打球が強くなる</small></button></div></div>
+    <div id="mpUp" hidden><b>ひとつ伸ばす</b><div><button data-u="um"><span>ミート</span><small>芯に当たりやすくなる</small><i><u></u><s></s></i></button><button data-u="up"><span>パワー</span><small>打球が強くなる</small><i><u></u><s></s></i></button></div></div>
     <button class="btn go" id="mpGo"></button>
     <div class="seg two"><button id="mpHome">タイトルへ</button><button id="mpRestart">最初からやり直す</button></div>
   </div>
@@ -944,11 +954,11 @@ const sWhoosh=()=>{};
 const G={cLv:0,mode:'game',bc:null,st:'title',b:0,s:0,paN:stats.pa+1,pitch:null,tW:0,tRel:0,swing:null,bat:null,res:null,tRes:0,tEnd:0,fielder:null};
 const SWING=150;
 const rankOf=v=>v<20?'G':v<35?'F':v<50?'E':v<65?'D':v<80?'C':v<95?'B':v<115?'A':v<135?'S':'SS';
-/* 打者の基本はミートC(72)・パワーB(80)。キャリアでは進路が決まるたびにどちらかを1つ伸ばせる(表示は+2ずつ、1つの人生で最大15回ほど)。
+/* 打者の基本はミートC(72)・パワーB(80)。キャリアでは進路が決まるたびにどちらかを1つ伸ばせる(1つの人生で最大12回。画面では数字を出さずゲージで見せる)。
    効きは1回ごとに ミート=芯からのズレが2%縮む / パワー=打球が約0.13%速い。どちらに15回全部振っても、上の道へ進む率は約10ポイント増にそろえてある
    (パワーを表示どおりに効かせると本塁打が2倍以上になって壊れる) */
 const BAT_MEET=72,BAT_POW=80,UP=2,UP_MEET=.02,UP_POW=.4;
-const abil=()=>({m:BAT_MEET+UP*(car.um||0),p:BAT_POW+UP*(car.up||0)}),abTxt=v=>rankOf(v)+v;
+const abil=()=>({m:BAT_MEET+UP*(car.um||0),p:BAT_POW+UP*(car.up||0)});
 function plStats(){if(isPitch()){const B=BL();return {batV:B.batV,mul:B.mul,K:B.K,ms:150,mu:0};}const c=G.mode==='career';return {batV:33,mul:.85+.003*(BAT_POW+(c?UP_POW*(car.up||0):0)),K:2.3+.009*BAT_MEET,sz:c?1-UP_MEET*(car.um||0):1,ms:150,mu:0};}
 const BC_N=30,BC_GAP=3000,BC_REST=450; /* マシンの発射間隔(ms)/結果のあと次の動作に移るまで */
 function bcNew(){G.fly=[];G.tRel=0;G.pitch=null;$('bcMsg').classList.remove('on');G.bc={n:0,hit:0,hr:0,foul:0,miss:0,best:0};}
@@ -1479,14 +1489,18 @@ function mapSVG(reveal){let L='',N='',Go='';const P=car.path;let y=0;const X=i=>
   return `<svg width="${W*mapK}" height="${H*mapK}" viewBox="${x0} ${y0} ${W} ${H}" role="img" aria-label="進路マップ">${L}${Go}${N}</svg>`;}
 function mapLook(i,smooth,vi=i){const el=$('mapBox'),left=Math.max(0,i*DX*mapK-2),top=(mapY[vi]-mapY0)*mapK-el.clientHeight/2;if(smooth&&el.scrollTo)el.scrollTo({left,top,behavior:'smooth'});else{el.scrollLeft=left;el.scrollTop=top;}}
 function circle3(x,y,label,cls,k){return `<g class="nd ${cls}" data-k="${k}"><circle cx="${x}" cy="${y}" r="${MR}"/>${label==='?'?`<text class="q" x="${x}" y="${y+8}">?</text>`:svgT(x,y,label,'nm')}</g>`;}
-function mapInfo(k,t,x,sub){$('mpKick').textContent=k;$('mpTitle').textContent=t;$('mpText').textContent=x;$('mpSub').textContent=sub||'';}
+function mapInfo(k,t,x,sub){$('mpKick').textContent=k;$('mpTitle').textContent=t;$('mpText').textContent=x;$('mpSub').textContent=sub||'';$('mpSub').hidden=!sub;}
 /* 進路が決まるたびに1つだけ。選ぶまで次の打席には進めない */
-function upShow(){const b=$('mpUp'),a=abil();b.hidden=!car.pk||!!car.over;if(b.hidden)return;[['um',a.m],['up',a.p]].forEach(([k,v])=>{const e=b.querySelector(`[data-u=${k}]`);e.className='';e.disabled=false;e.querySelector('em').textContent=`${abTxt(v)} → ${abTxt(v+UP)}`;});}
+/* 能力は数字を出さず、横長のゲージで見せる。一つの人生で伸ばせるのは最大12回なので、全部振ると満タンになる */
+const upPct=n=>Math.min(100,28+6*n);
+function upShow(){const b=$('mpUp');b.hidden=!!car.over||!car.pk&&!car.path.length;if(b.hidden)return;b.classList.toggle('see',!car.pk);
+  for(const k of ['um','up']){const e=b.querySelector(`[data-u=${k}]`),n=car[k]||0;e.className='';e.disabled=!car.pk;const s=e.querySelector('s');s.style.transition='none';s.style.width=upPct(n)+'%';void s.offsetWidth;s.style.transition='';e.querySelector('u').style.width=upPct(n+1)+'%';}}
 $('mpUp').addEventListener('click',ev=>{const e=ev.target.closest('[data-u]');if(!e||!car.pk||$('mapPanel').classList.contains('wait'))return;audio();car.pk=0;car[e.dataset.u]=(car[e.dataset.u]||0)+1;saveCar();
-  $('mpUp').querySelectorAll('button').forEach(x=>{x.disabled=true;x.classList.add(x===e?'got':'no');});if(AC){const t=AC.currentTime;[523,784].forEach((q,i)=>tone(t+i*.08,q,q,.5,.08,'sine',0,.01));}
-  const me=car;setTimeout(()=>{if(car===me&&$('mapPanel').classList.contains('on')&&!car.over)curInfo(true);},480);});
+  $('mpUp').querySelectorAll('button').forEach(x=>{x.disabled=true;x.classList.add(x===e?'got':'no');});e.querySelector('s').style.width=upPct(car[e.dataset.u])+'%';buzz(25);
+  if(AC){const t=AC.currentTime;tone(t,240,760,.8,.07,'triangle',0,.05);[784,1047,1319].forEach((q,i)=>tone(t+.8+i*.06,q,q,.6,.08,'sine',0,.01));}
+  const me=car;setTimeout(()=>{if(car===me&&$('mapPanel').classList.contains('on')&&!car.over)curInfo(true);},1250);});
 function curInfo(head){const N=NODES[car.node],P=car.role==='P',mid=P?car.ph.bf>0:car.ph.pa>0;const e=car.path[car.path.length-1],o=e&&e.t>=0?NODES[e.id].next[e.t]:null;
-  mapInfo(`${N.era} ・ ${ageOf()}`,head&&o?txR(o[1]):N.n,txR(head&&o?o[2]:N.txt),P?`${N.cup} ・ ${PINN}イニング(最速${nodeP(car.node).kmh}km/h ・ ${nodeTypes(car.node).length}球種)`:`${N.cup} ・ ${GPA}打席勝負 ・ ミート${abTxt(abil().m)} パワー${abTxt(abil().p)}`);if(!P)upShow();
+  mapInfo(`${N.era} ・ ${ageOf()}`,head&&o?txR(o[1]):N.n,txR(head&&o?o[2]:N.txt),P?`${N.cup} ・ ${PINN}イニング(最速${nodeP(car.node).kmh}km/h ・ ${nodeTypes(car.node).length}球種)`:'');if(!P)upShow();
   $('mpGo').textContent=mid?(P?'試合の続きから':`${car.gpa+1}打席目から再開`):P?`${N.n}のマウンドへ`:`${N.n}の打席へ`;}
 /* ---------- 全体マップのオープニング: 全部の人生 → 自分の一点へズーム ---------- */
 let ovr=null;
