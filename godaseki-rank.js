@@ -13,6 +13,10 @@ const PA = 5;            // 1試合は必ず5打席
 const MAX_GAMES = 18;    // 12歳から40歳までにこれ以上は打てない
 const MAX_PLAYERS = 100000;
 // 進路の木と格付け(public/godaseki/index.html から書き出したもの)。結果から次の進路をサーバーでも計算して、到達点のうそを防ぐ
+/** 今日の五打席: 1日1回、全員が同じ球を打つ。日本時間0時で切り替わり、初日は2026年12月31日 */
+const DAY0 = Date.UTC(2026, 11, 31) / 864e5;
+export const dayOf = (ms) => Math.floor((ms + 9 * 3600e3) / 864e5);
+const dayKey = (d) => `godaseki:day:${d}`;
 const TREE = JSON.parse(fs.readFileSync(new URL('./godaseki-tree.json', import.meta.url), 'utf8'));
 const BASES = { 1: 1, 2: 2, 3: 3, 4: 4 };
 /** 低迷したら早めに引退: 草野球まわりは一生で合わせて stay 試合まで。一軍より下で同じ場所に居座るのも stay 回まで */
@@ -134,6 +138,8 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
   const dirty = new Set();
   const hidden = new Set(hide.split(',').map((s) => s.trim()).filter(Boolean));
   const hits = new Map();
+  const days = new Map(); // 日 -> Map(id -> 記録)。今日と昨日だけ持つ
+  const dayDirty = new Map(); // 'id' ごとの書き込み待ち: 日 -> Set(id)
   const born = now();
   let ready = false, lastErr = '', boards = new Map(), flushing = null;
 
@@ -156,7 +162,25 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
       cur = String(next);
     } while (cur !== '0');
     boards.clear();
+    for (const d of [dayOf(now()) - 1, dayOf(now())]) await loadDay(d);
     return n;
+  }
+  const dayMap = (d) => { if (!days.has(d)) days.set(d, new Map()); return days.get(d); };
+  async function loadDay(d) {
+    const m = dayMap(d), flat = (await redis(['HGETALL', dayKey(d)])) || [];
+    for (let i = 0; i < flat.length; i += 2) if (!m.has(flat[i])) try { m.set(flat[i], JSON.parse(flat[i + 1])); } catch { /* 壊れた1件は飛ばす */ }
+    boards.delete('day' + d);
+  }
+  async function flushDays() {
+    for (const [d, set] of dayDirty) {
+      if (!set.size) { if (d < dayOf(now()) - 1) { dayDirty.delete(d); days.delete(d); boards.delete('day' + d); } continue; }
+      const ids = [...set].slice(0, 2000);
+      ids.forEach((i) => set.delete(i));
+      try {
+        await redis(['HSET', dayKey(d), ...ids.flatMap((i) => [i, JSON.stringify(dayMap(d).get(i))])]);
+        await redis(['EXPIRE', dayKey(d), String(40 * 86400)]);
+      } catch (e) { ids.forEach((i) => set.add(i)); lastErr = whyOf(e); log('今日の五打席: 保存に失敗', e.message); }
+    }
   }
   async function flush() {
     if (!on || !ready || !dirty.size) return;
@@ -185,7 +209,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     }
     // 入れ替わりで止まる前のサーバーが最後に書いた分を拾い直す
     for (const ms of [90000, 240000]) setTimeout(() => load().catch(() => {}), ms).unref();
-    setInterval(flush, flushMs).unref();
+    setInterval(() => { flush(); flushDays(); }, flushMs).unref();
   }
 
   const idOf = (secret) => crypto.createHash('sha256').update('godaseki:' + secret).digest('base64url').slice(0, 16);
@@ -257,6 +281,42 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     touch(id, p); boards.clear();
     return { code: 200, body: { ok: true, add, me: mine(id) } };
   }
+  /** 今日の五打席。log があれば記録(最初の1回だけ)、なければ順位を見るだけ */
+  function daily({ pid, day, log: L, far, bat }) {
+    const t = dayOf(now()), id = okSecret(pid) ? idOf(pid) : null;
+    if (!Number.isInteger(day) || day < DAY0) return fail(400, 'まだ始まっていません');
+    if (L !== undefined) {
+      if (!id) return fail(400, '記録IDが正しくありません');
+      // 0時をまたいで打ち終えた人のために、前の日の分も1時間だけ受け付ける
+      if (day !== t && !(day === t - 1 && dayOf(now() - 3600e3) === day)) return fail(400, 'この日の受付は終わりました');
+      if (!Array.isArray(L) || L.length !== PA || !L.every((x) => typeof x === 'string' && Object.hasOwn(CODES, x))) return fail(400, '打席の記録が正しくありません');
+      if (!players.has(id)) return fail(409, '先に名前を決めてください');
+      const m = dayMap(day);
+      if (!m.has(id)) {
+        if (m.size >= MAX_PLAYERS) return fail(503, '満員です');
+        const n = (c) => L.filter((x) => x === c).length, h = L.filter((x) => BASES[x]).length;
+        const v = L.reduce((a, x) => a + (BASES[x] || 0), 0) + n('b'), top = n('4') ? 175 : 135;
+        const f = h && Number.isInteger(far) ? Math.max(0, Math.min(top, far)) : 0;
+        m.set(id, { v, h, hr: n('4'), bb: n('b'), ab: PA - n('b'), far: f, l: L.join(''), t: now(), ...(bat === 'L' ? { s: 'L' } : {}) });
+        if (!dayDirty.has(day)) dayDirty.set(day, new Set());
+        dayDirty.get(day).add(id); boards.delete('day' + day);
+      }
+    } else if (day !== t && day !== t - 1) return fail(400, 'この日の順位はもう見られません');
+    const rows = dayBoard(day), i = id ? rows.findIndex((r) => r.id === id) : -1;
+    const pub = (r) => ({ rank: r.rank, name: players.get(r.id)?.n || '', bat: r.s === 'L' ? '左' : '右', v: r.v, h: r.h, ab: r.ab, hr: r.hr, bb: r.bb, far: r.far });
+    const y = day > DAY0 ? dayBoard(day - 1)[0] : null;
+    return { code: 200, body: { ok: true, list: rows.slice(0, 50).map((r) => ({ ...pub(r), me: r.id === id })), me: i < 0 ? null : { ...pub(rows[i]), of: rows.length }, prev: y ? pub(y) : null } };
+  }
+  /** 塁の合計 → 最長の飛距離。両方同じなら同じ順位 */
+  function dayBoard(d) {
+    const key = 'day' + d, c = boards.get(key);
+    if (c && now() - c.t < 5000) return c.rows;
+    const rows = [...(days.get(d) || [])].filter(([id]) => players.get(id)?.n && !hidden.has(id) && !odd(players.get(id))).map(([id, r]) => ({ id, ...r }));
+    rows.sort((a, b) => b.v - a.v || b.far - a.far || a.t - b.t);
+    rows.forEach((r, i) => { const p = rows[i - 1]; r.rank = p && p.v === r.v && p.far === r.far ? p.rank : i + 1; });
+    boards.set(key, { t: now(), rows });
+    return rows;
+  }
   function board(span, cat) {
     const key = span + cat, w = weekOf(now()), c = boards.get(key);
     if (c && c.w === w && now() - c.t < 5000) return c.rows;
@@ -300,19 +360,19 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
   async function handle(req, res, pathname) {
     const send = ({ code, body }) => res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
     const route = pathname.slice('/godaseki/api/'.length);
-    if (route === 'status') return send({ code: 200, body: { on, ready, players: players.size, version: (process.env.RENDER_GIT_COMMIT || '').slice(0, 7), ...(lastErr ? { error: lastErr } : {}) } });
+    if (route === 'status') return send({ code: 200, body: { on, ready, players: players.size, day: dayOf(now()), version: (process.env.RENDER_GIT_COMMIT || '').slice(0, 7), ...(lastErr ? { error: lastErr } : {}) } });
     if (!on || !ready) return send(fail(503, 'ランキングは準備中です'));
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
     if (limited(ip)) return send(fail(429, '少し待ってからもう一度お試しください'));
-    if (req.method === 'POST' && ['top', 'name', 'game'].includes(route)) {
+    if (req.method === 'POST' && ['top', 'name', 'game', 'daily'].includes(route)) {
       let s = '';
       for await (const c of req) { s += c; if (s.length > 2000) { send(fail(413, '大きすぎます')); req.destroy(); return; } }
       let b; try { b = JSON.parse(s); } catch { b = null; }
       if (!b || typeof b !== 'object') return send(fail(400, '読み取れませんでした'));
       if (route !== 'top') await adopt(b.pid);
-      return send({ top, name: setName, game: addGame }[route](b));
+      return send({ top, name: setName, game: addGame, daily }[route](b));
     }
     return send(fail(404, 'ありません'));
   }
-  return { on, start, flush, handle, setName, addGame, top, _players: players };
+  return { on, start, flush: () => Promise.all([flush(), flushDays()]), handle, setName, addGame, daily, top, _players: players };
 }
