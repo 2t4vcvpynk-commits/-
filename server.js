@@ -74,6 +74,11 @@ const server = http.createServer((req, res) => {
     rank.handle(req, res, pathname).catch(() => { if (!res.headersSent) res.writeHead(500).end(); });
     return;
   }
+  // godaseki〜.onrender.com のように人生五打席専用のアドレスで開いたときは、最初から人生五打席を出す
+  if (pathname === '/' && /^(jinsei-?)?godaseki/i.test(req.headers.host || '')) {
+    res.writeHead(302, { Location: '/godaseki/' }).end();
+    return;
+  }
   if (pathname === '/godaseki') {
     res.writeHead(301, { Location: '/godaseki/' }).end();
     return;
