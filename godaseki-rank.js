@@ -52,6 +52,7 @@ function fillTop(p) {
   const l = p.life;
   if (l && l.n === undefined) l.n = l.g;
   if (p.top && !p.top.l && l && l.top === p.top.id && l.h === p.top.h) Object.assign(p.top, statOf(l), { l: l.id });
+  if (p.top) p.top.v = topVal(p.top);
   // 最多安打・最多本塁打を出した人生の打数
   if (!p.ba) {
     p.ba = {};
@@ -62,7 +63,10 @@ function fillTop(p) {
   }
   return p;
 }
-const topVal = (id, h) => TREE.tops[id][0] * 1000 + Math.min(999, h);
+/** ベストナインの順位: 到達点 → 打率 → 安打数(安打数の部門と同じ顔ぶれにならないよう、打率を先に見る) */
+const NINE = 9;
+const avgOf = (s) => (s.ab > 0 ? Math.round((s.h / s.ab) * 1000) : 0);
+const topVal = (s) => TREE.tops[s.id][0] * 1e7 + avgOf(s) * 1000 + Math.min(999, s.h);
 const zero = () => ({ h: 0, hr: 0, bb: 0, k: 0 });
 /** 日本時間の月曜0時で切り替わる週番号 */
 export const weekOf = (ms) => Math.floor((Math.floor((ms + 9 * 3600e3) / 86400e3) + 3) / 7);
@@ -168,7 +172,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (same && seq <= p.life.g) return { code: 200, body: { ok: true, dup: true, me: mine(id) } }; // 送り直し
     if (now() - (p.g || 0) < minGap) return fail(429, '試合が早すぎます', { retry: minGap });
     if (same && p.life.over) return fail(400, 'この人生はもう終わっています');
-    const c = same ? p.life : { id: life, g: 0, n: 0, ...zero() }; // 途中から参加した人生は、そこから数える
+    const c = same ? p.life : { id: life, g: 0, n: 0, ...zero(), prev: p.top || null }; // 途中から参加した人生は、そこから数える
     const add = zero();
     for (const x of L) for (const k of CODES[x]) add[k]++;
     const w = wk(p);
@@ -187,7 +191,9 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
       const nx = nextNode(pos.at, pos.age, L, pos.vis);
       c.top = higher(higher(c.top || null, pos.top), nx.reach); c.at = nx.at; c.age = nx.age; c.over = nx.over; c.vis = nx.vis;
     } else c.at = null;
-    if (c.top) { const v = topVal(c.top, c.h); if (v > (p.top?.v ?? -1)) p.top = { v, id: c.top, l: life, ...statOf(c) }; else if (p.top.l === life) Object.assign(p.top, statOf(c)); }
+    // 続いている人生の打率は上下するので、前の人生までの最高(prev)と毎回比べ直す
+    if (c.prev === undefined) c.prev = p.top && p.top.l !== life ? p.top : null;
+    if (c.top) { const t = { id: c.top, l: life, ...statOf(c) }; t.v = topVal(t); p.top = c.prev && c.prev.v >= t.v ? c.prev : t; }
     c.g = seq; p.life = c; p.g = now();
     touch(id, p); boards.clear();
     return { code: 200, body: { ok: true, add, me: mine(id) } };
@@ -197,7 +203,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (c && c.w === w && now() - c.t < 5000) return c.rows;
     const rows = [];
     for (const [id, p] of players) {
-      if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb }]); continue; }
+      if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], avg: avgOf(p.top), h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb }]); continue; }
       const v = span === 'week' ? (p.w === w ? p.wk[cat] : 0) : p.best[cat];
       if (v > 0 && p.n && !hidden.has(id)) rows.push([id, p.n, v, p.t, span === 'life' && p.ba?.[cat] ? { ab: p.ba[cat].ab } : {}]);
     }
@@ -208,7 +214,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
   /** 同じ数は同じ順位。next = 一つ上の順位まであと何本か */
   function place(rows, i) {
     const v = rows[i][2], rank = rows.findIndex((r) => r[2] === v) + 1;
-    return { rank, v, of: rows.length, ...rows[i][4], ...(rank > 1 ? { nextTop: rows[rank - 2][4]?.top, next: rows[rank - 2][2] - v, nextRank: rows.findIndex((r) => r[2] === rows[rank - 2][2]) + 1 } : {}) };
+    return { rank, v, of: rows.length, ...rows[i][4], ...(rank > 1 ? { nextTop: rows[rank - 2][4]?.top, nextAvg: rows[rank - 2][4]?.avg, next: rows[rank - 2][2] - v, nextRank: rows.findIndex((r) => r[2] === rows[rank - 2][2]) + 1 } : {}) };
   }
   function mine(id) {
     const o = {};
@@ -221,7 +227,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (!['week', 'life'].includes(span) || !(CATS.includes(cat) || (cat === 'top' && span === 'life'))) return fail(400, '部門が正しくありません');
     const rows = board(span, cat), id = okSecret(pid) ? idOf(pid) : null;
     let rank = 0;
-    const list = rows.slice(0, 50).map((r, i) => { if (!i || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
+    const list = rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
     const i = id ? rows.findIndex((r) => r[0] === id) : -1;
     return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i) } };
   }
