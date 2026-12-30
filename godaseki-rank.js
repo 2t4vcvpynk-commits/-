@@ -356,7 +356,8 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
         if (!i || cat === 'top' || a[i - 1][2] !== r[2]) rank = i + 1;
         const p = players.get(r[0]);
         if (p && !(p.hi?.[cat] <= rank)) { p.hi = { ...p.hi, [cat]: rank }; dirty.add(r[0]); }
-        if (p && !(p.hy?.[yr]?.[cat] <= rank)) { p.hy = { ...p.hy, [yr]: { ...p.hy?.[yr], [cat]: rank } }; dirty.add(r[0]); }
+        if (p && yr === 26 && !(p.hy?.[yr]?.[cat] <= rank)) // '27からは決め方が決まるまで残さない
+          { p.hy = { ...p.hy, [yr]: { ...p.hy?.[yr], [cat]: rank } }; dirty.add(r[0]); }
       });
     }
   }
