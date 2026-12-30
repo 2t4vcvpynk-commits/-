@@ -419,6 +419,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <script src="/vendor/three/three.min.js"></script>
 <script src="engine.js"></script>
 <script>
+/* 全体を関数で包み、ブラウザの開発画面から中の変数や関数に触れないようにする */
+(()=>{
+const DEV=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);// 手元で試すときだけ、確認用の入口を開ける
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -749,7 +752,7 @@ const topOf=ids=>ids.reduce((a,k)=>TOPS[k]&&(!a||TOPS[k][0]>a[0])?TOPS[k]:a,null
 const STEP=3,/* 社会に出てからは3年ごとに1試合 */RETIRE_AGE=40,GPA=5,GAMES=1,ROWS=3;
 const blankPh=()=>({pa:0,ab:0,h:0,tb:0,hr:0,bb:0,k:0});
 const blankCar=()=>({bat:null,node:'kid',game:1,gpa:0,ph:blankPh(),gl:[],cnt:{farm:0,ichi:0,mlb:0,indep:0},v:4,age:12,path:[],tot:blankPh(),over:null,endT:'',endX:''});
-const loadCar=(b,k)=>{const o=store.get(k,null);return o?Object.assign(b,{v:0,age:0},o,/* 打席を決めた印がない保存は、もう打っていれば今の打席(なければ右)で確定、まだなら選び直し */o.batOK?{}:(o.path||[]).length||o.gpa||(o.ph||{}).pa||o.over?{bat:o.bat||'R',batOK:1}:{bat:null}):b;};
+const loadCar=(b,k)=>{const o=store.get(k,null);/* 強化は1試合に1回。保存を書き換えて盛られていたら試合数まで戻す */if(o&&o.role!=='P'){const n=(o.path||[]).length,c=x=>Math.max(0,Math.min(n,Math.floor(+x)||0));o.um=c(o.um);o.up=Math.min(c(o.up),n-o.um);}return o?Object.assign(b,{v:0,age:0},o,/* 打席を決めた印がない保存は、もう打っていれば今の打席(なければ右)で確定、まだなら選び直し */o.batOK?{}:(o.path||[]).length||o.gpa||(o.ph||{}).pa||o.over?{bat:o.bat||'R',batOK:1}:{bat:null}):b;};
 let carB=loadCar(blankCar(),'career');carB.role='B';
 const blankPhP=()=>({bf:0,outs:0,k:0,h:0,bb:0,hr:0,r:0,pa:0});
 const blankCarP=()=>({role:'P',node:'kid',game:1,gpa:0,pg:null,ph:blankPhP(),gl:[],cnt:{farm:0,ichi:0,mlb:0,indep:0},v:4,age:12,path:[],tot:blankPhP(),over:null,endT:'',endX:''});
@@ -1383,7 +1386,7 @@ const engineAPI={MAD_CUT,batDrop:()=>{if(!AC)return;const t=AC.currentTime;tone(
   batter:now=>{if(freeOn())return {sw:null,L:0,S:0,aim:STANCE,hold:0,p:-1,mu:0,guide:0,lh:lhb()};if(resOn())return resBatter(now);if(titleOn())return titleBatter(now);const d=Math.min(.05,(now-holdT)/1000);holdT=now;const want=drag&&G.st==='ready'&&!G.swing?1:0;holdV+=(want-holdV)*Math.min(1,d*9);const sw=G.swing;
     return {sw,L:sw?(sw.L0??1):loadAmt(now),S:strideAmt(now),aim:sw?sw.aim:STANCE,hold:holdV,p:sw?(now-sw.t0)/sw.dur:-1,mu:G.mode==='career'?plStats().mu:0,guide:!isPitch()&&live()&&opt.guide!==false?(drag?1:.45):0,lh:lhb()};}};
 (async()=>{try{if(!window.THREE||!window.makeEngine)throw 'lib';const [B]=await Promise.all([fetch('body.json').then(r=>{if(!r.ok)throw r.status;return r.json()}),document.fonts?Promise.race([Promise.all([document.fonts.load('700 40px Oswald'),document.fonts.load('900 40px "Zen Kaku Gothic New"','目')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]):0]);
-  R3=window.makeEngine(engineAPI,B);window.__R3=R3;GL3=true;document.body.classList.add('gl');try{ttlT=performance.now();R3.render(ttlT);}catch(e){}}catch(e){console.error('3D init failed',e);glc.style.display='none';}bootEnd();})();
+  R3=window.makeEngine(engineAPI,B);if(DEV)window.__R3=R3;GL3=true;document.body.classList.add('gl');try{ttlT=performance.now();R3.render(ttlT);}catch(e){}}catch(e){console.error('3D init failed',e);glc.style.display='none';}bootEnd();})();
 function bootEnd(){if(!document.body.classList.contains('boot'))return;$('load').hidden=true;document.body.classList.remove('boot');titleGo();}
 /* 読み込みが止まった場合だけ、簡易表示で遊べるようにする */setTimeout(()=>bootEnd(),20000);
 glc.addEventListener('webglcontextlost',e=>{e.preventDefault();GL3=false;glc.style.display='none';});
@@ -1745,9 +1748,10 @@ $('optGuide').addEventListener('change',e=>{opt.guide=e.target.checked;store.set
 $('optAna').addEventListener('change',e=>{opt.ana=e.target.checked;store.set('opt',opt)});
 $('optVol').addEventListener('input',e=>{opt.vol=+e.target.value;$('volOut').textContent=opt.vol;store.set('opt',opt);if(AU.out)AU.out.gain.value=opt.vol/100;});
 $('optLag').addEventListener('input',e=>{opt.lag=+e.target.value;$('lagOut').textContent=opt.lag+'ms';store.set('opt',opt)});
-window.__G=G;window.__dbg={FR,freeGo,met:()=>met,meet,unlocked,abil,TOPS,NEEDS,RETIRE_AGE,LOWS,STAY,STEP,RES:()=>RES,makeCard,resDone,showEnd,DIFF,PARKLIST,POOL,engineAPI,PIX,openMap,ovr:()=>ovr,resetCar,EDGES,NODES,careerResult,gradeOf,showMap,car0:()=>car,saveCar,startStage,plStats,simBatted,opt,AU,frame,makePitch,throwPitch,evalSwing,nextPitch,THEMES,batterFn:engineAPI,cam,car:()=>car,PG,proj,ZC,opt,STANCE,setMode,au:()=>({st:AC&&AC.state,key:AU.key}),sfx:{auCrack,auMitt,auCrowd,auNet,auFar,auMachine,auBallPass,auUmp}};
+if(DEV){window.__G=G;window.__dbg={FR,freeGo,met:()=>met,meet,unlocked,abil,TOPS,NEEDS,RETIRE_AGE,LOWS,STAY,STEP,RES:()=>RES,makeCard,resDone,showEnd,DIFF,PARKLIST,POOL,engineAPI,PIX,openMap,ovr:()=>ovr,resetCar,EDGES,NODES,careerResult,gradeOf,showMap,car0:()=>car,saveCar,startStage,plStats,simBatted,opt,AU,frame,makePitch,throwPitch,evalSwing,nextPitch,THEMES,batterFn:engineAPI,cam,car:()=>car,PG,proj,ZC,opt,STANCE,setMode,au:()=>({st:AC&&AC.state,key:AU.key}),sfx:{auCrack,auMitt,auCrowd,auNet,auFar,auMachine,auBallPass,auUmp}};}
 updBoard();requestAnimationFrame(frame);
 }
+})();
 </script>
 </body>
 </html>
