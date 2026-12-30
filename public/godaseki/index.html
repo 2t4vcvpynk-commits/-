@@ -734,11 +734,11 @@ const stuck=(to,ids)=>{const M=NODES[to];return !!M&&!M.y&&M.lv<3&&(ids.filter(i
 const FADE={kusa:['END_kusa','野球は、日曜の趣味になった','もう上は目指さない。それでも、晴れた日曜は少し早く目が覚める。'],kasen:['END_quit','バットを置いた','河川敷に、もう用はなかった。'],yoru:['END_quit','バットを置いた','深夜のケージの灯りを、もう見に行かなくなった。'],
  salary:['END_quit','野球は、昔話になった','飲み会で一度だけ、あの頃の話をした。'],crew:['END_company','ユニフォームを返した','若手に、いちばん使い込んだバットを譲った。'],indep:['END_indep','独立リーグで現役を終えた','最後の試合も、自分たちで片づけた。'],shakai:['END_company','社会人野球で現役を終えた','会社の仲間が、胴上げしてくれた。']};FADE.kusaZ=FADE.kusa;
 /* 最高到達点の格付け。数字が大きいほど上。同じ数字の中では、その人生の通算安打で競う */
-const TOPS={};for(const x of `18:END_dendo=殿堂入り 17:END_champ=世界一 16:ws=ワールドシリーズ出場 15:allstar=メジャーのスター 14:mlb=メジャーリーガー,dfa=メジャーリーガー 13:samurai=日本代表 12:title=首位打者争い 11:ichi=プロ一軍
- 10:farm=プロ二軍,minor=米マイナー,riha=プロ二軍 9:ikusei=育成選手 8:u18=U-18日本代表,indep=独立リーガー,tryout=トライアウト挑戦,kaigai=海外リーグ 7:toshi=都市対抗出場 6:shakai=社会人野球,koshien=夏の全国大会出場,koshienC=夏の全国大会出場,koshienP=夏の全国大会出場,kiseki=夏の全国大会出場,senbatsu=春の全国大会出場
+const TOPS={};for(const x of `18:END_dendo=メジャー_殿堂入り 17:END_champ=メジャー_世界一 16:ws=メジャー_頂上決戦 15:allstar=メジャー_球宴 14:mlb=メジャー,dfa=メジャー 13:samurai=日本代表 12:title=プロ一軍_タイトル争い 11:ichi=プロ一軍
+ 10:farm=プロ二軍,minor=米マイナー,riha=プロ二軍 9:ikusei=プロ育成 8:u18=U-18日本代表,indep=独立リーガー,tryout=トライアウト挑戦,kaigai=海外リーグ 7:toshi=都市対抗出場 6:shakai=社会人野球,koshien=夏の全国大会出場,koshienC=夏の全国大会出場,koshienP=夏の全国大会出場,kiseki=夏の全国大会出場,senbatsu=春の全国大会出場
  5:univ=名門大学,usuniv=全米大学リーグ,stateF=州大会決勝 4:chihou=大学野球,crew=社会人クラブ,senmon=野球専門学校,kusaZ=草野球日本一決定戦 3:elite=名門校,usa=アメリカの高校,showcase=アメリカの高校,eliteF=名門校,ouen=名門校,zenkoku=中学全国大会,nanshiki=定時制全国大会,junkou=準硬式,kenchu=県選抜,senbatsuT=地域選抜
  2:chuken=高校野球,public=高校野球,shingaku=高校野球,weak=高校野球,teiji=高校野球,kikoku=高校野球,best8=高校野球,nikai=高校野球,pubE=高校野球,shinE=高校野球,rengo=高校野球,teijiE=高校野球,kusa=草野球
- 1:senior=中学野球,club=中学野球,jhs=中学野球,seniorE=中学野球,hoketsu=中学野球,clubE=中学野球,yurei=中学野球,jhsE=中学野球,kitaku=中学野球,mukan=中学野球,juken=中学野球,baito=中学野球,shigoto=中学野球,basscen=中学野球,salary=会社員,kasen=河川敷,yoru=深夜のバッセン 0:kid=少年野球`.split(/\s+/)){const i=x.indexOf(':');for(const y of x.slice(i+1).split(',')){const [k,l]=y.split('=');TOPS[k]=[+x.slice(0,i),l];}}
+ 1:senior=中学野球,club=中学野球,jhs=中学野球,seniorE=中学野球,hoketsu=中学野球,clubE=中学野球,yurei=中学野球,jhsE=中学野球,kitaku=中学野球,mukan=中学野球,juken=中学野球,baito=中学野球,shigoto=中学野球,basscen=中学野球,salary=会社員,kasen=河川敷,yoru=深夜のバッセン 0:kid=少年野球`.split(/\s+/)){const i=x.indexOf(':');for(const y of x.slice(i+1).split(',')){const [k,l]=y.split('=');TOPS[k]=[+x.slice(0,i),l.replace('_',' ')];}}
 const topOf=ids=>ids.reduce((a,k)=>TOPS[k]&&(!a||TOPS[k][0]>a[0])?TOPS[k]:a,null);
 const STEP=3,/* 社会に出てからは3年ごとに1試合 */RETIRE_AGE=40,GPA=5,GAMES=1,ROWS=3;
 const blankPh=()=>({pa:0,ab:0,h:0,tb:0,hr:0,bb:0,k:0});
