@@ -286,7 +286,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     // 続いている人生の打率は上下するので、前の人生までの最高(prev)と毎回比べ直す
     if (c.prev === undefined) c.prev = p.top && p.top.l !== life ? p.top : null;
     // ベストナインは、1試合目から全部数えた人生だけ(抜けがあると打率が正しくない)
-    if (c.top && c.n === seq) { const t = { id: c.top, l: life, ...statOf(c), ...sideOf(c) }; t.v = topVal(t); p.top = c.prev && c.prev.v >= t.v ? c.prev : t; }
+    if (c.top && c.n === seq) { const t = { id: c.top, l: life, ...statOf(c), ...sideOf(c), d: now() }; t.v = topVal(t); p.top = c.prev && c.prev.v >= t.v ? c.prev : t; }
     c.g = seq; p.life = c; p.g = now();
     touch(id, p); boards.clear();
     return { code: 200, body: { ok: true, add, me: mine(id) } };
@@ -333,18 +333,20 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     const rows = [];
     for (const [id, p] of players) {
       if (odd(p)) continue;
-      if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], avg: avgOf(p.top), bat: sideName(p.top), h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb, ops: opsOf(p.top) }]); continue; }
+      if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], avg: avgOf(p.top), bat: sideName(p.top), h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb, ops: opsOf(p.top) }, p.top.d || p.t]); continue; }
       const v = span === 'week' ? (p.w === w ? p.wk[cat] : 0) : p.best[cat];
       if (v > 0 && p.n && !hidden.has(id)) rows.push([id, p.n, v, p.t, { bat: sideName(p.ba?.[cat]), ...(span === 'life' && p.ba?.[cat] ? { ab: p.ba[cat].ab } : {}) }]);
     }
-    rows.sort((a, b) => b[2] - a[2] || a[3] - b[3]);
+    // ベストナインは同率を作らない: 到達点・打率・安打が同じなら 本塁打 → 先に出した人
+    if (cat === 'top') rows.sort((a, b) => b[2] - a[2] || b[4].hr - a[4].hr || a[5] - b[5]);
+    else rows.sort((a, b) => b[2] - a[2] || a[3] - b[3]);
     boards.set(key, { w, t: now(), rows });
     return rows;
   }
   /** 同じ数は同じ順位。next = 一つ上の順位まであと何本か */
-  function place(rows, i) {
-    const v = rows[i][2], rank = rows.findIndex((r) => r[2] === v) + 1;
-    return { rank, v, of: rows.length, ...rows[i][4], ...(rank > 1 ? { nextTop: rows[rank - 2][4]?.top, nextAvg: rows[rank - 2][4]?.avg, next: rows[rank - 2][2] - v, nextRank: rows.findIndex((r) => r[2] === rows[rank - 2][2]) + 1 } : {}) };
+  function place(rows, i, solo) {
+    const v = rows[i][2], rank = solo ? i + 1 : rows.findIndex((r) => r[2] === v) + 1;
+    return { rank, v, of: rows.length, ...rows[i][4], ...(rank > 1 ? { nextTop: rows[rank - 2][4]?.top, nextAvg: rows[rank - 2][4]?.avg, next: rows[rank - 2][2] - v, nextRank: solo ? rank - 1 : rows.findIndex((r) => r[2] === rows[rank - 2][2]) + 1 } : {}) };
   }
   function mine(id) {
     const o = {};
@@ -357,9 +359,9 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (!['week', 'life'].includes(span) || !(CATS.includes(cat) || (cat === 'top' && span === 'life'))) return fail(400, '部門が正しくありません');
     const rows = board(span, cat), id = okSecret(pid) ? idOf(pid) : null;
     let rank = 0;
-    const list = rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
+    const list = rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || cat === 'top' || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
     const i = id ? rows.findIndex((r) => r[0] === id) : -1;
-    return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}) } };
+    return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i, cat === 'top'), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}) } };
   }
   /** 到達点ごとの人数(名前は出さない)。順位に出ない人は数えない */
   function reach() {
