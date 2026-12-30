@@ -28,7 +28,7 @@ export function nextNode(at, age, log, vis0 = {}) {
   const to = n.next[g];
   if (to.startsWith('END_')) return { at: null, over: true, reach: to, vis };
   if (stuck(to, vis)) return { at: null, over: true, reach: null, vis };
-  const a = TREE.nodes[to].y || Math.max(18, age) + 2;
+  const a = TREE.nodes[to].y || Math.max(18, age) + TREE.step;
   return a >= TREE.retire ? { at: null, over: true, reach: null, vis } : { at: to, age: a, over: false, reach: to, vis };
 }
 /** 途中から参加した人の経歴が、木の上でつながっているか。つながっていれば今の場所と年齢と最高到達点 */
@@ -37,8 +37,8 @@ function walk(ids) {
   for (let i = 0; i < ids.length; i++) {
     const n = TREE.nodes[ids[i]];
     if (!n || (i ? !(TREE.nodes[ids[i - 1]].next.includes(ids[i]) || TREE.old[ids[i - 1]]?.includes(ids[i])) : ids[i] !== 'kid')) return null;
-    if (i) age = n.y || Math.max(18, age) + 2;
-    if (age >= TREE.retire) return null;
+    if (i) age = n.y || Math.max(18, age) + TREE.step;
+    age = Math.min(age, TREE.retire - TREE.step - 1); // 2年刻みだった版から続いている人生は、年齢だけ合わせる
     top = higher(top, ids[i]);
     if (i < ids.length - 1) vis = bump(vis, ids[i]);
   }

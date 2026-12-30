@@ -59,6 +59,7 @@ body.boot canvas{visibility:hidden}body.boot #homeSec{opacity:0;pointer-events:n
 #banner .big.k{color:var(--red)}
 #banner .sub{margin-top:8px;font:500 14px/1.4 Oswald,"Zen Kaku Gothic New";color:#e9ece6;text-shadow:0 1px 6px #000}
 #banner .ana{margin-top:6px;font-size:13px;color:#b9c6bd;text-shadow:0 1px 6px #000}
+#hrV{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 75% 60% at 50% 55%,transparent 35%,rgba(0,0,0,.78) 100%)}#hrV.on{animation:hrV 1.35s linear}@keyframes hrV{0%{opacity:0}7%,58%{opacity:1}100%{opacity:0}}
 #mini{right:10px;bottom:max(12px,env(safe-area-inset-bottom));width:132px;height:132px;opacity:0;transition:opacity .3s;border-radius:10px;background:rgba(6,10,8,.7);border:1px solid #2a2f2c}
 #mini.on{opacity:1}
 #ptypes{left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:none;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:auto;padding:0 64px 0 10px;z-index:3}
@@ -258,6 +259,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <div class="hud" id="banner"><div class="big" id="bBig"></div><div class="sub" id="bSub"></div><div class="ana" id="bAna"></div></div>
 <div class="hud" id="bcMsg"></div>
 <div class="hud" id="intro"><b></b><span></span></div>
+<div id="hrV" aria-hidden="true"></div>
 <canvas class="hud" id="mini" width="264" height="264"></canvas>
 <div class="hud" id="ptypes"></div>
 <div class="hud" id="hint">ドラッグで構えて、離してスイング</div>
@@ -712,8 +714,8 @@ const RETIRE={mlb:['END_mlb','メジャーリーガーとして引退','世界�
  shakai:['END_company','社会人野球の功労者として引退','会社の仲間が胴上げしてくれた。'],crew:['END_company','クラブチームの監督になった','明日からは、教える側だ。'],indep:['END_indep','独立リーグのレジェンド','背番号は永久欠番になった。'],kaigai:['END_indep','旅の終わり','7か国の言葉で「ホームラン」が言える。'],
  kusa:['END_kusa','生涯、草野球','40歳。来週の日曜も試合がある。'],kasen:['END_quit','バットを置いた','河川敷に、もう用はなかった。'],yoru:['END_kusa','バッティングセンターの店長になった','子どもたちに、構え方を教えている。']};
 Object.assign(RETIRE,{toshi:RETIRE.shakai,title:RETIRE.ichi,riha:RETIRE.farm,dfa:RETIRE.mlb,kusaZ:RETIRE.kusa,salary:['END_kusa','会社の野球部の監督になった','「昔、すごかったらしいよ」と新人が噂している。']});
-/* 低迷したら早めに終わる: 草野球まわりは一生で合わせて3試合まで。一軍より下で同じ場所に4度目の居残りもない。上の舞台へ抜ければ続く */
-const LOWS=['salary','crew','kusa','kusaZ','kasen','yoru'],STAY=3;
+/* 低迷したら早めに終わる: 草野球まわりは一生で合わせて2試合まで。一軍より下で同じ場所にいられるのも2試合まで。上の舞台へ抜ければ続く */
+const LOWS=['salary','crew','kusa','kusaZ','kasen','yoru'],STAY=2;
 const stuck=(to,ids)=>{const M=NODES[to];return !!M&&!M.y&&M.lv<3&&(ids.filter(i=>i===to).length>=STAY||LOWS.includes(to)&&ids.filter(i=>LOWS.includes(i)).length>=STAY);};
 const FADE={kusa:['END_kusa','野球は、日曜の趣味になった','もう上は目指さない。それでも、晴れた日曜は少し早く目が覚める。'],kasen:['END_quit','バットを置いた','河川敷に、もう用はなかった。'],yoru:['END_quit','バットを置いた','深夜のケージの灯りを、もう見に行かなくなった。'],
  salary:['END_quit','野球は、昔話になった','飲み会で一度だけ、あの頃の話をした。'],crew:['END_company','ユニフォームを返した','若手に、いちばん使い込んだバットを譲った。'],indep:['END_indep','独立リーグで現役を終えた','最後の試合も、自分たちで片づけた。'],shakai:['END_company','社会人野球で現役を終えた','会社の仲間が、胴上げしてくれた。']};FADE.kusaZ=FADE.kusa;
@@ -724,7 +726,7 @@ const TOPS={};for(const x of `18:END_dendo=殿堂入り 17:END_champ=世界一 1
  2:chuken=高校野球,public=高校野球,shingaku=高校野球,weak=高校野球,teiji=高校野球,kikoku=高校野球,best8=高校野球,nikai=高校野球,pubE=高校野球,shinE=高校野球,rengo=高校野球,teijiE=高校野球,kusa=草野球
  1:senior=中学野球,club=中学野球,jhs=中学野球,seniorE=中学野球,hoketsu=中学野球,clubE=中学野球,yurei=中学野球,jhsE=中学野球,kitaku=中学野球,mukan=中学野球,juken=中学野球,baito=中学野球,shigoto=中学野球,basscen=中学野球,salary=会社員,kasen=河川敷,yoru=深夜のバッセン 0:kid=少年野球`.split(/\s+/)){const i=x.indexOf(':');for(const y of x.slice(i+1).split(',')){const [k,l]=y.split('=');TOPS[k]=[+x.slice(0,i),l];}}
 const topOf=ids=>ids.reduce((a,k)=>TOPS[k]&&(!a||TOPS[k][0]>a[0])?TOPS[k]:a,null);
-const RETIRE_AGE=40,GPA=5,GAMES=1,ROWS=3;
+const STEP=3,/* 社会に出てからは3年ごとに1試合 */RETIRE_AGE=40,GPA=5,GAMES=1,ROWS=3;
 const blankPh=()=>({pa:0,ab:0,h:0,tb:0,hr:0,bb:0,k:0});
 const blankCar=()=>({node:'kid',game:1,gpa:0,ph:blankPh(),gl:[],cnt:{farm:0,ichi:0,mlb:0,indep:0},v:4,age:12,path:[],tot:blankPh(),over:null,endT:'',endX:''});
 const loadCar=(b,k)=>{const o=store.get(k,null);return o?Object.assign(b,{v:0,age:0},o):b;};
@@ -802,6 +804,7 @@ function simBatted(p0,ev,la,sp){const pts=[];let [x,y,z]=p0;const th=la*D2R,ph=s
     if(!hr&&!wall&&Math.abs(a)<=45&&d>=fenceD(a)){if(y>4.05&&!bounced){hr=true;}else{wall=true;evs.push({t,x,z,wall:1});const ux=x/d,uz=z/d,vr=vx*ux+vz*uz;vx-=1.3*vr*ux;vz-=1.3*vr*uz;}}
     if(hr&&y<=0)break;if(bounced&&Math.hypot(vx,vz)<.3&&vy===0)break;}
   if(!landed)landed={x,z,t};return {pts,dt,landed,hr,peak,bounceT:firstBounceT??t,ev:evs};}
+/* 見せる用: コマの間をなめらかにつなぐ */const bPosL=(b,t)=>{const f=Math.max(0,t/b.dt),i=Math.floor(f),p=bPos(b,i*b.dt+1e-6),q=bPos(b,(i+1)*b.dt+1e-6),u=f-i;return p.map((x,k)=>x+(q[k]-x)*u);};
 function bPos(b,t){const n=b.pts.length/3,i=Math.max(0,Math.min(n-1,Math.floor(t/b.dt)))*3;return [b.pts[i],b.pts[i+1],b.pts[i+2]];}
 function resolveBatted(b,sp){ // fielding
   const foul=Math.abs(sp)>45;const n=b.pts.length/3;let best=null;const slowF=isPitch()||G.mode==='bc'?1:LV().slow||1;
@@ -998,6 +1001,19 @@ function callPitch(){ // no swing or whiff
   else if(G.b>=4){big='フォアボール';cls='hit';endPA('bb','四球',false);crowdR('bb');}
   updBoard();banner(big,cls,sub,sw?anaText(sw):'');G.st='result';G.tEnd=performance.now()+1500;}
 
+/* ホームランだけ: 当たった瞬間に一度止まり、ゆっくり動き出して元の速さへ戻る。
+   時計そのものではなく、投球・スイング・打球の開始時刻を後ろへずらして遅く見せる */
+const HR_A=110,HR_B=760,HR_C=1300,HR_R=.13;
+const hrI=u=>{u=Math.max(0,Math.min(HR_C,u));const a=Math.min(u,HR_A)*.98,b=Math.max(0,Math.min(u,HR_B)-HR_A)*(1-HR_R),w=Math.max(0,u-HR_B),L=HR_C-HR_B;return a+b+(1-HR_R)*(w-w*w/2/L);},HR_LAG=hrI(HR_C);
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function hrStart(now,ev){G.hr={t0:now,u:0,r:HR_R};buzz([90,60,40,50,160]);const v=$('hrV');v.classList.remove('on');void v.offsetWidth;v.classList.add('on');
+  if(AC){const t=AC.currentTime;tone(t,82,30,.75,.5,'sine',0);nb(t,.09,'lowpass',420,.7,.4,0);nb(t+.12,.75,'bandpass',500,.5,.05,0);}}
+function hrTick(now){const h=G.hr;if(!h)return;const u=now-h.t0,d=hrI(u)-hrI(h.u);h.u=u;h.r=u<HR_B?HR_R:1-(1-HR_R)*Math.max(0,1-(u-HR_B)/(HR_C-HR_B));
+  if(G.st!=='batted'||u>=HR_C)G.hr=null;
+  if(G.st==='batted'){G.bat.t0+=d;G.tRel+=d;if(G.swing){G.swing.t0+=d;G.swing.tc+=d;}}
+  const a=calm.matches||!G.hr?0:Math.max(0,1-u/420);glc.style.transform=a?`translate(${(Math.sin(u*.21)*7*a).toFixed(1)}px,${(Math.cos(u*.27)*9*a).toFixed(1)}px) scale(${(1+.03*Math.min(1,a*2)).toFixed(3)})`:'';}
+const hrSlow=now=>G.hr&&now-G.hr.t0<HR_B+150;
 function evalSwing(now){const P=G.pitch,sw=G.swing;sw.done=true;
   if(!G.tRel||now<G.tRel){sw.dt=null;return false;}
   const tBallC=G.tRel+P.cz.t*1000;const dt0=(sw.tc-tBallC)/1000;sw.dt=dt0;
@@ -1015,7 +1031,7 @@ function evalSwing(now){const P=G.pitch,sw=G.swing;sw.done=true;
   if(la>82){ // straight back
     if(G.mode==='bc')bcRecord('foul');else G.s=Math.min(2,G.s+1);updBoard();auCrack('tip',.2,20);crowdR('foul');G.st='result';G.tEnd=now+(G.mode==='bc'?BC_REST+150:1300);banner('ファウル','out','バックネットへ',anaText(sw));showGun();return true;}
   la=Math.max(-30,la);
-  const q=Math.max(0,Math.min(1,fy*fx*ft));auCrack(ex<-TXi*.55?'jam':ex>TXo*.65?'end':Math.abs(ey)>TY*.8?'tip':'sweet',q,ev);auCrowd('ooh',Math.min(1.4,ev/40));try{navigator.vibrate&&navigator.vibrate(q>.8?35:20)}catch(e){}
+  const q=Math.max(0,Math.min(1,fy*fx*ft));auCrack(ex<-TXi*.55?'jam':ex>TXo*.65?'end':Math.abs(ey)>TY*.8?'tip':'sweet',q,ev);auCrowd('ooh',Math.min(1.4,ev/40));buzz(q>.8?35:20);
   const b=simBatted([sw.aim.x+ex,by,ZC],ev,la,sp);
   const foul=Math.abs(sp)>45;const fld=b.hr?null:resolveBatted(b,sp);
   const dist=Math.hypot(b.landed.x,b.landed.z);const dir=sp<-15?'レフト':sp>15?'ライト':'センター';
@@ -1031,7 +1047,8 @@ function evalSwing(now){const P=G.pitch,sw=G.swing;sw.done=true;
     label=bases===1?dir+'前安打':(dir+(bases===2?'二塁打':'三塁打'));endT=Math.min(tf,4.5);}
   const sub=`打球速度 ${Math.round(ev*3.6)}km/h ・ 角度 ${Math.round(la)}° ・ ${fld&&fld.air?'滞空 '+fld.t.toFixed(1)+'秒':la<10?'ゴロ':'飛距離 '+Math.round(dist)+'m'}`;
   if(bases===4&&ev*3.6>=195){big='ミサイル弾!!';}
-  G.bat={b,t0:now,fld,endT,sp,ev};setTimeout(()=>auBatted(G.bat),0);G.fielder=fld;G.st='batted';
+  const slo=bases===4&&cls==='hr'&&!sw.ai&&G.mode!=='bc';if(slo)hrStart(now,ev);else if(bases===4&&cls==='hr')buzz([60,40,90]);
+  G.bat={b,t0:now,fld,endT,sp,ev};{const B=G.bat;setTimeout(()=>auBatted(slo?{...B,t0:now+HR_LAG}:B),0);}G.fielder=fld;G.st='batted';
   G.res={big,cls,sub,ana:anaText(sw)};
   if(G.mode==='bc'){ // ネットに当たるまで
     let tn=null;const n=b.pts.length/3;for(let i=0;i<n;i++){const x=b.pts[i*3],y=b.pts[i*3+1],z=b.pts[i*3+2];if(Math.abs(x)>5.2||z>24||y>7.2||z<-2.5){tn=i*b.dt;break;}}
@@ -1302,7 +1319,7 @@ const glc=document.getElementById('g');let R3=null,GL3=false,holdV=0,holdT=0;
 const strideAmt=now=>{const sw=G.swing,a=G.st==='pitch'?sm01((now-G.tRel-140)/130):0;return sw?Math.max(sm01((now-sw.t0)/(sw.dur||SWING)/.35),a):G.st==='pitch'?a:(G.st==='result'||G.st==='batted')?1:0;};
 function ballNow(now){if(G.st==='pitch'){const t=(now-G.tRel)/1000;return t<(G.mode==='sko'?G.pitch.plate.t:G.pitch.path.pts.length/3000)?ballAt(G.pitch.path,Math.max(0,t)):null;}
   if(G.st==='batted')return batPos(G.bat,now);return null;}
-function batPos(bb,now){{const t=Math.max(0,(now-bb.t0)/1000);if(t>bb.endT+.05&&!bb.b.hr&&bb.tNet==null)return null;if(bb.tNet!=null&&t>bb.tNet){const q=bPos(bb.b,bb.tNet),u=t-bb.tNet;return [q[0]*(1-Math.min(.1,u*.1)),Math.max(.04,q[1]-4.9*u*u),q[2]]}return bPos(bb.b,t);}}
+function batPos(bb,now){{const t=Math.max(0,(now-bb.t0)/1000);if(t>bb.endT+.05&&!bb.b.hr&&bb.tNet==null)return null;if(bb.tNet!=null&&t>bb.tNet){const q=bPos(bb.b,bb.tNet),u=t-bb.tNet;return [q[0]*(1-Math.min(.1,u*.1)),Math.max(.04,q[1]-4.9*u*u),q[2]]}return bPosL(bb.b,t);}}
 /* 登場カット: 投手の正面から見上げ、投球練習を1球見せる(タップで飛ばせる) */
 const introOn=now=>G.introB>now&&G.st==='ready';
 function endIntro(){G.introB=0;$('intro').classList.remove('on');document.body.classList.remove('cut');}
@@ -1323,7 +1340,7 @@ function bootEnd(){if(!document.body.classList.contains('boot'))return;$('load')
 glc.addEventListener('webglcontextlost',e=>{e.preventDefault();GL3=false;glc.style.display='none';});
 /* ---------- loop ---------- */
 let prevBall=null,glErr=0;
-function frame(){const now=performance.now();drawOvr(now);if(G.introB&&!introOn(now))endIntro();if(G.mode==='bc'&&G.st==='ready'&&$('menu').classList.contains('on'))G.tW=now+900;{const zt=isPitch()&&G.st!=='batted'?(W>H?2.4:3.1):1;camZoom+=(zt-camZoom)*(Math.abs(zt-camZoom)<.01?1:.12);F=F0*camZoom;}
+function frame(){const now=performance.now();hrTick(now);drawOvr(now);if(G.introB&&!introOn(now))endIntro();if(G.mode==='bc'&&G.st==='ready'&&$('menu').classList.contains('on'))G.tW=now+900;{const zt=isPitch()&&G.st!=='batted'?(W>H?2.4:3.1):hrSlow(now)&&!calm.matches?1.22:1;camZoom+=(zt-camZoom)*(Math.abs(zt-camZoom)<.01?1:.12);F=F0*camZoom;}
   if(G.st==='ready'&&now>=G.tW){G.st='windup';G.tW=now;G.tRel=now+(G.mode==='bc'?1000:(LV().tempo?rnd(...LV().tempo):REL_T)*1000);if(G.mode==='bc')auMachine(G.tRel);}
   if(G.st==='pitch'&&isPitch()){const t=(now-G.tRel)/1000;
     if(G.mode==='sko'){if(t>=G.pitch.plate.t)skoResolve();}
@@ -1337,7 +1354,7 @@ function frame(){const now=performance.now();drawOvr(now);if(G.introB&&!introOn(
   if(G.st==='batted'){const t=(now-G.bat.t0)/1000;
     if(G.fielder){const f=G.fielder.f,u=Math.max(0,Math.min(1,(t-f.re)/Math.max(.01,G.fielder.t-f.re)));f.cx=f.x+(G.fielder.x-f.x)*u;f.cz=f.z+(G.fielder.z-f.z)*u;}
     const bp=bPos(G.bat.b,Math.min(t,G.bat.endT));const ty=Math.atan2(bp[0]-cam.x,bp[2]-cam.z),hd=Math.hypot(bp[0]-cam.x,bp[2]-cam.z);
-    const tp=Math.max(-.9,Math.min(.75,-Math.atan2(bp[1]-cam.y,hd)+.12));const k=G.mode==='bc'?0:Math.min(1,.09+t*.02);cam.yaw+=(ty-cam.yaw)*k;cam.pitch+=(tp-cam.pitch)*k;
+    const tp=Math.max(-.9,Math.min(.75,-Math.atan2(bp[1]-cam.y,hd)+.12));const k=G.mode==='bc'?0:hrSlow(now)?.02:Math.min(1,.09+t*.02);cam.yaw+=(ty-cam.yaw)*k;cam.pitch+=(tp-cam.pitch)*k;
     if(G.mode==='bc'){if(t>.6)nextPitch();}else{if(t>.5&&!$('mini').classList.contains('on')){$('mini').classList.add('on');}
     if(t>Math.min(.9,G.bat.endT)&&!$('banner').classList.contains('on')){banner(G.res.big,G.res.cls,G.res.sub,G.res.ana);crowdR(G.res.cls==='hr'?'hr':G.res.cls==='hit'?'hit':/ファウル$/.test(G.res.big)?'foul':'out');}
     if(t>G.bat.endT+1.8){G.st='result';G.tEnd=now+400;updBoard();}}}
@@ -1627,7 +1644,7 @@ function lineOf(p){if(car.role==='P')return `${ipStr(p.outs)}回 ${p.h}安打 ${
 function careerResult(){const age0=car.age,th0=curTheme(),look0=batLook(),N=NODES[car.node],p=car.ph,g=gradeOf(p),gl=car.gl[0]||{log:[]},P=car.role==='P',nd=needOf();let [to,head,body]=N.next[g];
   car.path.push({id:car.node,n:N.n,t:g,to,line:lineOf(p),log:gl.log.slice()});
   if(to.startsWith('END_')){car.over=to;car.endT=head;car.endX=body;}
-  else{const M=NODES[to];if(M.y)car.age=M.y;else car.age=Math.max(18,car.age)+2;
+  else{const M=NODES[to];if(M.y)car.age=M.y;else car.age=Math.max(18,car.age)+STEP;
     const sk=stuck(to,car.path.map(e=>e.id));if(sk||car.age>=RETIRE_AGE){const e=sk&&FADE[to]||RETIRE[to]||RETIRE.kusa;car.over=e[0];car.endT=e[1];car.endX=e[2];}
     else{car.node=to;car.game=1;car.gpa=0;car.pg=null;car.ph=P?blankPhP():blankPh();car.gl=[];if(!P)car.pk=1;}}
   saveCar();
@@ -1659,7 +1676,7 @@ $('optGuide').addEventListener('change',e=>{opt.guide=e.target.checked;store.set
 $('optAna').addEventListener('change',e=>{opt.ana=e.target.checked;store.set('opt',opt)});
 $('optVol').addEventListener('input',e=>{opt.vol=+e.target.value;$('volOut').textContent=opt.vol;store.set('opt',opt);if(AU.out)AU.out.gain.value=opt.vol/100;});
 $('optLag').addEventListener('input',e=>{opt.lag=+e.target.value;$('lagOut').textContent=opt.lag+'ms';store.set('opt',opt)});
-window.__G=G;window.__dbg={FR,freeGo,met:()=>met,meet,unlocked,abil,TOPS,NEEDS,RETIRE_AGE,LOWS,STAY,RES:()=>RES,makeCard,resDone,showEnd,DIFF,PARKLIST,POOL,engineAPI,PIX,openMap,ovr:()=>ovr,resetCar,EDGES,NODES,careerResult,gradeOf,showMap,car0:()=>car,saveCar,startStage,plStats,simBatted,opt,AU,frame,makePitch,throwPitch,evalSwing,nextPitch,THEMES,batterFn:engineAPI,cam,car:()=>car,PG,proj,ZC,opt,STANCE,setMode,au:()=>({st:AC&&AC.state,key:AU.key}),sfx:{auCrack,auMitt,auCrowd,auNet,auFar,auMachine,auBallPass,auUmp}};
+window.__G=G;window.__dbg={FR,freeGo,met:()=>met,meet,unlocked,abil,TOPS,NEEDS,RETIRE_AGE,LOWS,STAY,STEP,RES:()=>RES,makeCard,resDone,showEnd,DIFF,PARKLIST,POOL,engineAPI,PIX,openMap,ovr:()=>ovr,resetCar,EDGES,NODES,careerResult,gradeOf,showMap,car0:()=>car,saveCar,startStage,plStats,simBatted,opt,AU,frame,makePitch,throwPitch,evalSwing,nextPitch,THEMES,batterFn:engineAPI,cam,car:()=>car,PG,proj,ZC,opt,STANCE,setMode,au:()=>({st:AC&&AC.state,key:AU.key}),sfx:{auCrack,auMitt,auCrowd,auNet,auFar,auMachine,auBallPass,auUmp}};
 updBoard();requestAnimationFrame(frame);
 }
 </script>

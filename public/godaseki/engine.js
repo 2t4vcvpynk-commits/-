@@ -625,10 +625,10 @@ function frameR(now){const G=api.G,cam=api.cam(),{W,H:HH,F}=api.view();const bc=
   /* ball */
   let bv=bpos;if(!bv&&relGrip&&['ready','windup','paim','pwind'].includes(G.st))bv=relGrip.clone().add(v(0,pt>1.2?.02:0,0));
   if(bv&&G.mode==='bc'&&!bpos)bv=null;ball.visible=!!bv;if(bv){ball.position.copy(bv);const dist=bv.distanceTo(camera.position),mn=1.25/F*dist; // never thinner than ~1.25px radius
-    const sc=Math.max(1,mn/.0366);ball.scale.setScalar(sc);const w=api.spin();const rate=bpos?w.rate:0;bU.ax.value.set(w.ax[0],w.ax[1],-w.ax[2]).normalize();ballQ.premultiply(new Q4().setFromAxisAngle(bU.ax.value,-rate*dt));bU.q0.value.setFromMatrix4(_m.makeRotationFromQuaternion(ballQ.clone().invert()));bU.sw.value=Math.min(6.283,rate*.013);bU.boost.value=LT.night?.16:.02;
+    const sc=Math.max(1,mn/.0366);ball.scale.setScalar(sc);const w=api.spin();const rate=bpos?w.rate*(G.hr?G.hr.r:1):0;bU.ax.value.set(w.ax[0],w.ax[1],-w.ax[2]).normalize();ballQ.premultiply(new Q4().setFromAxisAngle(bU.ax.value,-rate*dt));bU.q0.value.setFromMatrix4(_m.makeRotationFromQuaternion(ballQ.clone().invert()));bU.sw.value=Math.min(6.283,rate*.013);bU.boost.value=LT.night?.16:.02;
     if(bpos)blob(bv.x,bv.z,.05+Math.min(.14,bv.y*.004),null);
     // smear along the path during one shutter
-    const pb=bp(api.ball(now-5));ball.rotation.set(0,0,0);if(pb&&bpos&&dist>1){const mvv=bv.clone().sub(pb),toC=camera.position.clone().sub(bv).normalize(),lat=mvv.clone().addScaledVector(toC,-mvv.dot(toC)),l=lat.length();if(l>.004){ball.quaternion.setFromUnitVectors(v(1,0,0),lat.clone().normalize());ball.scale.x=sc*(1+Math.min(1.6,l/.0366*.35));bU.ax.value.applyQuaternion(ball.quaternion.clone().invert());}}
+    const pb=bp(api.ball(now-5*(G.hr?G.hr.r:1)));ball.rotation.set(0,0,0);if(pb&&bpos&&dist>1){const mvv=bv.clone().sub(pb),toC=camera.position.clone().sub(bv).normalize(),lat=mvv.clone().addScaledVector(toC,-mvv.dot(toC)),l=lat.length();if(l>.004){ball.quaternion.setFromUnitVectors(v(1,0,0),lat.clone().normalize());ball.scale.x=sc*(1+Math.min(1.6,l/.0366*.35));bU.ax.value.applyQuaternion(ball.quaternion.clone().invert());}}
     if(G.st==='batted'&&G.bat&&G.bat.b.ev){const t=(now-G.bat.t0)/1000;for(const e of G.bat.b.ev)if(!e.pf&&t>=e.t&&t<e.t+.2){e.pf=1;if(!bc&&!e.wall)puff(e.x,.03,-e.z,8,1.1,.16,1);}}}
   {const ex=api.extra(now);xb.forEach((m,i)=>{const p=ex[i];m.visible=!!p;if(p){m.position.set(p[0],p[1],-p[2]);blob(p[0],-p[2],.05,null);}});}
   /* dust */
