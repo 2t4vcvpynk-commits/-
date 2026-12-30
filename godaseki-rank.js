@@ -3,7 +3,7 @@
 // (無料枠のコマンド数を使い切らないため)。鍵が設定されていなければ何もしない。
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { checkName } from './godaseki-names.js';
+import { checkName, bannedName } from './godaseki-names.js';
 
 const KEY = 'godaseki:players:2'; // 数字を変えると空のランキングから始まる(前の分は保存先に残る。2 = 2026-12-30 早期引退ルールから)
 const CATS = ['h', 'hr', 'bb', 'k']; // 安打・本塁打・四球・三振
@@ -334,13 +334,13 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     const rows = dayBoard(day), i = id ? rows.findIndex((r) => r.id === id) : -1;
     const pub = (r) => ({ rank: r.rank, name: players.get(r.id)?.n || '', bat: r.s === 'L' ? '左' : '右', v: r.v, h: r.h, ab: r.ab, hr: r.hr, bb: r.bb, far: r.far });
     const y = day > DAY0 ? dayBoard(day - 1)[0] : null;
-    return { code: 200, body: { ok: true, list: rows.slice(0, 50).map((r) => ({ ...pub(r), k: r.id, me: r.id === id })), me: i < 0 ? null : { ...pub(rows[i]), of: rows.length }, prev: y ? pub(y) : null } };
+    return { code: 200, body: { ok: true, list: rows.slice(0, 50).map((r) => ({ ...pub(r), k: r.id, me: r.id === id })), me: i < 0 ? null : { ...pub(rows[i]), of: rows.length }, ...(id && bannedName(players.get(id)?.n) ? { rename: true } : {}), prev: y ? pub(y) : null } };
   }
   /** 塁の合計 → 最長の飛距離。両方同じなら同じ順位 */
   function dayBoard(d) {
     const key = 'day' + d, c = boards.get(key);
     if (c && now() - c.t < 5000) return c.rows;
-    const rows = [...(days.get(d) || [])].filter(([id]) => players.get(id)?.n && !hidden.has(id) && !odd(players.get(id))).map(([id, r]) => ({ id, ...r }));
+    const rows = [...(days.get(d) || [])].filter(([id]) => players.get(id)?.n && !hidden.has(id) && !odd(players.get(id)) && !bannedName(players.get(id).n)).map(([id, r]) => ({ id, ...r }));
     rows.sort((a, b) => b.v - a.v || b.far - a.far || a.t - b.t);
     rows.forEach((r, i) => { const p = rows[i - 1]; r.rank = p && p.v === r.v && p.far === r.far ? p.rank : i + 1; });
     boards.set(key, { t: now(), rows });
@@ -351,7 +351,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (c && c.w === w && now() - c.t < 5000) return c.rows;
     const rows = [];
     for (const [id, p] of players) {
-      if (odd(p)) continue;
+      if (odd(p) || bannedName(p.n)) continue;
       if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], avg: avgOf(p.top), bat: sideName(p.top), h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb, ops: opsOf(p.top) }, p.top.d || p.t]); continue; }
       const v = span === 'week' ? (p.w === w ? p.wk[cat] : 0) : p.best[cat];
       if (v > 0 && p.n && !hidden.has(id)) rows.push([id, p.n, v, p.t, { bat: sideName(p.ba?.[cat]), ...(span === 'life' && p.ba?.[cat] ? { ab: p.ba[cat].ab } : {}) }]);
@@ -380,7 +380,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
       log(`[順位外] ${p.n} (${id.slice(0, 6)}) ${why.join(' / ')}`);
     }
     const nm = new Map(); for (const [id, p] of players) if (p.top && TREE.tops[p.top.id][0] >= 17) nm.set(id, p); // 世界一・殿堂入りの人は、載っているかどうかも添える
-    const line = [...nm].map(([id, p]) => `${p.n}(${id.slice(0, 6)}) ${TREE.tops[p.top.id][1]} ${f(p.top.h, p.top.ab, p.top.hr)}${odd(p) ? ' 順位外' : hidden.has(id) ? ' 非表示' : ''}`).join(' | ');
+    const line = [...nm].map(([id, p]) => `${p.n}(${id.slice(0, 6)}) ${TREE.tops[p.top.id][1]} ${f(p.top.h, p.top.ab, p.top.hr)}${odd(p) ? ' 順位外' : hidden.has(id) ? ' 非表示' : bannedName(p.n) ? ' 名前で除外' : ''}`).join(' | ');
     if (line !== watch.last) { watch.last = line; log(`[世界一・殿堂入り ${nm.size}人] ${line}`); }
   }
   /** これまでの最高順位を本人の記録に残す(見ていない間に抜かれても、次に開いたとき称号が届くように)。100位まで */
@@ -439,7 +439,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
   /** ランキングの名前から開くポスター。k は順位表に付けた公開用の番号(本人の記録IDは出さない) */
   function card({ k }) {
     const p = typeof k === 'string' ? players.get(k) : null;
-    if (!p || !p.n || hidden.has(k) || odd(p)) return fail(404, 'この人のポスターは見られません');
+    if (!p || !p.n || hidden.has(k) || odd(p) || bannedName(p.n)) return fail(404, 'この人のポスターは見られません');
     return { code: 200, body: { ok: true, name: p.n, bat: sideName(p.top), pf: p.pf || null, ...bestOf(p) } };
   }
   function top({ span, cat, pid }) {
@@ -448,7 +448,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     let rank = 0;
     const list = rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || cat === 'top' || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, k: r[0], name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
     const i = id ? rows.findIndex((r) => r[0] === id) : -1;
-    return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i, cat === 'top'), ...(id && players.get(id)?.hy ? { hy: players.get(id).hy } : {}), ...(id && players.has(id) ? { my: bestOf(players.get(id)) } : {}), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}) } };
+    return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i, cat === 'top'), ...(id && players.get(id)?.hy ? { hy: players.get(id).hy } : {}), ...(id && players.has(id) ? { my: bestOf(players.get(id)) } : {}), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}), ...(id && bannedName(players.get(id)?.n) ? { rename: true } : {}) } };
   }
   /** 到達点ごとの人数(名前は出さない)。順位に出ない人は数えない */
   function reach() {
