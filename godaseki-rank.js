@@ -8,6 +8,7 @@ import { checkName } from './godaseki-names.js';
 const KEY = 'godaseki:players';
 const CATS = ['h', 'hr', 'bb', 'k']; // 安打・本塁打・四球・三振
 const CODES = { o: [], k: ['k'], b: ['bb'], 1: ['h'], 2: ['h'], 3: ['h'], 4: ['h', 'hr'] };
+const BA = { h: 1, hr: 1 }; // 打数を添える部門
 const PA = 5;            // 1試合は必ず5打席
 const MAX_GAMES = 18;    // 12歳から40歳までにこれ以上は打てない
 const MAX_PLAYERS = 100000;
@@ -44,7 +45,15 @@ const statOf = (c) => ({ h: c.h, ab: c.n * PA - c.bb, hr: c.hr, bb: c.bb });
 function fillTop(p) {
   const l = p.life;
   if (l && l.n === undefined) l.n = l.g;
-  if (p.top && p.top.ab === undefined && l && l.top === p.top.id && l.h === p.top.h) Object.assign(p.top, statOf(l));
+  if (p.top && !p.top.l && l && l.top === p.top.id && l.h === p.top.h) Object.assign(p.top, statOf(l), { l: l.id });
+  // 最多安打・最多本塁打を出した人生の打数
+  if (!p.ba) {
+    p.ba = {};
+    for (const k of ['h', 'hr']) {
+      if (l && l[k] === p.best[k]) p.ba[k] = { l: l.id, ab: statOf(l).ab };
+      else if (p.top && p.top.ab !== undefined && p.top[k] === p.best[k]) p.ba[k] = { l: '', ab: p.top.ab };
+    }
+  }
   return p;
 }
 const topVal = (id, h) => TREE.tops[id][0] * 1000 + Math.min(999, h);
@@ -157,8 +166,14 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     const add = zero();
     for (const x of L) for (const k of CODES[x]) add[k]++;
     const w = wk(p);
-    for (const k of CATS) { c[k] += add[k]; w[k] += add[k]; p.best[k] = Math.max(p.best[k], c[k]); }
     c.n = (c.n ?? c.g) + 1; // この人生で数えた試合数
+    p.ba ??= {};
+    for (const k of CATS) { c[k] += add[k]; w[k] += add[k]; }
+    for (const k of CATS) {
+      // 記録を出した人生が続く間は、打てなかった試合の打数も足していく
+      if (k in BA && (c[k] > p.best[k] || p.ba[k]?.l === life)) p.ba[k] = { l: life, ab: statOf(c).ab };
+      p.best[k] = Math.max(p.best[k], c[k]);
+    }
     // 到達点: 続きの試合はサーバーが計算した場所を使い、途中参加のときだけ送られた経歴を確かめて使う
     let pos = seq === 1 ? { at: 'kid', age: 12, top: 'kid' } : same && c.at && seq === c.g + 1 ? c : null;
     if (!pos && Array.isArray(path) && path.length === seq && path.every((x) => typeof x === 'string')) pos = walk(path);
@@ -166,7 +181,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
       const nx = nextNode(pos.at, pos.age, L);
       c.top = higher(higher(c.top || null, pos.top), nx.reach); c.at = nx.at; c.age = nx.age; c.over = nx.over;
     } else c.at = null;
-    if (c.top) { const v = topVal(c.top, c.h); if (v > (p.top?.v ?? -1)) p.top = { v, id: c.top, ...statOf(c) }; }
+    if (c.top) { const v = topVal(c.top, c.h); if (v > (p.top?.v ?? -1)) p.top = { v, id: c.top, l: life, ...statOf(c) }; else if (p.top.l === life) Object.assign(p.top, statOf(c)); }
     c.g = seq; p.life = c; p.g = now();
     touch(id, p); boards.clear();
     return { code: 200, body: { ok: true, add, me: mine(id) } };
@@ -178,7 +193,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     for (const [id, p] of players) {
       if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb }]); continue; }
       const v = span === 'week' ? (p.w === w ? p.wk[cat] : 0) : p.best[cat];
-      if (v > 0 && p.n && !hidden.has(id)) rows.push([id, p.n, v, p.t]);
+      if (v > 0 && p.n && !hidden.has(id)) rows.push([id, p.n, v, p.t, span === 'life' && p.ba?.[cat] ? { ab: p.ba[cat].ab } : {}]);
     }
     rows.sort((a, b) => b[2] - a[2] || a[3] - b[3]);
     boards.set(key, { w, t: now(), rows });
