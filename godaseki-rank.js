@@ -2,6 +2,7 @@
 // 順位はメモリ上で計算し、変わった人だけを10秒ごとに Upstash Redis へまとめて書く
 // (無料枠のコマンド数を使い切らないため)。鍵が設定されていなければ何もしない。
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import { checkName } from './godaseki-names.js';
 
 const KEY = 'godaseki:players';
@@ -10,6 +11,34 @@ const CODES = { o: [], k: ['k'], b: ['bb'], 1: ['h'], 2: ['h'], 3: ['h'], 4: ['h
 const PA = 5;            // 1試合は必ず5打席
 const MAX_GAMES = 18;    // 12歳から40歳までにこれ以上は打てない
 const MAX_PLAYERS = 100000;
+// 進路の木と格付け(public/godaseki/index.html から書き出したもの)。結果から次の進路をサーバーでも計算して、到達点のうそを防ぐ
+const TREE = JSON.parse(fs.readFileSync(new URL('./godaseki-tree.json', import.meta.url), 'utf8'));
+const BASES = { 1: 1, 2: 2, 3: 3, 4: 4 };
+/** 打席の並びと今いる場所から、次の行き先 */
+export function nextNode(at, age, log) {
+  const n = TREE.nodes[at], need = TREE.needs[n.lv];
+  const h = log.filter((x) => BASES[x]).length, tb = log.reduce((a, x) => a + (BASES[x] || 0), 0);
+  const sc = h + 0.6 * (tb - h) + 0.45 * log.filter((x) => x === 'b').length - 0.1 * log.filter((x) => x === 'k').length + 1e-6;
+  let g = 0; while (g < need.length && sc < need[g]) g++;
+  const to = n.next[g];
+  if (to.startsWith('END_')) return { at: null, over: true, reach: to };
+  const a = TREE.nodes[to].y || Math.max(18, age) + 2;
+  return a >= TREE.retire ? { at: null, over: true, reach: null } : { at: to, age: a, over: false, reach: to };
+}
+/** 途中から参加した人の経歴が、木の上でつながっているか。つながっていれば今の場所と年齢と最高到達点 */
+function walk(ids) {
+  let age = 12, top = null;
+  for (let i = 0; i < ids.length; i++) {
+    const n = TREE.nodes[ids[i]];
+    if (!n || (i ? !TREE.nodes[ids[i - 1]].next.includes(ids[i]) : ids[i] !== 'kid')) return null;
+    if (i) age = n.y || Math.max(18, age) + 2;
+    if (age >= TREE.retire) return null;
+    top = higher(top, ids[i]);
+  }
+  return { at: ids[ids.length - 1], age, top };
+}
+const higher = (a, b) => (b && TREE.tops[b] && (!a || TREE.tops[b][0] > TREE.tops[a][0]) ? b : a);
+const topVal = (id, h) => TREE.tops[id][0] * 1000 + Math.min(999, h);
 const zero = () => ({ h: 0, hr: 0, bb: 0, k: 0 });
 /** 日本時間の月曜0時で切り替わる週番号 */
 export const weekOf = (ms) => Math.floor((Math.floor((ms + 9 * 3600e3) / 86400e3) + 3) / 7);
@@ -105,7 +134,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     return { code: 200, body: { ok: true, name: c.name, id } };
   }
   /** 1試合(5打席)の結果を受け取る。合計は送らせず、打席の並びからサーバーが数える */
-  function addGame({ pid, life, seq, log: L }) {
+  function addGame({ pid, life, seq, log: L, path }) {
     if (!okSecret(pid)) return fail(400, '記録IDが正しくありません');
     const id = idOf(pid), p = players.get(id);
     if (!p) return fail(409, '先に名前を決めてください');
@@ -114,11 +143,20 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     const same = p.life && p.life.id === life;
     if (same && seq <= p.life.g) return { code: 200, body: { ok: true, dup: true, me: mine(id) } }; // 送り直し
     if (now() - (p.g || 0) < minGap) return fail(429, '試合が早すぎます', { retry: minGap });
+    if (same && p.life.over) return fail(400, 'この人生はもう終わっています');
     const c = same ? p.life : { id: life, g: 0, ...zero() }; // 途中から参加した人生は、そこから数える
     const add = zero();
     for (const x of L) for (const k of CODES[x]) add[k]++;
     const w = wk(p);
     for (const k of CATS) { c[k] += add[k]; w[k] += add[k]; p.best[k] = Math.max(p.best[k], c[k]); }
+    // 到達点: 続きの試合はサーバーが計算した場所を使い、途中参加のときだけ送られた経歴を確かめて使う
+    let pos = seq === 1 ? { at: 'kid', age: 12, top: 'kid' } : same && c.at && seq === c.g + 1 ? c : null;
+    if (!pos && Array.isArray(path) && path.length === seq && path.every((x) => typeof x === 'string')) pos = walk(path);
+    if (pos) {
+      const nx = nextNode(pos.at, pos.age, L);
+      c.top = higher(higher(c.top || null, pos.top), nx.reach); c.at = nx.at; c.age = nx.age; c.over = nx.over;
+    } else c.at = null;
+    if (c.top) { const v = topVal(c.top, c.h); if (v > (p.top?.v ?? -1)) p.top = { v, id: c.top, h: c.h }; }
     c.g = seq; p.life = c; p.g = now();
     touch(id, p); boards.clear();
     return { code: 200, body: { ok: true, add, me: mine(id) } };
@@ -128,6 +166,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (c && c.w === w && now() - c.t < 5000) return c.rows;
     const rows = [];
     for (const [id, p] of players) {
+      if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], h: p.top.h }]); continue; }
       const v = span === 'week' ? (p.w === w ? p.wk[cat] : 0) : p.best[cat];
       if (v > 0 && p.n && !hidden.has(id)) rows.push([id, p.n, v, p.t]);
     }
@@ -138,7 +177,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
   /** 同じ数は同じ順位。next = 一つ上の順位まであと何本か */
   function place(rows, i) {
     const v = rows[i][2], rank = rows.findIndex((r) => r[2] === v) + 1;
-    return { rank, v, of: rows.length, ...(rank > 1 ? { next: rows[rank - 2][2] - v, nextRank: rows.findIndex((r) => r[2] === rows[rank - 2][2]) + 1 } : {}) };
+    return { rank, v, of: rows.length, ...rows[i][4], ...(rank > 1 ? { nextTop: rows[rank - 2][4]?.top, next: rows[rank - 2][2] - v, nextRank: rows.findIndex((r) => r[2] === rows[rank - 2][2]) + 1 } : {}) };
   }
   function mine(id) {
     const o = {};
@@ -148,10 +187,10 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     return o;
   }
   function top({ span, cat, pid }) {
-    if (!['week', 'life'].includes(span) || !CATS.includes(cat)) return fail(400, '部門が正しくありません');
+    if (!['week', 'life'].includes(span) || !(CATS.includes(cat) || (cat === 'top' && span === 'life'))) return fail(400, '部門が正しくありません');
     const rows = board(span, cat), id = okSecret(pid) ? idOf(pid) : null;
     let rank = 0;
-    const list = rows.slice(0, 50).map((r, i) => { if (!i || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, name: r[1], v: r[2], me: r[0] === id }; });
+    const list = rows.slice(0, 50).map((r, i) => { if (!i || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
     const i = id ? rows.findIndex((r) => r[0] === id) : -1;
     return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i) } };
   }
