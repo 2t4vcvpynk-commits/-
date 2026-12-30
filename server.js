@@ -18,6 +18,7 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
   '.ico': 'image/x-icon',
   '.glb': 'model/gltf-binary',
   '.mp3': 'audio/mpeg',
@@ -59,7 +60,25 @@ const server = http.createServer((req, res) => {
     res.writeHead(301, { Location: '/onope/' }).end();
     return;
   }
+  if (pathname === '/godaseki') {
+    res.writeHead(301, { Location: '/godaseki/' }).end();
+    return;
+  }
   if (pathname.endsWith('/')) pathname += 'index.html';
+  if (pathname === '/godaseki/index.html') {
+    // 人生五打席: Xのカード画像は絶対URLが要るので、開かれたホスト名を差し込む
+    const host = /^[\w.-]+(:\d+)?$/.test(req.headers.host || '') ? req.headers.host : 'localhost';
+    const proto = req.headers['x-forwarded-proto'] === 'http' || /^(localhost|127\.)/.test(host) ? 'http' : 'https';
+    fs.readFile(path.join(PUBLIC_DIR, 'godaseki', 'index.html'), 'utf8', (err, html) => {
+      if (err) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
+      res.end(html.replaceAll('__ORIGIN__', `${proto}://${host}`));
+    });
+    return;
+  }
   serveFile(res, PUBLIC_DIR, pathname.slice(1));
 });
 
