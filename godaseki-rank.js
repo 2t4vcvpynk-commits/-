@@ -51,20 +51,22 @@ function walk(ids) {
 /** 1試合目から全部の打席の並びをたどり直す。進路が結果と合わない・途中で終わっているはずなら null */
 function replay(ids, logs) {
   let at = 'kid', age = 12, vis = {}, top = null, over = false;
-  const sum = zero();
+  const sum = zero(); let tb = 0;
   for (let i = 0; i < logs.length; i++) {
     const was = ids[i];
     if (over || (was !== at && !(i && TREE.old[ids[i - 1]]?.includes(was)))) return null;
     top = higher(top, was);
     const nx = nextNode(was, age, logs[i], vis);
-    for (const x of logs[i]) for (const k of CODES[x]) sum[k]++;
+    for (const x of logs[i]) { tb += BASES[x] || 0; for (const k of CODES[x]) sum[k]++; }
     at = nx.at; age = nx.age ?? age; vis = nx.vis; over = nx.over; top = higher(top, nx.reach);
   }
-  return { ...sum, n: logs.length, at, age, vis, over, top };
+  return { ...sum, tb, n: logs.length, at, age, vis, over, top };
 }
 const higher = (a, b) => (b && TREE.tops[b] && (!a || TREE.tops[b][0] > TREE.tops[a][0]) ? b : a);
 /** 到達点に添える成績。1試合は必ず5打席なので、打数=打席-四球 */
-const statOf = (c) => ({ h: c.h, ab: c.n * PA - c.bb, hr: c.hr, bb: c.bb });
+const statOf = (c) => ({ h: c.h, ab: c.n * PA - c.bb, hr: c.hr, bb: c.bb, ...(c.tb === undefined ? {} : { tb: c.tb }) });
+/** 出塁率+長打率(1000倍)。塁打数を残していない前の記録は出せない */
+const opsOf = (t) => (t.tb === undefined || !(t.ab > 0) ? undefined : Math.round(((t.h + t.bb) / (t.ab + t.bb) + t.tb / t.ab) * 1000));
 /** 記録を出した人生の打席。左だけ印をつけ、印のない記録(左打ちができる前のものも)は右 */
 const sideOf = (c) => (c.s === 'L' ? { s: 'L' } : {});
 const sideName = (c) => (c?.s === 'L' ? '左' : '右');
@@ -250,6 +252,12 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
       if (all.every((x) => x.length === PA && x.every((c) => Object.hasOwn(CODES, c))) && all[seq - 1].join() === L.join()) full = replay(path, all);
     }
     const fix = same && full && seq === p.life.g && (p.life.n ?? p.life.g) < seq; // 抜けていた分の送り直し
+    // 塁打数を残していなかった頃の人生は、送り直しの全打席から塁打だけ補う(数字が全部合うときだけ)
+    if (same && full && seq === p.life.g && p.life.tb === undefined && p.life.n === seq && CATS.every((k) => p.life[k] === full[k])) {
+      p.life.tb = full.tb;
+      if (p.top && p.top.l === life && p.top.h === full.h && p.top.ab === statOf(p.life).ab) p.top.tb = full.tb;
+      touch(id, p); boards.clear();
+    }
     if (same && seq <= p.life.g && !fix) return { code: 200, body: { ok: true, dup: true, me: mine(id) } }; // 送り直し
     if (now() - (p.g || 0) < minGap) return fail(429, '試合が早すぎます', { retry: minGap });
     if (same && p.life.over && !fix) return fail(400, 'この人生はもう終わっています');
@@ -258,6 +266,8 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     for (const x of L) for (const k of CODES[x]) add[k]++;
     const w = wk(p);
     c.n = full ? full.n : (c.n ?? c.g) + 1; // この人生で数えた試合数
+    const tb = L.reduce((a, x) => a + (BASES[x] || 0), 0);
+    if (full) c.tb = full.tb; else if (!same) { if (seq === 1) c.tb = tb; } else if (c.tb !== undefined) c.tb += tb;
     p.ba ??= {};
     for (const k of CATS) { const v = full ? full[k] : c[k] + add[k]; w[k] += Math.max(0, v - c[k]); c[k] = v; }
     for (const k of CATS) {
@@ -323,7 +333,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     const rows = [];
     for (const [id, p] of players) {
       if (odd(p)) continue;
-      if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], avg: avgOf(p.top), bat: sideName(p.top), h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb }]); continue; }
+      if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], avg: avgOf(p.top), bat: sideName(p.top), h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb, ops: opsOf(p.top) }]); continue; }
       const v = span === 'week' ? (p.w === w ? p.wk[cat] : 0) : p.best[cat];
       if (v > 0 && p.n && !hidden.has(id)) rows.push([id, p.n, v, p.t, { bat: sideName(p.ba?.[cat]), ...(span === 'life' && p.ba?.[cat] ? { ab: p.ba[cat].ab } : {}) }]);
     }
