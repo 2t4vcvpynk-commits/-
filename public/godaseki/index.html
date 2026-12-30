@@ -826,14 +826,15 @@ function simBatted(p0,ev,la,sp){const pts=[];let [x,y,z]=p0;const th=la*D2R,ph=s
   if(!landed)landed={x,z,t};return {pts,dt,landed,hr,peak,bounceT:firstBounceT??t,ev:evs};}
 /* 見せる用: コマの間をなめらかにつなぐ */const bPosL=(b,t)=>{const f=Math.max(0,t/b.dt),i=Math.floor(f),p=bPos(b,i*b.dt+1e-6),q=bPos(b,(i+1)*b.dt+1e-6),u=f-i;return p.map((x,k)=>x+(q[k]-x)*u);};
 function bPos(b,t){const n=b.pts.length/3,i=Math.max(0,Math.min(n-1,Math.floor(t/b.dt)))*3;return [b.pts[i],b.pts[i+1],b.pts[i+2]];}
+const AIR=[.47,.9],airOf=s=>Math.max(.3,AIR[1]-(1-s)*(AIR[1]-AIR[0])/.28);
 function resolveBatted(b,sp){ // fielding
-  const foul=Math.abs(sp)>45;const n=b.pts.length/3;let best=null;const slowF=isPitch()||G.mode==='bc'?1:LV().slow||1;
+  const foul=Math.abs(sp)>45;const n=b.pts.length/3;let best=null;const slowF=isPitch()||G.mode==='bc'?1:LV().slow||1,airF=isPitch()||G.mode==='bc'?1:airOf(slowF);
   for(const f of FIELD){if(foul&&!['C','1B','3B','LF','RF'].includes(f.k))continue;
     for(let i=0;i<n;i++){const t=i*b.dt;if(t<f.re)continue;const x=b.pts[i*3],y=b.pts[i*3+1],z=b.pts[i*3+2];
       if(y>2.6)continue;if(b.hr)continue;
       if(foul){const a=Math.abs(Math.atan2(x,z)/D2R),dd=Math.hypot(x,z),off=dd*Math.sin((a-45)*D2R);if(off>14||z<-6)continue;}
       if(Math.hypot(x,z)>fenceD(Math.max(-45,Math.min(45,Math.atan2(x,z)/D2R)))+0.5)continue;
-      /* 子ども・学生は守備範囲が狭い */const reach=(t-f.re)*f.sp*slowF+(f.d>60?1.2:0.9);
+      /* 子ども・学生は守備範囲が狭い。外野が直接捕れる範囲(airF)は相手の格でさらに絞り、落ちたあとの処理は変えない */const reach=(t-f.re)*f.sp*(f.d>60&&t<b.bounceT?airF:slowF)+(f.d>60?1.2:0.9);
       if(Math.hypot(x-f.x,z-f.z)<=reach){if(!best||t<best.t)best={f,t,x,z,air:t<b.bounceT};break;}}}
   return best;}
 
