@@ -45,7 +45,8 @@ WebSocket が使えるNodeホスティングならどこでも動きます。
 
 5打席の結果で進路が決まる、縦画面の3Dバッティングゲーム。**`/godaseki/`** を開きます（例: `https://<公開URL>/godaseki/`）。
 
-- 通信は使わず、セーブは端末のブラウザに保存
+- キャリアのセーブは端末のブラウザに保存
+- ランキング(安打・本塁打・四球・三振 / 今週・歴代)は Upstash Redis に保存。環境変数 `UPSTASH_REDIS_REST_URL` と `UPSTASH_REDIS_REST_TOKEN` を設定すると動き出す。未設定ならボタンごと出ない。`GODASEKI_HIDE` に記録IDをカンマ区切りで入れると、その人を隠せる
 - ファイルは `public/godaseki/`（`index.html` 本体、`engine.js` 描画、`body.json` 人体データ、`og.jpg` Xのカード画像）
 
 ## 操作
