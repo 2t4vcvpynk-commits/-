@@ -1580,9 +1580,14 @@ function showResult(o){const q=o.log.map((l,i)=>o.det[i]?o.det[i].r:/ホーム�
   lis.forEach((e,i)=>resT.push(setTimeout(()=>{e.classList.remove('wt');if(AC){if(q[i]===2){auCrack('sweet',1,46);auCrowd('hit',.8);}else if(q[i])auCrack('sweet',.6,34);else auMitt(100);}},500+i*430)));
   resT.push(setTimeout(resDone,500+lis.length*430+350));G.carAction='map';}
 function resDone(){resT.forEach(clearTimeout);resT=[];$('rsRows').querySelectorAll('.wt').forEach(e=>e.classList.remove('wt'));$('resPanel').firstElementChild.classList.remove('wt');makeCard();}
-function showLifeEnd(){const names=car.path.map(e=>e.n),j=names.filter((n,i)=>n!==names[i-1]),sh=j.join('→').length>40?[...j.slice(0,2),'…',...j.slice(-3)]:j;
+/* 引退の共有文。Xは全角140字までなので、長いときは経歴の途中を省く(URLは半角23字ぶん) */
+const xLen=t=>[...t].reduce((a,c)=>a+(c.codePointAt(0)<0x1100?1:2),24);
+function endTweet(top){const t=car.tot,j=RES.path,L=`${t.ab}打数${t.h}安打${t.ab?' '+(t.h/t.ab).toFixed(3).replace(/^0/,''):''}${t.hr?` ${t.hr}本塁打`:''}`;
+  const mk=p=>`【${top}】\n「${RES.hon}」\n\n${p.join('→')}\n${L}\n\nあなたの野球人生は、どこで終わる？\n#人生五打席\n`,cut=(a,b)=>j.length>a+b?[...j.slice(0,a),'…',...j.slice(-b)]:j;
+  return [j,cut(2,3),cut(2,2),cut(1,2),cut(1,1)].map(mk).find((x,i)=>(i||j.join('→').length<=40)&&xLen(x)<=280)||mk(j.slice(-1));}
+function showLifeEnd(){const names=car.path.map(e=>e.n),j=names.filter((n,i)=>n!==names[i-1]);
   RES={kind:'end',th:THEMES.night,look:batLook(),bad:false,hon:txR(car.endT),line:'通算 '+lineOf(car.tot),who:`${ageOf()} ・ 野球人生の終わり`,near:txR(car.endX),rows:car.path.map(e=>[e.n,e.line])};
-  const tp=topOf([...car.path.map(e=>e.id),car.over]);RES.tweet=`野球人生が終わりました。\n「${RES.hon}」\n最高到達点:${tp[1]}\n\n${sh.join('→')}\n${RES.line}\n\n#人生五打席\n`;
+  const tp=topOf([...car.path.map(e=>e.id),car.over]);RES.reach=tp[1];RES.path=j;RES.tweet=endTweet(`最高到達点 ${tp[1]}`);
   $('resPanel').firstElementChild.className='res end';$('rsWho').textContent=RES.who;$('rsHon').textContent=RES.hon;$('rsLine').textContent=RES.line;rkEnd();$('rsNear').textContent=RES.near;$('rsGo').textContent='もう一度生まれ変わる';$('rsHome').hidden=false;
   $('rsRows').innerHTML=RES.rows.map(([a,b])=>`<li><b>${escH(a)}</b><span>${escH(b)}</span></li>`).join('');openRes();G.carAction='new';resT.push(setTimeout(makeCard,400));}
 /* 共有画像 1080x1350。背景はいま映っている3Dの一枚 */
@@ -1629,7 +1634,9 @@ const rkNext=m=>m.rank===1?'現在トップ':m.top?(m.rank>9?`ベストナイン
 function rkPick(){if(!RK.me)return null;const L=RK.me.life,N=RK.me.now||{};const a=RK_C.filter(([c])=>c!=='top'&&L[c]&&(!RK.add||RK.add[c]>0)).map(([c,n,u])=>({...L[c],c,n,u,now:N[c]??L[c].v})).sort((x,y)=>(x.now<x.v)-(y.now<y.v)||x.rank-y.rank);return a[0]||null;}
 /* 到達点の順位は次の進路が分かってしまうので、結果画面には出さず引退の画面で出す */
 async function rkEnd(){const S=RES,b=$('rsRank');b.hidden=!RK.on||!RK.name;if(b.hidden)return;b.textContent='ランキングを見る';for(let i=0;i<40&&rkQ.length&&RES===S;i++)await new Promise(z=>setTimeout(z,1500));const x=await rkApi('top',{span:'life',cat:'top',pid:RK.pid});if(RES!==S||!x.ok||!x.me)return;
-  b.textContent=x.me.rank>9?'到達点 ':'ベストナイン入り ';const e=document.createElement('em');e.textContent=`${x.me.rank}位`;b.append(e,` ・ ${rkNext(x.me)}`);}
+  b.textContent=x.me.rank>9?'到達点 ':'ベストナイン入り ';const e=document.createElement('em');e.textContent=`${x.me.rank}位`;b.append(e,` ・ ${rkNext(x.me)}`);
+  /* 9位以内でも、載っているのが前の人生の記録なら共有文には書かない */
+  if(x.me.rank<=9&&x.me.top===S.reach&&x.me.h===car.tot.h&&x.me.ab===car.tot.ab){S.tweet=endTweet(`ベストナイン入り ${x.me.rank}位`);$('rsX').href=$('shX').href=xLink(S.tweet);}}
 function rkLine(){const b=$('rsRank');if(RES&&RES.kind==='end')return;b.hidden=!RK.on||!RES;if(b.hidden)return;b.textContent='';const el=(t,x)=>{const e=document.createElement(t);e.textContent=x;b.append(e);};
   if(!RK.name){el('u','名前を決めて、ランキングに載せる');return;}const m=rkPick();
   if(m&&m.now<m.v)b.append(`この人生で${m.n}${m.now}${m.u} ・ 自己最多まであと${m.v-m.now}${m.u}`);
