@@ -36,18 +36,19 @@ body.boot canvas{visibility:hidden}body.boot #homeSec{opacity:0;pointer-events:n
 #load{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));z-index:6;text-align:center;font-size:13px;color:#cfd6d0;pointer-events:none}#load[hidden]{display:none}
 [hidden]{display:none!important}
 .hud{position:fixed;pointer-events:none;z-index:2}
-#board{top:max(10px,env(safe-area-inset-top));left:10px;background:rgba(8,10,9,.82);border:1px solid #2a2f2c;border-radius:8px;padding:7px 10px 6px;font-family:Oswald,sans-serif;letter-spacing:.02em}
+#board{top:max(10px,env(safe-area-inset-top));left:10px;background:rgba(0,0,0,.55);border-radius:8px;padding:7px 11px;font-family:Oswald,sans-serif;letter-spacing:.02em}
 #board .row{display:flex;align-items:center;gap:6px;height:19px;font-size:14px}
 #board .row b{width:14px;color:#cfd6d0;font-weight:500}
 .dot{width:11px;height:11px;border-radius:50%;background:#262b28}
 .dot.b.on{background:var(--grn);box-shadow:0 0 8px var(--grn)}
 .dot.s.on{background:var(--led);box-shadow:0 0 8px var(--led)}
-#board .pa{font-size:12px;color:var(--dim);margin-top:3px;font-family:"Zen Kaku Gothic New";white-space:nowrap;max-width:62vw;overflow:hidden;text-overflow:ellipsis}
+#pas{display:flex;gap:5px;margin-top:6px}#pas[hidden]{display:none}#pas i{width:10px;height:10px;border-radius:2px;border:1.5px solid rgba(255,255,255,.35)}#pas .now{border-color:#fff}#pas .o{background:rgba(255,255,255,.35);border-color:transparent}#pas .h{background:var(--led);border-color:var(--led)}#pas .r{background:#ffe08a;border-color:#ffe08a;box-shadow:0 0 7px var(--led)}
+#board .pa:empty{display:none}#board .pa{font-size:14px;color:#fff;font-family:"Zen Kaku Gothic New";white-space:nowrap;max-width:62vw;overflow:hidden;text-overflow:ellipsis}
 #gun{top:max(10px,env(safe-area-inset-top));right:62px;text-align:right;background:rgba(8,10,9,.82);border:1px solid #2a2f2c;border-radius:8px;padding:5px 10px;opacity:0;transition:opacity .25s}
 #gun.on{opacity:1}
-#gun .v{font:700 26px/1 Oswald,sans-serif;color:var(--led);text-shadow:0 0 10px rgba(255,178,56,.5)}
+#gun .v{font:700 28px/1 Oswald,sans-serif;color:var(--led);text-shadow:0 0 10px rgba(255,178,56,.5)}
 #gun .v small{font-size:13px;margin-left:2px}
-#gun .t{font-size:12px;color:#d8ddd8;margin-top:2px;white-space:nowrap}
+#gun .t{font-size:15px;font-weight:700;color:#fff;margin-top:2px;white-space:nowrap}
 #menuBtn{position:fixed;z-index:3;top:max(10px,env(safe-area-inset-top));right:10px;width:44px;height:44px;border-radius:8px;border:1px solid #2a2f2c;background:rgba(8,10,9,.82);color:var(--ink);font-size:20px;cursor:pointer}
 #banner{left:0;right:0;top:30%;text-align:center;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;padding:0 16px}
 #banner.on{opacity:1;transform:none}
@@ -228,7 +229,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <div class="hud" id="board">
   <div class="row"><b>B</b><i class="dot b"></i><i class="dot b"></i><i class="dot b"></i></div>
   <div class="row"><b>S</b><i class="dot s"></i><i class="dot s"></i></div>
-  <div class="pa" id="paTxt">第1打席</div>
+  <div id="pas" hidden></div>
+  <div class="pa" id="paTxt"></div>
 </div>
 <div class="hud" id="gun"><div class="v" id="gunV">—</div><div class="t" id="gunT"></div></div>
 <button id="menuBtn" aria-label="メニュー">≡</button>
@@ -361,7 +363,6 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
     <div id="freeMenu"><div class="lbl">相手投手(打席勝負)</div>
     <div class="lv" id="lvSeg2"></div></div>
     <div class="lbl">投球後の表示</div>
-    <label class="tog">球種を表示(投球後)<input type="checkbox" id="optType" checked></label>
     <label class="tog">スイング分析を表示(タイミング・高さ)<input type="checkbox" id="optAna" checked></label>
     <label class="tog">バットの通り道をうっすら表示<input type="checkbox" id="optGuide" checked></label>
     <div class="lbl">音量(効果音・歓声・応援)</div>
@@ -391,7 +392,7 @@ addEventListener('resize',resize);resize();
 /* ---------- settings / stats ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('meToBat_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('meToBat_'+k,JSON.stringify(v))}catch(e){}}};
 /* 投手名簿を入れ替えたときは選択を初期化 */
-const opt=Object.assign({role:'B',blv:6,vol:80,lagAuto:0,yAuto:0,lv:6,type:true,ana:true,lag:30,mode:'game',spd:120,hit:1},store.get('opt',{}));
+const opt=Object.assign({role:'B',blv:6,vol:80,lagAuto:0,yAuto:0,lv:6,type:true,ana:true,lag:30,mode:'game',spd:120,hit:1},store.get('opt',{}));opt.type=true;
 const blankStats=()=>({pa:0,ab:0,h:0,d2:0,d3:0,hr:0,k:0,bb:0,log:[]});
 let stats=Object.assign(blankStats(),store.get('stats',{}));
 
@@ -919,15 +920,14 @@ const BC_N=30,BC_GAP=3000,BC_REST=450; /* マシンの発射間隔(ms)/結果の
 function bcNew(){G.fly=[];G.tRel=0;G.pitch=null;$('bcMsg').classList.remove('on');G.bc={n:0,hit:0,hr:0,foul:0,miss:0,best:0};}
 function bcRecord(kind,ev){const c=G.bc;c.n++;if(kind==='hr'){c.hr++;c.hit++;}else if(kind==='hit')c.hit++;else if(kind==='foul')c.foul++;else if(kind==='miss')c.miss++;
   if(ev)c.best=Math.max(c.best,Math.round(ev*3.6));updBoard();}
-function updBoard(){$('board').classList.toggle('bc',G.mode==='bc'||G.mode==='sko');
+function updBoard(){const P5=$('pas');P5.hidden=G.mode!=='career';if(!P5.hidden){const L=(car.gl[0]||{}).det||[];P5.innerHTML=[0,1,2,3,4].map(i=>`<i class="${i<car.gpa?['o','h','r'][L[i]?L[i].r:0]:i===car.gpa?'now':''}"></i>`).join('');P5.setAttribute('aria-label',`${Math.min(GPA,car.gpa+1)}打席目`);}$('board').classList.toggle('bc',G.mode==='bc'||G.mode==='sko');
   if(G.mode==='sko'){const S=G.sko;$('paTxt').textContent=`ストラックアウト ・ 残り${S.left}球 ・ ${S.n}枚`;return;}
   if(isPitch()){const g=G.pg;document.querySelectorAll('.dot.b').forEach((d,i)=>d.classList.toggle('on',i<G.b));document.querySelectorAll('.dot.s').forEach((d,i)=>d.classList.toggle('on',i<G.s));
     const head=G.mode==='pcareer'?`${NODES[car.node].n} `:'';$('paTxt').textContent=`${head}${Math.min(g.inn,G.mode==='pcareer'?PINN:99)}回 ${g.outs}アウト ${basesStr(g.bases)} ・ vs ${BL().n} ・ 失点${g.rG} ・ ${g.pc}球`;return;}
-  if(G.mode==='career'){const N=NODES[car.node],p=car.ph;$('paTxt').textContent=`${N.n} ${Math.min(GPA,car.gpa+1)}/${GPA}打席目 ・ ${p.ab}打数${p.h}安打 ・ vs ${LV().n}`;}
-  if(G.mode==='bc'){const c=G.bc;$('paTxt').textContent=`${opt.spd}km/h ${(BC_TYPES.find(x=>x[0]===(opt.bcType||'FB'))||[0,''])[1]} ${(opt.bcCourse??4)===9?'ランダム':CRS_N[opt.bcCourse??4]} ・ 残り${BC_N-c.n}球 ・ 安打性${c.hit} ・ HR${c.hr}`;return;}document.querySelectorAll('.dot.b').forEach((d,i)=>d.classList.toggle('on',i<G.b));
+  $('paTxt').textContent='';
+  if(G.mode==='bc'){$('paTxt').textContent=`残り${BC_N-G.bc.n}球`;return;}document.querySelectorAll('.dot.b').forEach((d,i)=>d.classList.toggle('on',i<G.b));
   document.querySelectorAll('.dot.s').forEach((d,i)=>d.classList.toggle('on',i<G.s));
-  const avg=stats.ab?(stats.h/stats.ab).toFixed(3).replace(/^0/,''):'.---';
-  if(G.mode!=='career')$('paTxt').textContent=`vs ${LV().n} ・ 第${G.paN}打席 ・ ${avg} ・ ${stats.hr}本`;}
+  }
 let msgT=0;function bcMsg(big,cls,sub){const m=$('bcMsg');m.textContent=big;m.className='hud on '+cls;if(sub){const x=document.createElement('small');x.textContent=sub;m.append(x);}clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),2200);}
 function banner(big,cls,sub='',ana=''){if(G.mode==='bc'&&G.st!=='bcEnd'){bcMsg(big,cls==='hr'?'hr':sub?'':'miss',opt.ana&&ana?ana.split(' / ').slice(0,2).join(' / '):sub);return;}if(isPitch()&&G.mode!=='sko'){cls={hr:'k',hit:'k',k:'hr',out:'hit'}[cls]||cls;if(G.innMsg){sub=G.innMsg+(sub?' ・ '+sub:'');G.innMsg='';}ana='';}const e=$('bBig');e.textContent=big;e.className='big '+cls;$('bSub').textContent=sub;$('bAna').textContent=opt.ana?ana:'';$('banner').classList.add('on');}
 function hideBanner(){$('banner').classList.remove('on');}
@@ -939,7 +939,7 @@ function nextPitch(){if(G.mode==='bc'&&G.bc.n>=BC_N){bcFinish();return;}
   if(G.swapP){G.swapP=false;pickCLv();updBoard();}
   const T0=performance.now();G.st='ready';G.tW=G.mode==='bc'?Math.max(T0+(G.pitch?60:1200),(G.tRel||0)+BC_GAP-1000):T0+rnd(700,1900);
   if(G.mode!=='bc'&&LV().intro&&!G.introSeen){G.introSeen=true;G.introA=T0;G.introB=T0+(LV().tempo?LV().form==='weird'?4200:3600:3200);G.tW=G.introB+1100;const [n,t]=LV().intro;$('intro').children[0].textContent=n;$('intro').children[1].textContent=t;$('intro').classList.add('on');document.body.classList.add('cut');}G.pitch=makePitch();G.swing=null;G.bat=null;G.res=null;G.fielder=null;
-  FIELD.forEach(f=>{f.cx=f.x;f.cz=f.z});hideBanner();if(G.mode!=='bc')$('gun').classList.remove('on');$('mini').classList.remove('on');}
+  FIELD.forEach(f=>{f.cx=f.x;f.cz=f.z});hideBanner();$('mini').classList.remove('on');}
 function endPA(kind,label,isHit,bases){if(isPitch()){pitchPA(kind,label,isHit,bases);return;}
   if(G.mode==='career'){for(const p of [car.ph,car.tot]){p.pa++;if(kind!=='bb')p.ab++;if(kind==='k')p.k++;if(kind==='bb')p.bb++;if(isHit){p.h++;p.tb+=bases;if(bases===4)p.hr++;}}
     const gl=car.gl[car.game-1]||(car.gl[car.game-1]={ab:0,h:0,bb:0,hr:0,log:[]});if(kind!=='bb')gl.ab++;if(kind==='bb')gl.bb++;if(isHit){gl.h++;if(bases===4)gl.hr++;}gl.log.push(label);const rr=bases===4?2:isHit||kind==='bb'?1:0;(gl.det=gl.det||[]).push({r:rr,vs:LV().n,...(kind==='bb'||kind==='k'?{}:G.paHit||{})});G.paHit=null;
@@ -949,7 +949,7 @@ function endPA(kind,label,isHit,bases){if(isPitch()){pitchPA(kind,label,isHit,ba
   if(isHit){stats.h++;if(bases===2)stats.d2++;if(bases===3)stats.d3++;if(bases===4)stats.hr++;}
   stats.log.unshift({l:label,p:`${G.pitch.kmh} ${G.pitch.name}`});stats.log=stats.log.slice(0,30);store.set('stats',stats);
   G.paN=stats.pa+1;G.b=0;G.s=0;}
-function showGun(){$('gunV').innerHTML=G.pitch.kmh+'<small>km/h</small>';$('gunT').textContent=opt.type?G.pitch.name:'';$('gun').classList.add('on');}
+function showGun(){$('gunV').innerHTML=G.pitch.kmh+'<small>km/h</small>';$('gunT').textContent=G.pitch.name.replace('マシン:','');$('gun').classList.add('on');}
 function anaText(sw){if(!sw||sw.dt==null||isPitch())return '';const ms=Math.round(sw.dt*1000),cm=(sw.ey*100);
   const tm=Math.abs(ms)<6?'タイミング ドンピシャ':`タイミング ${Math.abs(ms)}ms ${ms>0?'遅い':'早い'}`;
   const ht=Math.abs(cm)<0.8?'高さ ぴったり':`バットがボールの${Math.abs(cm).toFixed(1)}cm${cm>0?'上':'下'}`;
@@ -1309,6 +1309,9 @@ function frame(){const now=performance.now();drawOvr(now);if(G.introB&&!introOn(
     if(G.mode==='bc'){if(t>.6)nextPitch();}else{if(t>.5&&!$('mini').classList.contains('on')){$('mini').classList.add('on');}
     if(t>Math.min(.9,G.bat.endT)&&!$('banner').classList.contains('on')){banner(G.res.big,G.res.cls,G.res.sub,G.res.ana);crowdR(G.res.cls==='hr'?'hr':G.res.cls==='hit'?'hit':/ファウル$/.test(G.res.big)?'foul':'out');}
     if(t>G.bat.endT+1.8){G.st='result';G.tEnd=now+400;updBoard();}}}
+  /* 球速と球種は、当たっても空振りでも見逃しても毎球出す。次の投球動作に入ったら消す */
+  if((G.st==='batted'||G.st==='result')&&G.mode!=='sko'&&G.pitch&&!G.pitch.gunShown){G.pitch.gunShown=true;showGun();}
+  if(G.st==='windup'&&G.mode!=='bc')$('gun').classList.remove('on');
   if(G.st==='result'&&now>=G.tEnd)nextPitch();
   if(G.st==='ready'||G.st==='windup'||G.st==='paim'||G.st==='pwind'){const CB=camBase();cam.yaw+=(CB.yaw-cam.yaw)*.15;cam.pitch+=(CB.pitch-cam.pitch)*.15;}
 
@@ -1592,12 +1595,11 @@ function renderMenu(){if(G.mode==='pgame'){const g=G.pg;$('statGrid').innerHTML=
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   $('logList').innerHTML=stats.log.length?stats.log.map(r=>`<li><span>${esc(r.l)}</span><em>${esc(r.p)}</em></li>`).join(''):'<li><span>まだ打席がありません</span></li>';}
 let pausedState=null;
-$('menuBtn').addEventListener('click',()=>{renderMenu();$('optVol').value=opt.vol;$('volOut').textContent=opt.vol;$('autoNote').textContent=`自動補正中:タイミング ${opt.lagAuto>=0?'+':''}${Math.round(opt.lagAuto)}ms / 高さ ${opt.yAuto>0?'-':'+'}${Math.abs(opt.yAuto*100).toFixed(1)}cm(振るたびにクセを学習)`;$('freeMenu').hidden=G.mode==='career'||G.mode==='pcareer'||G.mode==='sko';$('bcMenu').hidden=G.mode!=='bc';$('optType').checked=opt.type;$('optGuide').checked=opt.guide!==false;$('optAna').checked=opt.ana;$('optLag').value=opt.lag;$('lagOut').textContent=opt.lag+'ms';$('menu').classList.add('on');});
+$('menuBtn').addEventListener('click',()=>{renderMenu();$('optVol').value=opt.vol;$('volOut').textContent=opt.vol;$('autoNote').textContent=`自動補正中:タイミング ${opt.lagAuto>=0?'+':''}${Math.round(opt.lagAuto)}ms / 高さ ${opt.yAuto>0?'-':'+'}${Math.abs(opt.yAuto*100).toFixed(1)}cm(振るたびにクセを学習)`;$('freeMenu').hidden=G.mode==='career'||G.mode==='pcareer'||G.mode==='sko';$('bcMenu').hidden=G.mode!=='bc';$('optGuide').checked=opt.guide!==false;$('optAna').checked=opt.ana;$('optLag').value=opt.lag;$('lagOut').textContent=opt.lag+'ms';$('menu').classList.add('on');});
 $('resumeBtn').addEventListener('click',()=>{$('menu').classList.remove('on');if(G.st==='ready'||G.st==='windup'||G.st==='pitch'||G.st==='pwind')nextPitch();});
 $('autoReset').addEventListener('click',()=>{opt.lagAuto=0;opt.yAuto=0;store.set('opt',opt);$('autoNote').textContent='自動補正をリセットしました';});
 $('resetBtn').addEventListener('click',()=>{stats=blankStats();store.set('stats',stats);G.paN=1;G.b=0;G.s=0;updBoard();renderMenu();});
 $('optGuide').addEventListener('change',e=>{opt.guide=e.target.checked;store.set('opt',opt)});
-$('optType').addEventListener('change',e=>{opt.type=e.target.checked;store.set('opt',opt)});
 $('optAna').addEventListener('change',e=>{opt.ana=e.target.checked;store.set('opt',opt)});
 $('optVol').addEventListener('input',e=>{opt.vol=+e.target.value;$('volOut').textContent=opt.vol;store.set('opt',opt);if(AU.out)AU.out.gain.value=opt.vol/100;});
 $('optLag').addEventListener('input',e=>{opt.lag=+e.target.value;$('lagOut').textContent=opt.lag+'ms';store.set('opt',opt)});
