@@ -97,6 +97,12 @@ export function merge(a, b) {
 const avgOf = (s) => (s.ab > 0 ? Math.round((s.h / s.ab) * 1000) : 0);
 const topVal = (s) => TREE.tops[s.id][0] * 1e7 + avgOf(s) * 1000 + Math.min(999, s.h);
 const zero = () => ({ h: 0, hr: 0, bb: 0, k: 0 });
+/** 人の手では出せない成績か。いまの数字で毎回見るので、打率が落ち着けば自動で戻る。データは消さない */
+const over = (ab, h, hr) => ab >= 25 && (h / ab >= 0.8 || hr / ab >= 0.55);
+export const odd = (p) => {
+  const l = p.life, b = p.best || {}, ba = p.ba || {};
+  return Boolean((p.top && over(p.top.ab || 0, p.top.h || 0, p.top.hr || 0)) || (l && over(l.n * PA - l.bb, l.h, l.hr)) || over(ba.h?.ab || 0, b.h || 0, 0) || over(ba.hr?.ab || 0, 0, b.hr || 0));
+};
 /** 日本時間の月曜0時で切り替わる週番号 */
 export const weekOf = (ms) => Math.floor((Math.floor((ms + 9 * 3600e3) / 86400e3) + 3) / 7);
 
@@ -256,6 +262,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (c && c.w === w && now() - c.t < 5000) return c.rows;
     const rows = [];
     for (const [id, p] of players) {
+      if (odd(p)) continue;
       if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], avg: avgOf(p.top), bat: sideName(p.top), h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb }]); continue; }
       const v = span === 'week' ? (p.w === w ? p.wk[cat] : 0) : p.best[cat];
       if (v > 0 && p.n && !hidden.has(id)) rows.push([id, p.n, v, p.t, { bat: sideName(p.ba?.[cat]), ...(span === 'life' && p.ba?.[cat] ? { ab: p.ba[cat].ab } : {}) }]);
@@ -282,7 +289,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     let rank = 0;
     const list = rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
     const i = id ? rows.findIndex((r) => r[0] === id) : -1;
-    return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i) } };
+    return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}) } };
   }
   /** 携帯回線は多くの人が同じIPになるので、ゆるめに数える */
   function limited(ip) {
