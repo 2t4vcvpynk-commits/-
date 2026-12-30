@@ -1,0 +1,157 @@
+// 人生五打席: ランキング。
+// 順位はメモリ上で計算し、変わった人だけを10秒ごとに Upstash Redis へまとめて書く
+// (無料枠のコマンド数を使い切らないため)。鍵が設定されていなければ何もしない。
+import crypto from 'node:crypto';
+import { checkName } from './godaseki-names.js';
+
+const KEY = 'godaseki:players';
+const CATS = ['h', 'hr', 'bb', 'k']; // 安打・本塁打・四球・三振
+const CODES = { o: [], k: ['k'], b: ['bb'], 1: ['h'], 2: ['h'], 3: ['h'], 4: ['h', 'hr'] };
+const PA = 5;            // 1試合は必ず5打席
+const MAX_GAMES = 18;    // 12歳から40歳までにこれ以上は打てない
+const MAX_PLAYERS = 100000;
+const zero = () => ({ h: 0, hr: 0, bb: 0, k: 0 });
+/** 日本時間の月曜0時で切り替わる週番号 */
+export const weekOf = (ms) => Math.floor((Math.floor((ms + 9 * 3600e3) / 86400e3) + 3) / 7);
+
+export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10000, minGap = 20000, log = console.log } = {}) {
+  const on = Boolean(url && token);
+  const players = new Map(); // id -> {n,w,wk,best,life,t}
+  const dirty = new Set();
+  const hidden = new Set(hide.split(',').map((s) => s.trim()).filter(Boolean));
+  const hits = new Map();
+  let ready = false, lastErr = '', boards = new Map(), flushing = null;
+
+  async function redis(cmd) {
+    const r = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd), signal: AbortSignal.timeout(15000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+    return j.result;
+  }
+  async function load() {
+    let cur = '0', n = 0;
+    do {
+      const [next, flat] = await redis(['HSCAN', KEY, cur, 'COUNT', '1000']);
+      for (let i = 0; i < flat.length; i += 2) {
+        try {
+          const p = JSON.parse(flat[i + 1]), m = players.get(flat[i]);
+          if (!m || p.t > m.t) { players.set(flat[i], p); n++; }
+        } catch { /* 壊れた1件は飛ばす */ }
+      }
+      cur = String(next);
+    } while (cur !== '0');
+    boards.clear();
+    return n;
+  }
+  async function flush() {
+    if (!on || !ready || !dirty.size) return;
+    if (flushing) return flushing;
+    const ids = [...dirty].slice(0, 2000);
+    ids.forEach((i) => dirty.delete(i));
+    flushing = redis(['HSET', KEY, ...ids.flatMap((i) => [i, JSON.stringify(players.get(i))])])
+      .then(() => { lastErr = ''; }, (e) => { ids.forEach((i) => dirty.add(i)); lastErr = String(e.message); log('人生五打席ランキング: 保存に失敗', e.message); })
+      .finally(() => { flushing = null; });
+    return flushing;
+  }
+  async function start() {
+    if (!on) return;
+    for (let wait = 5000; !ready; wait = Math.min(wait * 2, 120000)) {
+      try { const n = await load(); ready = true; lastErr = ''; log(`人生五打席ランキング: ${n}人を読み込み`); } catch (e) {
+        lastErr = String(e.message); log('人生五打席ランキング: 読み込みに失敗', e.message);
+        await new Promise((z) => setTimeout(z, wait).unref());
+      }
+    }
+    // 入れ替わりで止まる前のサーバーが最後に書いた分を拾い直す
+    setTimeout(() => load().catch(() => {}), 90000).unref();
+    setInterval(flush, flushMs).unref();
+  }
+
+  const idOf = (secret) => crypto.createHash('sha256').update('godaseki:' + secret).digest('base64url').slice(0, 16);
+  const okSecret = (s) => typeof s === 'string' && /^[A-Za-z0-9_-]{20,64}$/.test(s);
+  function wk(p) { const w = weekOf(now()); if (p.w !== w) { p.w = w; p.wk = zero(); } return p.wk; }
+  function touch(id, p) { p.t = now(); players.set(id, p); dirty.add(id); }
+  const fail = (code, why, extra) => ({ code, body: { ok: false, why, ...extra } });
+
+  function setName({ pid, name }) {
+    if (!okSecret(pid)) return fail(400, '記録IDが正しくありません');
+    const c = checkName(name);
+    if (!c.ok) return fail(400, c.why);
+    const id = idOf(pid);
+    let p = players.get(id);
+    if (!p) { if (players.size >= MAX_PLAYERS) return fail(503, '満員です'); p = { n: '', w: weekOf(now()), wk: zero(), best: zero(), life: null, t: 0, g: 0 }; }
+    p.n = c.name; touch(id, p); boards.clear();
+    return { code: 200, body: { ok: true, name: c.name, id } };
+  }
+  /** 1試合(5打席)の結果を受け取る。合計は送らせず、打席の並びからサーバーが数える */
+  function addGame({ pid, life, seq, log: L }) {
+    if (!okSecret(pid)) return fail(400, '記録IDが正しくありません');
+    const id = idOf(pid), p = players.get(id);
+    if (!p) return fail(409, '先に名前を決めてください');
+    if (!Array.isArray(L) || L.length !== PA || !L.every((x) => typeof x === 'string' && Object.hasOwn(CODES, x))) return fail(400, '打席の記録が正しくありません');
+    if (typeof life !== 'string' || !/^[A-Za-z0-9_-]{6,24}$/.test(life) || !Number.isInteger(seq) || seq < 1 || seq > MAX_GAMES) return fail(400, '試合の記録が正しくありません');
+    const same = p.life && p.life.id === life;
+    if (same && seq <= p.life.g) return { code: 200, body: { ok: true, dup: true, me: mine(id) } }; // 送り直し
+    if (now() - (p.g || 0) < minGap) return fail(429, '試合が早すぎます', { retry: minGap });
+    const c = same ? p.life : { id: life, g: 0, ...zero() }; // 途中から参加した人生は、そこから数える
+    const add = zero();
+    for (const x of L) for (const k of CODES[x]) add[k]++;
+    const w = wk(p);
+    for (const k of CATS) { c[k] += add[k]; w[k] += add[k]; p.best[k] = Math.max(p.best[k], c[k]); }
+    c.g = seq; p.life = c; p.g = now();
+    touch(id, p); boards.clear();
+    return { code: 200, body: { ok: true, add, me: mine(id) } };
+  }
+  function board(span, cat) {
+    const key = span + cat, w = weekOf(now()), c = boards.get(key);
+    if (c && c.w === w && now() - c.t < 5000) return c.rows;
+    const rows = [];
+    for (const [id, p] of players) {
+      const v = span === 'week' ? (p.w === w ? p.wk[cat] : 0) : p.best[cat];
+      if (v > 0 && p.n && !hidden.has(id)) rows.push([id, p.n, v, p.t]);
+    }
+    rows.sort((a, b) => b[2] - a[2] || a[3] - b[3]);
+    boards.set(key, { w, t: now(), rows });
+    return rows;
+  }
+  /** 同じ数は同じ順位。next = 一つ上の順位まであと何本か */
+  function place(rows, i) {
+    const v = rows[i][2], rank = rows.findIndex((r) => r[2] === v) + 1;
+    return { rank, v, of: rows.length, ...(rank > 1 ? { next: rows[rank - 2][2] - v, nextRank: rows.findIndex((r) => r[2] === rows[rank - 2][2]) + 1 } : {}) };
+  }
+  function mine(id) {
+    const o = {};
+    for (const s of ['week', 'life']) { o[s] = {}; for (const c of CATS) { const r = board(s, c), i = r.findIndex((x) => x[0] === id); o[s][c] = i < 0 ? null : place(r, i); } }
+    return o;
+  }
+  function top({ span, cat, pid }) {
+    if (!['week', 'life'].includes(span) || !CATS.includes(cat)) return fail(400, '部門が正しくありません');
+    const rows = board(span, cat), id = okSecret(pid) ? idOf(pid) : null;
+    let rank = 0;
+    const list = rows.slice(0, 50).map((r, i) => { if (!i || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, name: r[1], v: r[2], me: r[0] === id }; });
+    const i = id ? rows.findIndex((r) => r[0] === id) : -1;
+    return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i) } };
+  }
+  /** 携帯回線は多くの人が同じIPになるので、ゆるめに数える */
+  function limited(ip) {
+    const m = Math.floor(now() / 60000), h = hits.get(ip);
+    if (!h || h.m !== m) { if (hits.size > 5000) hits.clear(); hits.set(ip, { m, n: 1 }); return false; }
+    return ++h.n > 240;
+  }
+  async function handle(req, res, pathname) {
+    const send = ({ code, body }) => res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
+    const route = pathname.slice('/godaseki/api/'.length);
+    if (route === 'status') return send({ code: 200, body: { on, ready, players: players.size, ...(lastErr ? { error: '保存先につながりません' } : {}) } });
+    if (!on || !ready) return send(fail(503, 'ランキングは準備中です'));
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
+    if (limited(ip)) return send(fail(429, '少し待ってからもう一度お試しください'));
+    if (req.method === 'POST' && ['top', 'name', 'game'].includes(route)) {
+      let s = '';
+      for await (const c of req) { s += c; if (s.length > 2000) { send(fail(413, '大きすぎます')); req.destroy(); return; } }
+      let b; try { b = JSON.parse(s); } catch { b = null; }
+      if (!b || typeof b !== 'object') return send(fail(400, '読み取れませんでした'));
+      return send({ top, name: setName, game: addGame }[route](b));
+    }
+    return send(fail(404, 'ありません'));
+  }
+  return { on, start, flush, handle, setName, addGame, top, _players: players };
+}

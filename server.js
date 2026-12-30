@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Room } from './public/js/shared/room.js';
+import { createRank } from './godaseki-rank.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -45,6 +46,15 @@ function serveFile(res, baseDir, rel) {
   });
 }
 
+// 人生五打席のランキング(環境変数がなければ動かない)
+const rank = createRank({
+  url: process.env.UPSTASH_REDIS_REST_URL,
+  token: process.env.UPSTASH_REDIS_REST_TOKEN,
+  hide: process.env.GODASEKI_HIDE,
+});
+rank.start();
+process.on('SIGTERM', () => rank.flush().finally(() => process.exit(0)));
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   let pathname = decodeURIComponent(url.pathname);
@@ -58,6 +68,10 @@ const server = http.createServer((req, res) => {
   }
   if (pathname === '/onope') {
     res.writeHead(301, { Location: '/onope/' }).end();
+    return;
+  }
+  if (pathname.startsWith('/godaseki/api/')) {
+    rank.handle(req, res, pathname).catch(() => { if (!res.headersSent) res.writeHead(500).end(); });
     return;
   }
   if (pathname === '/godaseki') {
