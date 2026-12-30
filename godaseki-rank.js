@@ -96,6 +96,7 @@ export function merge(a, b) {
   const [x, y] = a.t >= b.t ? [a, b] : [b, a]; // x = 新しいほう
   const p = { ...x, best: { ...x.best }, ba: { ...x.ba }, ...(x.pf || y.pf ? { pf: x.pf || y.pf } : {}) };
   if (x.hi || y.hi) { p.hi = { ...x.hi }; for (const k in y.hi || {}) p.hi[k] = Math.min(p.hi[k] || Infinity, y.hi[k]); }
+  if (x.hy || y.hy) { p.hy = { ...x.hy }; for (const n in y.hy || {}) { p.hy[n] = { ...p.hy[n] }; for (const k in y.hy[n]) p.hy[n][k] = Math.min(p.hy[n][k] || Infinity, y.hy[n][k]); } }
   for (const k of CATS) if ((y.best?.[k] || 0) > (p.best[k] || 0)) { p.best[k] = y.best[k]; if (y.ba?.[k]) p.ba[k] = y.ba[k]; }
   if (x.life && y.life && x.life.id === y.life.id && (y.life.n || 0) > (x.life.n || 0)) p.life = y.life;
   if (y.top && (!x.top || (x.top.l && x.top.l === y.top.l ? gamesOf(y.top) > gamesOf(x.top) : y.top.v > x.top.v))) p.top = y.top;
@@ -347,12 +348,15 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
   /** これまでの最高順位を本人の記録に残す(見ていない間に抜かれても、次に開いたとき称号が届くように)。100位まで */
   function stamp() {
     if (!ready) return;
+    const yr = new Date(now() + 9 * 3600e3).getUTCFullYear() % 100; // 称号は年ごと(日本時間)
+    for (const [id, p] of players) if (p.hi && !p.hy) { p.hy = { 26: { ...p.hi } }; dirty.add(id); }
     for (const cat of ['top', 'h', 'hr']) {
       let rank = 0;
       board('life', cat).slice(0, 100).forEach((r, i, a) => {
         if (!i || cat === 'top' || a[i - 1][2] !== r[2]) rank = i + 1;
         const p = players.get(r[0]);
         if (p && !(p.hi?.[cat] <= rank)) { p.hi = { ...p.hi, [cat]: rank }; dirty.add(r[0]); }
+        if (p && !(p.hy?.[yr]?.[cat] <= rank)) { p.hy = { ...p.hy, [yr]: { ...p.hy?.[yr], [cat]: rank } }; dirty.add(r[0]); }
       });
     }
   }
@@ -365,7 +369,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     const o = {};
     for (const s of ['week', 'life']) { o[s] = {}; for (const c of CATS) { const r = board(s, c), i = r.findIndex((x) => x[0] === id); o[s][c] = i < 0 ? null : place(r, i); } }
     { const r = board('life', 'top'), i = r.findIndex((x) => x[0] === id); o.life.top = i < 0 ? null : place(r, i, true); } // プロフィールの最高順位に使う
-    if (players.get(id)?.hi) o.hi = players.get(id).hi;
+    if (players.get(id)?.hy) o.hy = players.get(id).hy;
     const l = players.get(id)?.life; // いま遊んでいる人生の数(自己最多と比べる用)
     if (l) o.now = Object.fromEntries(CATS.map((c) => [c, l[c]]));
     return o;
@@ -401,7 +405,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     let rank = 0;
     const list = rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || cat === 'top' || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, k: r[0], name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
     const i = id ? rows.findIndex((r) => r[0] === id) : -1;
-    return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i, cat === 'top'), ...(id && players.get(id)?.hi ? { hi: players.get(id).hi } : {}), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}) } };
+    return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i, cat === 'top'), ...(id && players.get(id)?.hy ? { hy: players.get(id).hy } : {}), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}) } };
   }
   /** 到達点ごとの人数(名前は出さない)。順位に出ない人は数えない */
   function reach() {
