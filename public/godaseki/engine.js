@@ -583,6 +583,8 @@ const pass=(m,rt)=>{fsq.material=m;R.setRenderTarget(rt);R.render(fsS,fsC);};
 /* adaptive resolution */
 let Qp=Math.min(2,window.devicePixelRatio||1),ft=16,ftN=0,lastF=0;
 /* ================= frame ================= */
+/* まだ対戦していない投手は真っ黒な影で見せる */
+const inkM=new T.MeshBasicMaterial({color:'#000'});function dark(h,on){if(!!h.ink===on)return;h.ink=on;h.g.traverse(o=>{if(!o.isMesh)return;if(on){o._mat=o.material;o.material=inkM;}else o.material=o._mat;});}
 let prevSwing=null,relax=null,lastSpec=null,batHist=[],yawPrev=0,seenB=null,strikeDone=false;const camS=v();
 function frameR(now){const G=api.G,cam=api.cam(),{W,H:HH,F}=api.view();const bc=G.mode==='bc'||G.mode==='sko',pitchMode=api.isPitch();const dt=clamp((now-lastT)/1000,0,.05);lastT=now;
   if(lastF&&!api.noAdapt){const f=now-lastF;if(f<120){ft=ft*.95+f*.05;if(++ftN>90){ftN=0;if(ft>24&&Qp>1)Qp=Math.max(1,Qp-.25);else if(ft>33&&Qp>.7)Qp-=.15;}}}lastF=now;
@@ -595,7 +597,7 @@ function frameR(now){const G=api.G,cam=api.cam(),{W,H:HH,F}=api.view();const bc=
   const bp=o=>o?v(o[0],o[1],-o[2]):null;const pt=api.pt(now),bpos=bp(api.ball(now)),vis=G.st!=='title';
   /* pitcher */
   let relGrip=null;if(G.mode!=='bc'){const k=pitchMode?1:api.pscale(),pd=api.pitcher(),form=pitchMode?'':pd.form,lefty=!pitchMode&&!!pd.lefty,pst=pitchMode?ST.pitP:pstyle(pd),h=hum(pitchMode?'pitP':'p_'+pd.id,pst);const flat=G.mode==='sko';let s=pitcherSpec(Math.max(0,pt),k,flat,null,form);if(lefty)s=mirror(s);if(pt<=0){const br=Math.sin(T0*1.6)*.006;s.hL.g.y+=br;s.hR.g.y+=br;}
-    const r=h.pose(s,k,pitchMode?api.mu():pd.mu||0);relGrip=(lefty?s.hL:s.hR).g;if(LT.night)blob(r.P.x,r.P.z,.3,dirs.slice(1),1.5*k,flat?.012:.02);
+    dark(h,!!(api.silh&&api.silh()));const r=h.pose(s,k,pitchMode?api.mu():pd.mu||0);relGrip=(lefty?s.hL:s.hR).g;if(LT.night)blob(r.P.x,r.P.z,.3,dirs.slice(1),1.5*k,flat?.012:.02);
     if(pt>1.28&&pt<1.36&&!strikeDone){strikeDone=true;puff(0,.14,-16.95,9,.6,.12,.35);}if(pt<1)strikeDone=false;}
   /* batter */
   bat.visible=ghost.visible=trail.visible=false;
