@@ -3,7 +3,7 @@
 // (無料枠のコマンド数を使い切らないため)。鍵が設定されていなければ何もしない。
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
-import fs from 'node:fs';
+import TREE from './godaseki-tree.js';
 import { checkName, bannedName } from './godaseki-names.js';
 
 const NEW_HOME = 'https://godaseki.2rzr7tbc4z.workers.dev'; // ゲーム本体を置いた Cloudflare の住所。ここからの通信だけ受け付ける
@@ -20,7 +20,6 @@ const MAX_PLAYERS = 100000;
 const DAY0 = Date.UTC(2026, 11, 31) / 864e5;
 export const dayOf = (ms) => Math.floor((ms + 9 * 3600e3) / 864e5);
 const dayKey = (d) => `godaseki:day:${d}`;
-const TREE = JSON.parse(fs.readFileSync(new URL('./godaseki-tree.json', import.meta.url), 'utf8'));
 const BASES = { 1: 1, 2: 2, 3: 3, 4: 4 };
 /** 低迷したら早めに引退: 草野球まわりは一生で合わせて stay 試合まで。一軍より下で同じ場所に居座るのも stay 回まで */
 const bump = (vis, id) => { const v = { ...vis, [id]: (vis?.[id] || 0) + 1 }; if (TREE.low.includes(id)) v._low = (v._low || 0) + 1; return v; };
@@ -139,7 +138,7 @@ function whyOf(e) {
 }
 
 const glLog = { h: 0, n: 0 };
-export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60000, minGap = 28000, log = console.log } = {}) {
+export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60000, minGap = 28000, log = console.log, manual = false } = {}) {
   ({ url, token } = fixKeys(url, token));
   const on = Boolean(url && token);
   const players = new Map(); // id -> {n,w,wk,best,life,t}
@@ -148,6 +147,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
   const hits = new Map();
   const days = new Map(); // 日 -> Map(id -> 記録)。今日と昨日だけ持つ
   const dayDirty = new Map(); // 'id' ごとの書き込み待ち: 日 -> Set(id)
+  const kept = new Set(); // 消える期限を付けた日
   const born = now();
   let ready = false, lastErr = '', boards = new Map(), flushing = null;
 
@@ -186,7 +186,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
       ids.forEach((i) => set.delete(i));
       try {
         await redis(['HSET', dayKey(d), ...ids.flatMap((i) => [i, JSON.stringify(dayMap(d).get(i))])]);
-        await redis(['EXPIRE', dayKey(d), String(40 * 86400)]);
+        if (!kept.has(d)) { await redis(['EXPIRE', dayKey(d), String(40 * 86400)]); kept.add(d); }
       } catch (e) { ids.forEach((i) => set.add(i)); lastErr = whyOf(e); log('今日の五打席: 保存に失敗', e.message); }
     }
   }
@@ -212,9 +212,10 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     for (let wait = 5000; !ready; wait = Math.min(wait * 2, 120000)) {
       try { const n = await load(); ready = true; lastErr = ''; log(`人生五打席ランキング: ${n}人を読み込み`); } catch (e) {
         lastErr = whyOf(e); log('人生五打席ランキング: 読み込みに失敗', e.message);
-        await new Promise((z) => setTimeout(z, wait).unref());
+        await new Promise((z) => { const t = setTimeout(z, wait); t?.unref?.(); });
       }
     }
+    if (manual) return; // 書き込みと読み直しの時間は、呼ぶ側(Cloudflare)が決める
     // 入れ替わりで止まる前のサーバーが最後に書いた分を拾い直す
     for (const ms of [90000, 240000]) setTimeout(() => load().catch(() => {}), ms).unref();
     setInterval(() => { stamp(); watch(); flush(); flushDays(); }, flushMs).unref();
@@ -256,6 +257,12 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     const m = typeof tk === 'string' && /^([0-9a-z]{4,9})\.([A-Za-z0-9_-]{20})$/.exec(tk);
     return m && m[2] === tkSig(life, m[1]) ? parseInt(m[1], 36) * 1000 : 0;
   }
+  /** 端末ごとに一度だけ渡す札。名前を決める前から遊んでいたことを、後で確かめるために使う */
+  function deviceTicket({ pid }) {
+    if (!okSecret(pid)) return fail(400, '記録IDが正しくありません');
+    const t = Math.floor(now() / 1000).toString(36);
+    return { code: 200, body: { ok: true, tk: `${t}.${tkSig('p:' + idOf(pid), t)}` } };
+  }
   /** n試合を遊ぶのに最低でもかかる時間。毎打席の初球を機械で打ち続けても1試合32秒、ふつうは43秒以上(2026-12-31に実測) */
   const needMs = (n) => (n < 5 ? n * 28 : n * 36) * minGap / 28;
   /** 1試合(5打席)の結果を受け取る。合計は送らせず、打席の並びからサーバーが数える */
@@ -281,8 +288,9 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     }
     if (same && seq <= p.life.g && !fix) return { code: 200, body: { ok: true, dup: true, me: mine(id) } }; // 送り直し
     // 前の記録(初めてなら登録)からの時間か、人生の始まりの札からの時間のどちらかで、その試合数を遊べたことが分かればよい。足りなければ、時間がたつまで待ってもらう
-    const add0 = Math.max(1, seq - (same ? p.life.g : 0)), wait = needMs(add0) - (now() - (p.g || p.c || 0)), t0 = startedAt(life, tk);
-    if (wait > 0 && !(t0 && now() - t0 >= needMs(seq) && now() - (p.g || 0) >= minGap)) return fail(429, '試合が早すぎます', { retry: Math.max(minGap, wait) });
+    const add0 = Math.max(1, seq - (same ? p.life.g : 0)), wait = needMs(add0) - (now() - (p.g || p.c || 0)), t0 = startedAt(life, tk), t1 = p.g ? 0 : startedAt('p:' + id, tk);
+    // 札t1は1試合目が終わったときにもらうので、残りの試合の分だけ待っていればよい。前の記録がある人には使えない
+    if (wait > 0 && !(t1 && now() - t1 >= needMs(Math.max(1, seq - 1))) && !(t0 && now() - t0 >= needMs(seq) && now() - (p.g || 0) >= minGap)) return fail(429, '試合が早すぎます', { retry: Math.max(minGap, wait) });
     if (same && p.life.over && !fix) return fail(400, 'この人生はもう終わっています');
     const c = same ? p.life : { id: life, g: 0, n: 0, ...zero(), prev: p.top || null, ...(bat === 'L' ? { s: 'L' } : {}) }; // 打席は人生の最初に決まる // 途中から参加した人生は、そこから数える
     const add = zero();
@@ -491,6 +499,18 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     if (!h || h.m !== m) { if (hits.size > 5000) hits.clear(); hits.set(ip, { m, n: 1 }); return false; }
     return ++h.n > 240;
   }
+  /** Cloudflareのつなぎっぱなしの通信から呼ぶ入口。{ code, body } を返す */
+  const table = () => ({ top, name: setName, game: addGame, daily, poster: setPoster, card, me: meOnly, tk: deviceTicket });
+  async function call(route, b, ip) {
+    if (!on || !ready) return fail(503, 'ランキングは準備中です');
+    if (limited(ip)) return fail(429, '少し待ってからもう一度お試しください');
+    const f = Object.hasOwn(table(), route) ? table()[route] : null;
+    if (!f || !b || typeof b !== 'object') return fail(404, 'ありません');
+    if (['name', 'game', 'daily', 'poster'].includes(route)) await adopt(b.pid);
+    return f(b);
+  }
+  const pending = () => dirty.size > 0 || [...dayDirty.values()].some((x) => x.size > 0);
+  const state = () => ({ on, ready, players: players.size, day: dayOf(now()), ...(lastErr ? { error: lastErr } : {}) });
   async function handle(req, res, pathname) {
     // 通信量の節約: 順位表のように長い返事は圧縮して送る
     const send = ({ code, body }) => {
@@ -525,5 +545,5 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     }
     return send(fail(404, 'ありません'));
   }
-  return { on, start, stamp, watch, flush: () => { stamp(); return Promise.all([flush(), flushDays()]); }, handle, setName, startLife, addGame, daily, top, _players: players };
+  return { call, pending, state, load, dump: () => [...players], on, start, stamp, watch, flush: () => { stamp(); return Promise.all([flush(), flushDays()]); }, handle, setName, startLife, addGame, daily, top, _players: players };
 }
