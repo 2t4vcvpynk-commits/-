@@ -125,14 +125,14 @@ const REL={snake:[-.80,1.06,1.52],side:[-.80,1.06,1.52],under:[-.72,.42,1.5],ace
 const FBRK={snake:{FB:[-3,2.2],SI:[-4.8,-.8],SL:[5.6,-.6],CU:[4.8,-2.9],CH:[-4.1,-1.6]},side:{FB:[-3.1,2.2],SI:[-4.7,-.6],SL:[4.9,-.8],CU:[4.2,-2.6],CH:[-3.6,-1],CT:[2.6,1.2],FK:[-2.4,-2]},under:{FB:[-2.6,1.2],SI:[-3.8,-2.6],SL:[3.4,1.9],CU:[3.2,1],CH:[-2.8,-2]},
  giant:{FB:[-.5,5],CU:[.7,-6],SL:[2.7,-1.2],FK:[-.4,-1.4]},ace:{FB:[-.9,5.1],CU:[1.6,-5],SL:[3.2,-.3],FK:[-.5,-1.3]},weird:{FB:[-1.4,4.2],SL:[4.4,-.6],CU:[2.4,-5],CH:[-3.4,-.6]}};
 const DIFF=[
- {id:'kenta',g:0,n:'ケンタ',role:'近所の小学生',cm:134,fb:72,sig:.2,mv:.3,zone:.65,slow:.72,mix:{FB:100},look:{shirt:'#e8e4d6',pants:'#e6e6e6',hat:'#c22b2b',sock:'#c22b2b',ink:'#c22b2b',word:'スターズ',num:'1'}},
+ {id:'kenta',g:0,n:'ケンタ',role:'近所の小学生',cm:134,fb:72,sig:.155,mv:.3,zone:.68,slow:.72,mix:{FB:100},look:{shirt:'#e8e4d6',pants:'#e6e6e6',hat:'#c22b2b',sock:'#c22b2b',ink:'#c22b2b',word:'スターズ',num:'1'}},
  {id:'sakura',g:0,n:'さくら',role:'少年団の紅一点',cm:145,fb:84,sig:.09,mv:.45,zone:.66,slow:.76,form:'quick',tempo:[1.2,1.35],mix:{FB:70,CH:30},look:{shirt:'#dfe9f4',pants:'#e6e6e6',hat:'#1f4fa0',sock:'#1f4fa0',ink:'#1f4fa0',word:'イーグル',num:'10',mullet:2,hair:'#1b120c'}},
  {id:'ace6',g:0,n:'大地',role:'少年野球のエース',cm:153,fb:98,sig:.15,mv:.5,zone:.6,slow:.8,mix:{FB:80,CU:20},look:{shirt:'#f0eee6',pants:'#ecebe4',hat:'#16633a',sock:'#16633a',ink:'#16633a',word:'タイガー',num:'1'}},
  {id:'nanshi',g:0,n:'柳沢',role:'軟式の速球派',cm:166,fb:113,sig:.13,mv:.55,zone:.58,slow:.86,mu:-.2,mix:{FB:74,CU:16,CH:10},look:{shirt:'#ecece8',pants:'#ecece8',hat:'#20242c',sock:'#20242c',ink:'#20242c',word:'第三中',num:'1'}},
  {id:'kanzaki',g:0,n:'神崎',role:'シニアの本格派',cm:176,fb:128,sig:.1,mv:.7,zone:.57,slow:.9,mix:{FB:62,SL:22,CU:16},look:{shirt:'#2b3f8c',pants:'#e9e9ea',hat:'#1b2a66',sock:'#1b2a66',ink:'#f2d25a',ink2:'#101a44',word:'KANTO',num:'11'}},
  {id:'tadokoro',g:1,n:'田所',role:'県立の三番手・横手投げ',cm:171,fb:118,sig:.14,mv:.8,zone:.54,slow:.92,form:'side',mu:-.05,tempo:[1.4,1.55],mix:{FB:40,SI:22,SL:26,CU:12},look:{shirt:'#efeee8',pants:'#efeee8',hat:'#1a4f3a',sock:'#1a4f3a',ink:'#1a4f3a',word:'県立',num:'16'}},
  {id:'mizuki',g:1,n:'水城',role:'進学校の理系アンダースロー',cm:173,fb:112,sig:.08,mv:.9,zone:.55,slow:.92,form:'under',mu:-.25,tempo:[1.5,1.75],mix:{FB:38,SL:26,CU:20,SI:16},look:{shirt:'#f3f3f0',pants:'#f3f3f0',hat:'#3d1c4f',sock:'#3d1c4f',ink:'#3d1c4f',word:'理数',num:'14',glasses:1}},
- {id:'arashi',g:1,n:'嵐山',role:'荒れ球の一年生',cm:184,fb:139,sig:.24,mv:.8,zone:.6,slow:.92,mu:.15,mix:{FB:82,SL:18},look:{shirt:'#ebe9e2',pants:'#ebe9e2',hat:'#101216',sock:'#101216',ink:'#101216',word:'九人',num:'9'}},
+ {id:'arashi',g:1,n:'嵐山',role:'荒れ球の一年生',cm:184,fb:139,sig:.185,mv:.8,zone:.64,slow:.92,mu:.15,mix:{FB:82,SL:18},look:{shirt:'#ebe9e2',pants:'#ebe9e2',hat:'#101216',sock:'#101216',ink:'#101216',word:'九人',num:'9'}},
  {id:'kuroda',g:1,n:'黒田',role:'夜勤明けの左腕',cm:175,fb:124,sig:.11,mv:.8,zone:.55,slow:.92,lefty:1,mu:.1,tempo:[1.45,1.7],mix:{FB:52,CU:28,SL:20},look:{shirt:'#d9d5c7',pants:'#d9d5c7',hat:'#2a3a56',sock:'#2a3a56',ink:'#2a3a56',word:'夜学',num:'1',beard:1}},
  {id:'ibuki',g:1,n:'伊吹',role:'変則フォームの左腕',cm:174,fb:131,sig:.12,mv:1,zone:.52,slow:.95,lefty:1,form:'weird',tempo:[1.65,3],mu:-.1,mix:{FB:44,SL:26,CH:18,CU:12},look:{shirt:'#ece9df',pants:'#ece9df',hat:'#7c2440',sock:'#7c2440',ink:'#7c2440',word:'変幻',num:'13',mullet:1,hair:'#17100c'}},
  {id:'kaminaga',g:1,n:'神永',role:'長身細身の全国エース',cm:191,fb:147,sig:.07,mv:.95,zone:.53,slow:.97,form:'ace',mu:-.32,tempo:[1.6,1.85],mix:{FB:56,SL:18,FK:16,CU:10},look:{shirt:'#f4f3ee',pants:'#f4f3ee',hat:'#141c4a',sock:'#141c4a',ink:'#141c4a',word:'聖嶺',num:'1'}},
@@ -386,7 +386,7 @@ function makeMachinePitch(){let k=opt.bcType||'FB';if(k==='RND')k=BC_TYPES[Math.
 function seedR(a){a=Math.imul(a^0x9e3779b9,0x85ebca6b)>>>0;return ()=>{a=a+0x6d2b79f5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 function makePitch(){if(G.mode!=='daily')return makePitch0();const R=Math.random;Math.random=seedR(DYC.d*1000+DYC.s.log.length*100+DYC.s.n);try{for(let i=0;i<5;i++)Math.random();const p=makePitch0(),t=LV().tempo;if(t)p.tmp=rnd(...t);return p;}finally{Math.random=R;}}
 function makePitch0(){if(G.mode==='bc')return makeMachinePitch();const d=LV(),k=pickType(),T=PT[k],hs=d.lefty?-1:1,ta=(d.brk&&d.brk[k])||T.a,rl=d.rel||[-.45,1.55,1.64];
-  let zp=d.zone;if(G.mode==='daily');else if(G.b===3)zp=.78;else if(G.s===2&&G.b<2)zp=.3;else if(G.b>G.s)zp+=.12;
+  let zp=d.zone;if(G.mode==='daily');else if(G.b===3)zp=.78;else if(G.s===2&&G.b<2)zp=.42;else if(G.b>G.s)zp+=.12;
   let tx,ty;if(Math.random()<zp){tx=rnd(-.2,.2);ty=rnd(.5,1.02);}
   else{const brk=k!=='FB'&&k!=='SI'&&k!=='CT';const r=Math.random();
     if(brk&&r<.55){tx=rnd(-.15,.3);ty=rnd(.18,.42);} else if(r<.75){tx=rnd(.3,.48)*(Math.random()<.7?1:-1);ty=rnd(.45,1);} else {tx=rnd(-.2,.25);ty=rnd(1.1,1.3);}}
