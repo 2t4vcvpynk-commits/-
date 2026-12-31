@@ -88,11 +88,15 @@ const rank = createRank({
   hide: process.env.GODASEKI_HIDE,
 });
 rank.start();
+// 1つの通信の失敗で全員の接続が切れないように、記録だけ残して続ける
+process.on('uncaughtException', (e) => console.error('予期しないエラー', e));
+process.on('unhandledRejection', (e) => console.error('予期しないエラー', e));
 process.on('SIGTERM', () => rank.flush().finally(() => process.exit(0)));
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://localhost');
-  let pathname = decodeURIComponent(url.pathname);
+  // 自動巡回などから壊れたアドレスが届いても、サーバーごと落ちないようにする
+  let url, pathname;
+  try { url = new URL(req.url, 'http://localhost'); pathname = decodeURIComponent(url.pathname); } catch { res.writeHead(400).end(); return; }
   if (pathname === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
     return;
@@ -158,7 +162,9 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 const onopeWss = new WebSocketServer({ noServer: true, maxPayload: 65536 });
 
 server.on('upgrade', (req, socket, head) => {
-  const { pathname } = new URL(req.url, 'http://localhost');
+  socket.on('error', () => socket.destroy());
+  let pathname;
+  try { pathname = new URL(req.url, 'http://localhost').pathname; } catch { socket.destroy(); return; }
   const target = pathname === '/ws' ? wss : pathname === '/onope-ws' ? onopeWss : null;
   if (!target) {
     socket.destroy();
@@ -318,6 +324,7 @@ setInterval(() => {
 // Renderの中継は接続を使い回す。Nodeの初期値(5秒)で先に切ると、ときどき502になる
 server.keepAliveTimeout = 120000;
 server.headersTimeout = 125000;
+server.on('error', (e) => { console.error(e); process.exit(1); });
 server.listen(PORT, () => {
   console.log(`KOBUSHI 3D サーバー起動: http://localhost:${PORT}`);
   console.log(`ワンオペ食堂: http://localhost:${PORT}/onope/`);

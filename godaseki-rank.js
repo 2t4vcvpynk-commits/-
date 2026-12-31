@@ -236,7 +236,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     const id = idOf(pid);
     let p = players.get(id);
     if (!p) { if (players.size >= MAX_PLAYERS) return fail(503, '満員です'); p = { n: '', w: weekOf(now()), wk: zero(), best: zero(), life: null, t: 0, g: 0, c: now() }; }
-    p.n = c.name; touch(id, p); boards.clear();
+    p.n = c.name; touch(id, p); moved(id);
     return { code: 200, body: { ok: true, name: c.name, id } };
   }
   /** 人生の始まりの時刻を押した札。後でまとめて送られても、その間に本当に遊べたかを確かめられる(サーバーには残さない) */
@@ -273,7 +273,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (same && full && seq === p.life.g && p.life.tb === undefined && p.life.n === seq && CATS.every((k) => p.life[k] === full[k])) {
       p.life.tb = full.tb;
       if (p.top && p.top.l === life && p.top.h === full.h && p.top.ab === statOf(p.life).ab) p.top.tb = full.tb;
-      touch(id, p); boards.clear();
+      touch(id, p); moved(id);
     }
     if (same && seq <= p.life.g && !fix) return { code: 200, body: { ok: true, dup: true, me: mine(id) } }; // 送り直し
     // 前の記録(初めてなら登録)からの時間か、人生の始まりの札からの時間のどちらかで、その試合数を遊べたことが分かればよい。足りなければ、時間がたつまで待ってもらう
@@ -307,7 +307,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     // ベストナインは、1試合目から全部数えた人生だけ(抜けがあると打率が正しくない)
     if (c.top && c.n === seq) { const t = { id: c.top, l: life, ...statOf(c), ...sideOf(c), d: now() }; t.v = topVal(t); p.top = c.prev && c.prev.v >= t.v ? c.prev : t; }
     c.g = seq; p.life = c; p.g = now();
-    touch(id, p); boards.clear();
+    touch(id, p); moved(id);
     return { code: 200, body: { ok: true, add, me: mine(id) } };
   }
   /** 今日の五打席。log があれば記録(最初の1回だけ)、なければ順位を見るだけ */
@@ -346,21 +346,35 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     boards.set(key, { t: now(), rows });
     return rows;
   }
+  /** 1人分の行。順位に載らない人は null */
+  function rowOf(span, cat, id, p, w) {
+    if (!p.n || hidden.has(id) || odd(p) || bannedName(p.n)) return null;
+    if (cat === 'top') return p.top ? [id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], avg: avgOf(p.top), bat: sideName(p.top), h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb, ops: opsOf(p.top) }, p.top.d || p.t] : null;
+    const v = span === 'week' ? (p.w === w ? p.wk[cat] : 0) : p.best[cat];
+    return v > 0 ? [id, p.n, v, p.t, { bat: sideName(p.ba?.[cat]), ...(span === 'life' && p.ba?.[cat] ? { ab: p.ba[cat].ab } : {}) }] : null;
+  }
+  // ベストナインは同率を作らない: 到達点・打率・安打が同じなら 本塁打 → 先に出した人
+  const byTop = (a, b) => b[2] - a[2] || b[4].hr - a[4].hr || a[5] - b[5], byNum = (a, b) => b[2] - a[2] || a[3] - b[3];
   function board(span, cat) {
     const key = span + cat, w = weekOf(now()), c = boards.get(key);
-    if (c && c.w === w && now() - c.t < 5000) return c.rows;
+    if (c && c.w === w && now() - c.t < 30000) return c.rows;
     const rows = [];
-    for (const [id, p] of players) {
-      if (odd(p) || bannedName(p.n)) continue;
-      if (cat === 'top') { if (p.top && p.n && !hidden.has(id)) rows.push([id, p.n, p.top.v, p.t, { top: TREE.tops[p.top.id][1], avg: avgOf(p.top), bat: sideName(p.top), h: p.top.h, ab: p.top.ab, hr: p.top.hr, bb: p.top.bb, ops: opsOf(p.top) }, p.top.d || p.t]); continue; }
-      const v = span === 'week' ? (p.w === w ? p.wk[cat] : 0) : p.best[cat];
-      if (v > 0 && p.n && !hidden.has(id)) rows.push([id, p.n, v, p.t, { bat: sideName(p.ba?.[cat]), ...(span === 'life' && p.ba?.[cat] ? { ab: p.ba[cat].ab } : {}) }]);
-    }
-    // ベストナインは同率を作らない: 到達点・打率・安打が同じなら 本塁打 → 先に出した人
-    if (cat === 'top') rows.sort((a, b) => b[2] - a[2] || b[4].hr - a[4].hr || a[5] - b[5]);
-    else rows.sort((a, b) => b[2] - a[2] || a[3] - b[3]);
-    boards.set(key, { w, t: now(), rows });
+    for (const [id, p] of players) { const r = rowOf(span, cat, id, p, w); if (r) rows.push(r); }
+    rows.sort(cat === 'top' ? byTop : byNum);
+    boards.set(key, { w, t: now(), rows, span, cat });
     return rows;
+  }
+  /** 1人の記録が変わったとき、全員分を並べ直さず、その人の行だけ差し替える */
+  function moved(id) {
+    const p = players.get(id);
+    for (const [key, c] of boards) {
+      if (!c.cat) { boards.delete(key); continue; } // 今日の五打席は名前や対象者が変わりうるので作り直す
+      const i = c.rows.findIndex((r) => r[0] === id); if (i >= 0) c.rows.splice(i, 1);
+      const r = rowOf(c.span, c.cat, id, p, c.w); if (!r) continue;
+      const f = c.cat === 'top' ? byTop : byNum; let lo = 0, hi = c.rows.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (f(c.rows[m], r) <= 0) lo = m + 1; else hi = m; }
+      c.rows.splice(lo, 0, r);
+    }
   }
   /** 不自然な成績で順位から外れた人・戻った人を、サーバーのログにだけ書く(運営者の確認用。画面にもAPIにも出さない) */
   const out = new Set();
