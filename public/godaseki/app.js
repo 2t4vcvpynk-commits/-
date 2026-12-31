@@ -1345,8 +1345,6 @@ function rkMend(){const e=car&&car.role!=='P'&&car.path&&car.path[car.path.lengt
 /* 新しい人生の始まりに、サーバーから開始時刻の札をもらう */
 async function rkStart(){}
 function rankGame(o){if(!ON_SITE||o.log.length!==5)return;if(!car.lid||o.seq===1){car.lid=rkRand(12);delete car.tk;saveCar();}
-  /* 名前がまだの人は、3試合目のあとに一度だけ「遊び始めた時刻」の札をもらう */
-  if(o.seq===3&&RK.on&&!RK.name&&!store.get('rkT',''))rkApi('tk',{pid:RK.pid}).then(x=>{if(x.ok)store.set('rkT',x.tk);});
   if(!car.over)return;rkQ.push(rkItem(o.seq,o.log));rkQ=rkQ.slice(-18);store.set('rankQ',rkQ);RK.me=null;rkPump();}
 async function rkPump(){if(!RK.on||RK.busy||!RK.name||!rkQ.length)return;RK.busy=true;/* 同じ人生がたまっていたら、全打席付きの最後の1件だけで足りる */const g=rkQ.filter(q=>q.life===rkQ[0].life&&q.logs).pop()||rkQ[0];let x=await rkApi('game',{pid:RK.pid,...g}),wait=20500;if(x.code===429&&x.retry>0)wait=Math.min(6e5,x.retry+500);
   if(x.code===409){const n=await rkApi('name',{pid:RK.pid,name:RK.name});if(n.ok)x=await rkApi('game',{pid:RK.pid,...g});else if(n.code===400){RK.name='';rkSave();}}
