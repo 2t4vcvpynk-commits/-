@@ -411,14 +411,14 @@ function simBatted(p0,ev,la,sp){const pts=[];let [x,y,z]=p0;const th=la*D2R,ph=s
     const d=Math.hypot(x,z),a=Math.atan2(x,z)/D2R;
     if(!hr&&!wall&&Math.abs(a)<=45&&d>=fenceD(a)){if(y>4.05&&!bounced){hr=true;}else{wall=true;evs.push({t,x,z,wall:1});const ux=x/d,uz=z/d,vr=vx*ux+vz*uz;vx-=1.3*vr*ux;vz-=1.3*vr*uz;}}
     if(hr&&y<=0)break;if(bounced&&Math.hypot(vx,vz)<.3&&vy===0)break;}
-  if(!landed)landed={x,z,t};return {pts,dt,landed,hr,peak,bounceT:firstBounceT??t,ev:evs};}
+  if(!landed)landed={x,z,t};return {pts,dt,landed,hr,peak,bounceT:firstBounceT??t,ev:evs,kv:ev*3.6,la0:la};}
 /* 見せる用: コマの間をなめらかにつなぐ */const bPosL=(b,t)=>{const f=Math.max(0,t/b.dt),i=Math.floor(f),p=bPos(b,i*b.dt+1e-6),q=bPos(b,(i+1)*b.dt+1e-6),u=f-i;return p.map((x,k)=>x+(q[k]-x)*u);};
 function bPos(b,t){const n=b.pts.length/3,i=Math.max(0,Math.min(n-1,Math.floor(t/b.dt)))*3;return [b.pts[i],b.pts[i+1],b.pts[i+2]];}
 const AIR=[.47,.9],airOf=s=>Math.max(.3,AIR[1]-(1-s)*(AIR[1]-AIR[0])/.28);
 const OF_RE=1.15,OF_SP=7,IF_RE=.37,IF_K=.9;
 function resolveBatted(b,sp){ // fielding
   const NF=!(G.mode==='daily'&&DYC.d===DAY0);/* 「今日の五打席」の初日だけは、途中で条件が変わらないよう前の守備のまま */
-  const foul=Math.abs(sp)>45;const n=b.pts.length/3;let best=null;const slowF=isPitch()||G.mode==='bc'?1:LV().slow||1,airF=isPitch()||G.mode==='bc'?1:airOf(slowF);
+  const foul=Math.abs(sp)>45;const n=b.pts.length/3;let best=null;const mid=NF&&!isPitch()&&Math.abs(sp)<16,shP=mid?sm01((b.kv-92)/40):0,shC=mid&&b.la0<24?sm01((b.kv-125)/25):0;const slowF=isPitch()||G.mode==='bc'?1:LV().slow||1,airF=isPitch()||G.mode==='bc'?1:airOf(slowF);
   for(const f of FIELD){if(foul&&!['C','1B','3B','LF','RF'].includes(f.k))continue;
     for(let i=0;i<n;i++){const t=i*b.dt;if(t<f.re)continue;const x=b.pts[i*3],y=b.pts[i*3+1],z=b.pts[i*3+2];
       if(y>2.6)continue;if(b.hr)continue;
@@ -427,7 +427,7 @@ function resolveBatted(b,sp){ // fielding
       /* 子ども・学生は守備範囲が狭い。外野が直接捕れる範囲は「動き出しは遅く、走り出せば速い」形にして、鋭い当たりほど追いつけないようにする
          (一軍で滞空3秒なら約12m、4秒で約19m、5秒で約25m)。落ちたあとの処理は変えない */
       const air=f.d>60&&t<b.bounceT,reach=NF?(air?Math.max(0,t-OF_RE)*OF_SP*Math.max(.6,airF)+.8:f.d>60?(t-f.re)*f.sp*slowF+1.2:f.k==='C'?(t-f.re)*f.sp*slowF+.9:Math.max(0,t-IF_RE)*f.sp*IF_K*slowF+.8):(t-f.re)*f.sp*(air?airF:slowF)+(f.d>60?1.2:.9);
-      if(Math.hypot(x-f.x,z-f.z)<=reach){if(!best||t<best.t)best={f,t,x,z,air:t<b.bounceT};break;}}}
+      if(Math.hypot(x-f.x,z-f.z)<=reach*(f.k==='P'?1-.42*shP:f.k==='CF'&&air?1-.46*shC:f.k==='2B'||f.k==='SS'?1-.08*shP:1)){if(!best||t<best.t)best={f,t,x,z,air:t<b.bounceT};break;}}}
   return best;}
 
 /* ---------- audio (procedural, realistic) ---------- */
@@ -477,7 +477,23 @@ const jit=v=>v*(1+(Math.random()-.5)*.06);
 function mkBuf(sec,fn,sr=AC.sampleRate){const n=Math.floor(sec*sr),b=AC.createBuffer(1,n,sr);fn(b.getChannelData(0),sr,n);return b;}
 function playBuf(b,when,g,p=0,rate=1,dest){const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=rate;const e=AC.createGain();e.gain.value=g;s.connect(e).connect(pan(p)).connect(dest||AU.bus);s.start(Math.max(AC.currentTime,when));return {s,e};}
 /* 木製バット:曲げ振動の固有モード(165/530/1080/1780Hz…)を打点に応じて励起。芯なら低いモードがほぼ鳴らず、乾いた高い音だけになる */
-function auCrack(kind,q,ev){if(!AC)return;const L=Math.min(1.5,.5+(ev||30)/58),off={sweet:.12*(1-q)+.03,jam:1,end:.8,tip:.3}[kind]??.3,hard=kind==='tip'?.35:Math.min(1,(ev||30)/45);
+const HIT={
+ sweet:{len:.42,M:[[172,.018,.26],[548,.015,.45],[1130,.0135,.80],[1860,.0115,1.0],[2740,.0090,.95],[3900,.0062,.70],[5400,.0040,.45]],click:[2.4,.0009],body:[.40,.008,.24],drv:.95,vol:1,echo:.12},
+ jam:{len:.40,M:[[165,.034,.36],[292,.030,.60],[468,.024,1.0],[705,.014,.78],[1080,.007,.34]],click:[.45,.0020],body:[1.0,.013,.09],drv:.8,vol:.82,echo:.035,buzz:1},
+ end:{len:.30,M:[[640,.011,.45],[1180,.0095,.90],[1960,.0070,.70],[3000,.0035,.30]],click:[.8,.0018],body:[.9,.0065,.18],drv:.9,vol:.60,echo:.04},
+ tip:{len:.20,M:[[2600,.0060,.40],[3700,.0050,.45],[5200,.0035,.30]],click:[.55,.0075],body:[.3,.006,.45],drv:.9,vol:.45,echo:.02}};
+function hitWave(kind,pw,sr,rnd=Math.random){const H=HIT[kind],n=Math.round(H.len*sr),d=new Float32Array(n),j=H.M.map(([f,t,a])=>[f*(1+(rnd()-.5)*.03),t*(.9+.2*pw),a*(f>1500?.55+.45*pw:1)]);let hp=0,pv=0,lp=0,l2=0;
+  for(let i=0;i<n;i++){const t=i/sr,w=rnd()*2-1;let y=0;for(const [f,tau,a] of j)if(t<tau*9)y+=a*Math.sin(6.28318*f*t+.12)*Math.exp(-t/tau);
+    hp=.74*(hp+w-pv);pv=w;lp+=(w-lp)*H.body[2];l2+=(lp-l2)*.5;y+=hp*H.click[0]*Math.exp(-t/H.click[1])+l2*H.body[0]*2.4*Math.exp(-t/H.body[1]);
+    if(H.buzz)y+=.30*Math.sin(6.28318*196*t)*Math.sin(6.28318*27*t)**2*Math.exp(-t/.055);/* 手に残るしびれ */
+    d[i]=Math.tanh(y*H.drv*(.75+.25*pw))*Math.min(1,t/.00012)*(t>H.len-.03?(H.len-t)/.03:1);}
+  /* 球場の壁から返る小さなこだま */let q=0;const e=Math.round(.105*sr);for(let i=n-1;i>=e;i--){d[i]+=d[i-e]*H.echo;}
+  let m=0;for(const x of d)m=Math.max(m,Math.abs(x));for(let i=0;i<n;i++)d[i]*=H.vol/m;return d;}
+const HB={};function hitBake(k){if(!AC)return null;const a=HB[k]||(HB[k]=[]);if(a.length<3)a.push(mkBuf(HIT[k].len,(d,sr)=>{const w=hitWave(k,1,sr);d.set(w.subarray(0,d.length));}));return a[Math.floor(Math.random()*a.length)];}
+/* 待ち時間のうちに1つずつ作っておき、当たった瞬間に計算しない */function hitWarm(){if(!AC)return;for(const k in HIT)if((HB[k]||[]).length<2){hitBake(k);return;}}
+/* 打球を一番弱くした理由の音を鳴らす。大きさは打球の速さで決まる */
+function auCrack(kind,q,ev){if(!AC)return;const b=hitBake(HIT[kind]?kind:'sweet');playBuf(b,AC.currentTime+.001,Math.max(kind==='tip'?.7:.38,Math.min(1.3,Math.pow((ev||30)/46,1.25)))*1.2);}
+function auCrackOld(kind,q,ev){if(!AC)return;const L=Math.min(1.5,.5+(ev||30)/58),off={sweet:.12*(1-q)+.03,jam:1,end:.8,tip:.3}[kind]??.3,hard=kind==='tip'?.35:Math.min(1,(ev||30)/45);
   const M=[[165,.030,1.25*off],[530,.017,1.1*off+.05],[1080,.0105,.55*off+.42],[1780,.0072,.62],[2650,.0048,.55*hard],[3720,.0033,.45*hard],[5200,.0022,.32*hard]].map(([f,d,a])=>[f*(1+(Math.random()-.5)*.03),d*(kind==='jam'?1.25:1),a,Math.random()*.5]);
   const b=mkBuf(.32,(d,sr,n)=>{let hp=0,pv=0,lp=0;for(let i=0;i<n;i++){const t=i/sr;let y=0;for(const [f,tau,a,ph] of M)if(t<tau*9)y+=a*Math.sin(6.2832*f*t+ph*.2)*Math.exp(-t/tau);
       const w=Math.random()*2-1;hp=.72*(hp+w-pv);pv=w;lp+=(w-lp)*.16;y+=hp*Math.exp(-t/.0011)*2.1*hard+lp*Math.exp(-t/.006)*1.1+lp*Math.exp(-t/.030)*.22;y*=Math.min(1,t/.00012);d[i]=Math.tanh(y*(1.25+.9*hard))*.95;}});
@@ -603,7 +619,12 @@ function endPA(kind,label,isHit,bases){if(isPitch()){pitchPA(kind,label,isHit,ba
   stats.log.unshift({l:label,p:`${G.pitch.kmh} ${G.pitch.name}`});stats.log=stats.log.slice(0,30);store.set('stats',stats);
   G.paN=stats.pa+1;G.b=0;G.s=0;}
 function showGun(){$('gunV').innerHTML=G.pitch.kmh+'<small>km/h</small>';$('gunT').textContent=G.pitch.name.replace('マシン:','');$('gun').classList.add('on');}
-function anaText(sw){if(!sw||sw.dt==null||isPitch())return '';const ms=Math.round(sw.dt*1000),cm=(sw.ey*100);
+function whyText(sw){if(sw.dt==null)return '投げる前に振った';const w=sw.why;
+  if(!w){/* 空振り: いちばん大きく外れたもの */const t=sw.tol;if(!t)return '';const P=G.pitch,c=[[Math.abs(sw.dt)/t.TT,sw.dt<0?'泳がされた':'差し込まれた',0],[Math.abs(sw.ey)/t.TY,sw.ey>0?'ボールの上を振った':'ボールの下を振った',1],[sw.ex>0?sw.ex/t.TXo:-sw.ex/t.TXi,sw.ex>0?'外に逃げられた':'内側を突かれた',1]].sort((a,b)=>b[0]-a[0])[0];return c[2]&&P&&!P.strike?'ボール球を振らされた':c[1];}
+  if(w.hr)return '';const {dt,ex,ey,fx,fy,hit}=w;/* 打球音と同じ理由。場所のずれが無いときだけタイミングを言う */
+  const c=[ex<=-.25&&[fx,'根元で詰まった'],ex>=.15&&[fx,'バットの先に当たった'],ey<=-.10&&[fy,'ボールの下をこすった'],ey>=.045&&[fy,'ボールの上を叩いた']].filter(Boolean).sort((a,b)=>a[0]-b[0])[0];
+  return c?c[1]:Math.abs(dt)<.028?'芯でとらえた':dt<0?(hit?'うまく引っ張った':'泳がされた'):hit?'うまく流した':'差し込まれた';}
+function anaText(sw){if(!sw||isPitch())return '';if(G.mode!=='bc')return whyText(sw);if(sw.dt==null)return '';const ms=Math.round(sw.dt*1000),cm=(sw.ey*100);
   const tm=Math.abs(ms)<6?'タイミング ドンピシャ':`タイミング ${Math.abs(ms)}ms ${ms>0?'遅い':'早い'}`;
   const ht=Math.abs(cm)<0.8?'高さ ぴったり':`バットがボールの${Math.abs(cm).toFixed(1)}cm${cm>0?'上':'下'}`;
   let hz='';if(sw.tol&&sw.ex>sw.tol.TXo)hz=' / ボールがバットの先より外';else if(sw.tol&&sw.ex<-sw.tol.TXi)hz=' / ボールが内側すぎ(詰まり)';return tm+' / '+ht+hz;}
@@ -628,7 +649,7 @@ const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 function hrStart(now,ev){G.hr={t0:now,u:0,r:HR_R};G.hs=now;buzz([90,60,40,50,160]);const v=$('hrV');v.classList.remove('on');void v.offsetWidth;v.classList.add('on');
   if(AC){const t=AC.currentTime;tone(t,82,30,.75,.5,'sine',0);nb(t,.09,'lowpass',420,.7,.4,0);nb(t+.12,.75,'bandpass',500,.5,.05,0);}}
-function hrTick(now){const h=G.hr;if(!h)return;const u=now-h.t0,d=hrI(u)-hrI(h.u);h.u=u;h.r=u<HR_B?HR_R:1-(1-HR_R)*Math.max(0,1-(u-HR_B)/(HR_C-HR_B));
+let hwT=0;function hrTick(now){if(AC&&now-hwT>250&&(G.st==='ready'||G.st==='title'||G.st==='result')){hwT=now;hitWarm();}const h=G.hr;if(!h)return;const u=now-h.t0,d=hrI(u)-hrI(h.u);h.u=u;h.r=u<HR_B?HR_R:1-(1-HR_R)*Math.max(0,1-(u-HR_B)/(HR_C-HR_B));
   if(G.st!=='batted'||u>=HR_C)G.hr=null;
   if(G.st==='batted'){G.bat.t0+=d;G.tRel+=d;if(G.swing){G.swing.t0+=d;G.swing.tc+=d;}}
   const a=calm.matches||!G.hr?0:Math.max(0,1-u/420);glc.style.transform=a?`translate(${(Math.sin(u*.21)*7*a).toFixed(1)}px,${(Math.cos(u*.27)*9*a).toFixed(1)}px) scale(${(1+.03*Math.min(1,a*2)).toFixed(3)})`:'';}
@@ -651,11 +672,12 @@ function evalSwing(now){const P=G.pitch,sw=G.swing;sw.done=true;
   const vP=P.path.vEnd;let ev=(.2*vP+1.2*PS.batV)*PS.mul*fy*fx*ft*(1+gauss()*.02);
   let la=Math.asin(Math.max(-1,Math.min(1,-ey/TY)))/D2R*(uy?.97:.95)+(me?9:9)+gauss()*2;
   let sp=hd*(dt/(.045*(1+(K-1)*.6))*40+(ex>0?ex*60:ex*25)+gauss()*4);
-  if(la>82){ // straight back
+  sw.why={dt,ex,ey,fx,fy,la,kv:ev*3.6,foul:1};if(la>82){ // straight back
     if(G.mode==='bc')bcRecord('foul');else G.s=Math.min(2,G.s+1);updBoard();auCrack('tip',.2,20);crowdR('foul');G.st='result';G.tEnd=now+(G.mode==='bc'?BC_REST+150:1300);banner('ファウル','out','バックネットへ',anaText(sw));showGun();return true;}
   la=Math.max(-30,la);
-  const q=Math.max(0,Math.min(1,fy*fx*ft));auCrack(ex<-TXi*.55?'jam':ex>TXo*.65?'end':Math.abs(ey)>TY*.8?'tip':'sweet',q,ev);auCrowd('ooh',Math.min(1.4,ev/40));buzz(q>.8?35:20);
+  const q=Math.max(0,Math.min(1,fy*fx*ft));auCrowd('ooh',Math.min(1.4,ev/40));buzz(q>.8?35:20);
   const b=simBatted([sw.aim.x+hd*ex,by,ZC],ev,la,sp);
+  {const c=[['jam',ex<=-.25?fx:9],['end',ex>=.15?fx:9],['tip',Math.abs(ey)>=.10?fy:9]].sort((x,y)=>x[1]-y[1])[0];auCrack(b.hr||c[1]>1?'sweet':c[0],q,ev);}
   const foul=Math.abs(sp)>45;const fld=b.hr?null:resolveBatted(b,sp);
   const dist=Math.hypot(b.landed.x,b.landed.z);const dir=sp<-15?'レフト':sp>15?'ライト':'センター';
   let big,cls,label,isHit=false,bases=0,kind='out',endT;
@@ -671,8 +693,8 @@ function evalSwing(now){const P=G.pitch,sw=G.swing;sw.done=true;
   /* 打球の数字を見せるのはホームランだけ */const sub=bases===4?`打球速度 ${Math.round(ev*3.6)}km/h ・ 角度 ${Math.round(la)}° ・ 飛距離 ${Math.round(dist)}m`:'';
   if(bases===4&&ev*3.6>=195){big='ミサイル弾!!';}
   const slo=bases===4&&cls==='hr'&&!sw.ai&&G.mode!=='bc';if(slo)hrStart(now,ev);else if(bases===4&&cls==='hr')buzz([60,40,90]);
-  G.bat={b,t0:now,fld,endT,sp,ev,out:cls==='out',ff:cls==='out'&&!!(fld&&fld.air)&&la>=25&&G.mode!=='bc',tk:now};{const B=G.bat;setTimeout(()=>auBatted(slo?{...B,t0:now+HR_LAG}:B),0);}G.fielder=fld;G.st='batted';
-  G.res={big,cls,sub,ana:anaText(sw)};
+  G.bat={b,t0:now,fld,endT,sp,ev,out:cls==='out',ff:false,tk:now};{const B=G.bat;setTimeout(()=>auBatted(slo?{...B,t0:now+HR_LAG}:B),0);}G.fielder=fld;G.st='batted';
+  sw.why={dt,ex,ey,fx,fy,la,kv:ev*3.6,foul:foul&&!(fld&&fld.air),hit:isHit,hr:bases===4,bases,dist,air:!!(fld&&fld.air)};G.res={big,cls,sub,ana:anaText(sw)};
   if(G.mode==='bc'){ // ネットに当たるまで
     let tn=null;const n=b.pts.length/3;for(let i=0;i<n;i++){const x=b.pts[i*3],y=b.pts[i*3+1],z=b.pts[i*3+2];if(Math.abs(x)>5.2||z>24||y>7.2||z<-2.5){tn=i*b.dt;break;}}
     G.bat.tNet=tn;G.bat.endT=tn==null?Math.min(endT,2.5):Math.min(tn+.9,2.5);
@@ -683,7 +705,7 @@ function evalSwing(now){const P=G.pitch,sw=G.swing;sw.done=true;
     return true;}
   if(label===null){ // plain foul
     if(G.s<2)G.s++;}
-  else{G.paHit={ev:Math.round(ev*3.6),la:Math.round(la),d:Math.round(dist)};endPA(kind,label,isHit,bases);}
+  else{G.paHit={ev:Math.round(ev*3.6),la:Math.round(la),d:Math.round(dist),...(isHit?{km:P.kmh,pn:P.name}:{})};endPA(kind,label,isHit,bases);}
   return true;}
 
 /* ---------- input ---------- */
@@ -1248,11 +1270,11 @@ function openRes(){for(const k of ['mapPanel','carPanel','title'])$(k).classList
   $('rsX').href=$('shX').href=xLink(RES.tweet);resT.forEach(clearTimeout);resT=[];}
 function showResult(o){const q=o.log.map((l,i)=>o.det[i]?o.det[i].r:/ホームラン/.test(l)?2:/安打|塁打|四球/.test(l)?1:0),hon=honorOf(o.p,q);
   RES={...o,q,hon,kind:'game',bad:q.every(x=>!x),line:lineOf(o.p),who:o.who||`${o.age}歳 ・ ${o.n} ・ ${o.cup}`};if(o.day)RES.line=o.line;
-  RES.rows=o.log.map((l,i)=>{const d=o.det[i]||{};return [l,[d.vs&&`対 ${d.vs}`,q[i]===2&&d.ev&&`${d.ev}km/h`,q[i]===2&&d.d&&`${d.d}m`].filter(Boolean).join(' ・ ')];});
+  RES.rows=o.log.map((l,i)=>{const d=o.det[i]||{};return [l,[d.vs&&`対 ${d.vs}`,d.km&&`${d.km}km/h ${d.pn}`,q[i]===2&&d.d&&`飛距離${d.d}m`].filter(Boolean).join(' ・ ')];});
   RES.tweet=`「${hon}」\n${o.age}歳、${o.n}。${RES.line}\n\n${q.map((x,i)=>'人生五打席'[i]+['⬛','🟧','🟨'][x]).join('')}\n\n#人生五打席\n`;
   if(o.day)RES.tweet=dyTweet();
   const box=$('resPanel').firstElementChild;box.className='res wt'+(o.day?' day':'');$('rsWho').textContent=RES.who;$('rsHon').textContent=hon;$('rsHon').className='';$('rsLine').textContent=RES.line;$('rsNear').textContent=o.near;$('rsGo').textContent=o.day?'今日の順位を見る':'進路を見る';$('rsHome').hidden=!o.day;
-  $('rsRows').innerHTML=RES.rows.map(([a,b],i)=>`<li class="wt ${['o','h','r'][q[i]]}"><svg viewBox="-40 -20 1080 1040" aria-hidden="true"><path d="${glyph(i)}"/></svg><div><b>${escH(a)}</b><span>${escH(b)}</span></div></li>`).join('');
+  $('rsRows').innerHTML=RES.rows.map(([a,b],i)=>`<li class="wt ${['o','h','r'][q[i]]}"><svg viewBox="-40 -20 1080 1040" aria-hidden="true"><path d="${glyph(i)}"/></svg><div><b>${escH(a)}</b><span>${b.split(' ・ ').map((x,j,A)=>`<i>${escH(x)}${j<A.length-1?' ・&nbsp;':''}</i>`).join('')}</span></div></li>`).join('');
   if(o.day)dySend();else rankGame(o);openRes();const lis=[...$('rsRows').children];
   /* 1打席ずつ灯す。最後に肩書き */
   lis.forEach((e,i)=>resT.push(setTimeout(()=>{e.classList.remove('wt');if(AC){if(q[i]===2){auCrack('sweet',1,46);auCrowd('hit',.8);}else if(q[i])auCrack('sweet',.6,34);else auMitt(100);}},500+i*430)));
