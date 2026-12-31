@@ -1420,7 +1420,11 @@ let dyBusy=false;async function dyPump(n=0){const q=store.get('dayQ',null);if(!q
 /* 今日の順位は後から打った人で変わるので、タイトルに出すたびに取り直す(30秒に1回まで) */
 let dyRt=-1e9;function dyRk(me){if(!me||!DYC)return;DYC.s.rk={rank:me.rank,of:me.of};dySave();}
 async function dyFresh(){const c=dyLoad();if(!c||!c.s.done||!RK.on||!RK.name||performance.now()-dyRt<3e4||Date.now()-store.get('dyAt',0)<18e5)return;dyRt=performance.now();store.set('dyAt',Date.now());const x=await rkApi('daily',{pid:RK.pid,day:c.d,lite:1});if(x.ok&&x.me&&DYC&&DYC.d===c.d){dyRk(x.me);dyNote();}}
-let dyN=0;async function dyOpen(){const c=dyLoad(),k=++dyN;if(!c)return;if(!$('dyPanel').classList.contains('on')){dyScene();$('dyPanel').firstElementChild.scrollTop=0;}const s=c.s,n=s.log.length,on=n||s.n,D=new Date(c.d*864e5);$('dyDate').textContent=`${D.getUTCMonth()+1}月${D.getUTCDate()}日 ・ No.${c.no}`;$('dyName').textContent=c.p.n+c.tag;$('dyRole').textContent=c.p.role;
+/* その日の順位でもらえる限定称号。ない日はボタンごと出さない */
+const DY_RW=[['一刀蛇断','蛇の目破り'],['一富士','源さんの初孫'],['二鷹','源さんの初孫'],['三茄子','源さんの初孫']];
+function dyRw(on){const r=DYC&&DY_RW[DYC.d-DAY0],b=$('dyRw'),o=$('dyRwB');b.hidden=!r;on=!!(r&&on);b.setAttribute('aria-expanded',on);b.textContent=on?'ランキング報酬を閉じる':'ランキング報酬';o.hidden=!on;if(on)o.innerHTML=`<div><b>1位</b><span class="ppP q4">${r[0]}</span></div><div><b>2〜9位</b><span class="ppP q3">${r[1]}</span></div><p>今夜0時の順位で決まる限定称号。${DYC.d>DAY0?'<br>「源さんの初孫」は1人1つまで。':''}</p>`;}
+$('dyRw').addEventListener('click',()=>dyRw($('dyRwB').hidden));
+let dyN=0;async function dyOpen(){dyRw(0);const c=dyLoad(),k=++dyN;if(!c)return;if(!$('dyPanel').classList.contains('on')){dyScene();$('dyPanel').firstElementChild.scrollTop=0;}const s=c.s,n=s.log.length,on=n||s.n,D=new Date(c.d*864e5);$('dyDate').textContent=`${D.getUTCMonth()+1}月${D.getUTCDate()}日 ・ No.${c.no}`;$('dyName').textContent=c.p.n+c.tag;$('dyRole').textContent=c.p.role;
   $('dyRule').hidden=!!s.done;$('dySide').hidden=!!on||!!s.done;$('dyGo').hidden=!!s.done&&!DY_TRY;$('dyGo').textContent=s.done?'もう一度試す（確認用）':on?`${n+1}打席目から続ける`:'挑戦する';$('dyRes').hidden=!s.done;
   if(s.done){const p=dySum(s),h=Math.ceil((864e5-(Date.now()+324e5)%864e5)/6e4);$('dyV').textContent=p.v;$('dyL').textContent=`${lineOf(p)}${dyFar(s)?` ・ 最長${dyFar(s)}m`:''}`;$('dyX').href=xLink(dyTweet());$('dyFree').firstElementChild.textContent=`${c.p.n}とフリー対戦`;$('dyLeft').textContent=`次の投手まで ${h>=60?`${Math.floor(h/60)}時間`:''}${h%60}分`;}
   sideUI();$('dyPanel').classList.add('on');const B=$('dyBody'),M=$('dyMe');B.innerHTML='';M.textContent='';M.hidden=!RK.on;if(!RK.on)return;
