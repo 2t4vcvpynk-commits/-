@@ -413,8 +413,17 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
   /** これまでの最高順位を本人の記録に残す(見ていない間に抜かれても、次に開いたとき称号が届くように)。100位まで */
   function stamp() {
     if (!ready) return;
-    award();
-    const yr = new Date(now() + 9 * 3600e3).getUTCFullYear() % 100; // 称号は年ごと(日本時間)
+    award(); close();
+    if (!shut()) { wasOpen = true; ranks(); } // 締め切り後は、最高順位も年間の称号も動かさない
+  }
+  /** 0時を過ぎて最初の用事が来たとき、新しい記録を受け取る前に一度だけ、2026年の最後の順位を称号に残して控える */
+  let wasOpen = false, fin = null;
+  function close() {
+    if (!ready || fin || !wasOpen || !shut()) return;
+    boards.clear(); ranks(); fin = final(); log(`[2026年 締め切り] ${fin.top.slice(0, NINE).map((r) => r[1]).join(' / ')} | 安打 ${fin.h[0]?.[1]} ${fin.h[0]?.[2]} | 本塁打 ${fin.hr[0]?.[1]} ${fin.hr[0]?.[2]}`);
+  }
+  function ranks() {
+    const yr = 26;
     for (const [id, p] of players) if (p.hi && !p.hy) { p.hy = { 26: { ...p.hi } }; dirty.add(id); }
     for (const cat of ['top', 'h', 'hr']) {
       let rank = 0;
@@ -422,7 +431,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
         if (!i || cat === 'top' || a[i - 1][2] !== r[2]) rank = i + 1;
         const p = players.get(r[0]);
         if (p && !(p.hi?.[cat] <= rank)) { p.hi = { ...p.hi, [cat]: rank }; dirty.add(r[0]); }
-        if (p && yr === 26 && !(p.hy?.[yr]?.[cat] <= rank)) // '27からは決め方が決まるまで残さない
+        if (p && !(p.hy?.[yr]?.[cat] <= rank)) // '27からは決め方が決まるまで残さない
           { p.hy = { ...p.hy, [yr]: { ...p.hy?.[yr], [cat]: rank } }; dirty.add(r[0]); }
       });
     }
@@ -445,6 +454,19 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
       if (t > 70 * 60e3) awDone.add(day);
     }
   }
+  /** 2026年の順位は12/31で締め切り。次のシーズンを始めるまで、順位は誰にも出さない(記録は受け取り続ける) */
+  const shut = () => dayOf(now()) > DAY0;
+  /** 締め切った瞬間の順位表。各部門100位まで */
+  const final = () => Object.fromEntries(['top', 'h', 'hr'].map((c) => [c, board('life', c).slice(0, 100)]));
+  /** 2026年の表彰: 安打王・本塁打王(同数は全員)とベストナイン。締め切った時点の順位表から出す */
+  function awards({ pid }) {
+    if (!shut()) return fail(403, 'まだ締め切り前です');
+    fin ??= final();
+    const id = okSecret(pid) ? idOf(pid) : null, ok = (r) => players.has(r[0]) && !hidden.has(r[0]) && !bannedName(players.get(r[0]).n);
+    const pub = (r) => ({ k: r[0].slice(0, 8), name: players.get(r[0]).n, bat: r[4].bat, v: r[2], ab: r[4].ab, h: r[4].h, hr: r[4].hr, ops: r[4].ops, top: r[4].top, ...(r[0] === id ? { me: true } : {}) });
+    const king = (c) => { const a = fin[c].filter(ok); return a.filter((r) => r[2] === a[0][2]).slice(0, 5).map(pub); };
+    return { code: 200, body: { ok: true, h: king('h'), hr: king('hr'), nine: fin.top.filter(ok).slice(0, NINE).map(pub) } };
+  }
   /** 同じ数は同じ順位。next = 一つ上の順位まであと何本か */
   function place(rows, i, solo) {
     const v = rows[i][2], rank = solo ? i + 1 : rows.findIndex((r) => r[2] === v) + 1;
@@ -452,9 +474,11 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
   }
   function mine(id) {
     const o = {};
+    if (shut()) o.life = {}; else {
     for (const s of ['life']) { o[s] = {}; for (const c of ['h', 'hr']) { // 画面で使う分だけ(「今週」は休止中)
       const r = board(s, c), i = r.findIndex((x) => x[0] === id); o[s][c] = i < 0 ? null : place(r, i); } }
     { const r = board('life', 'top'), i = r.findIndex((x) => x[0] === id); o.life.top = i < 0 ? null : place(r, i, true); } // プロフィールの最高順位に使う
+    }
     if (players.get(id)?.hy) o.hy = players.get(id).hy;
     if (players.has(id)) o.my = bestOf(players.get(id));
     const l = players.get(id)?.life; // いま遊んでいる人生の数(自己最多と比べる用)
@@ -504,6 +528,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
   }
   function top({ span, cat, pid, lite }) { // lite = 自分の順位だけでよいとき(表は送らない)
     if (!['week', 'life'].includes(span) || !(CATS.includes(cat) || (cat === 'top' && span === 'life'))) return fail(400, '部門が正しくありません');
+    if (shut()) return fail(403, '2026年のランキングは締め切りました。2027シーズンは1/5に開幕します');
     const rows = board(span, cat), id = okSecret(pid) ? idOf(pid) : null;
     let rank = 0;
     const list = lite ? [] : rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || cat === 'top' || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, k: r[0].slice(0, 8), name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
@@ -523,12 +548,13 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     return ++h.n > 240;
   }
   /** Cloudflareのつなぎっぱなしの通信から呼ぶ入口。{ code, body } を返す */
-  const table = () => ({ top, name: setName, game: addGame, daily, poster: setPoster, card, me: meOnly, tk: deviceTicket });
+  const table = () => ({ top, name: setName, game: addGame, daily, poster: setPoster, card, awards, me: meOnly, tk: deviceTicket });
   async function call(route, b, ip) {
     if (!on || !ready) return fail(503, 'ランキングは準備中です');
     if (limited(ip)) return fail(429, '少し待ってからもう一度お試しください');
     const f = Object.hasOwn(table(), route) ? table()[route] : null;
     if (!f || !b || typeof b !== 'object') return fail(404, 'ありません');
+    close();
     if (['name', 'game', 'daily', 'poster'].includes(route)) await adopt(b.pid);
     return f(b);
   }
@@ -568,5 +594,5 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     }
     return send(fail(404, 'ありません'));
   }
-  return { call, pending, state, load, dump: () => [...players], on, start, stamp, watch, flush: () => { stamp(); return Promise.all([flush(), flushDays()]); }, handle, setName, startLife, addGame, daily, top, _players: players };
+  return { call, final: () => (ready && shut() ? (fin ??= final()) : null), setFinal: (f) => { fin = f; }, pending, state, load, dump: () => [...players], on, start, stamp, watch, flush: () => { stamp(); return Promise.all([flush(), flushDays()]); }, handle, setName, startLife, addGame, daily, top, _players: players };
 }

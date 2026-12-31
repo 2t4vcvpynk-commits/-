@@ -11,7 +11,7 @@ export class Rank extends DurableObject {
     super(ctx, env);
     this.rank = createRank({ url: env.UPSTASH_REDIS_REST_URL, token: env.UPSTASH_REDIS_REST_TOKEN, hide: env.GODASEKI_HIDE || '', manual: true, ...(env.SHIFT ? { now: () => Date.now() + Number(env.SHIFT) } : {}) });
     this.born = Date.now(); this.conns = new Map(); this.n = { conn: 0, msg: 0, max: 0, http: 0, by: {} }; this.alarmAt = 0; this.stampAt = 0;
-    this.up = this.rank.start().then(() => this.backup()).catch((e) => console.error('起動', e));
+    this.up = this.ctx.storage.get('final:26').then((f) => { if (f) { this.rank.setFinal(f); this.kept = true; } }).then(() => this.rank.start()).then(() => this.backup()).catch((e) => console.error('起動', e));
   }
   /** 1日1回、全員分の控えをここにも残す(2日分) */
   async backup() {
@@ -21,8 +21,13 @@ export class Rank extends DurableObject {
     for (let i = 0; i < parts; i++) await this.ctx.storage.put(`${k}:${i}`, all.slice(i * step, (i + 1) * step));
     await this.ctx.storage.put(k, { day: d, parts, players: this.rank.state().players });
   }
+  /** 2026年の最後の順位表を、締め切ったときに一度だけ残す(歴代の表示や称号に使う) */
+  async keep() {
+    if (this.kept) return; const f = this.rank.final(); if (!f) return;
+    this.kept = true; if (!(await this.ctx.storage.get('final:26'))) { await this.ctx.storage.put('final:26', { t: Date.now(), ...f }); console.log('[2026年の順位表を保存]'); }
+  }
   async save() {
-    if (Date.now() - this.stampAt > 60e3) { this.stampAt = Date.now(); this.rank.stamp(); this.rank.watch(); }
+    if (Date.now() - this.stampAt > 60e3) { this.stampAt = Date.now(); this.rank.stamp(); this.rank.watch(); await this.keep(); }
     if (this.rank.pending()) await this.rank.flush();
   }
   async later() { // 書き込みの予約。接続が全部切れても、予約が残っていれば必ず動く
@@ -62,7 +67,7 @@ export class Rank extends DurableObject {
     const k = m.r + (m.b?.log && m.r === 'daily' ? '+' : m.b?.lite ? '-' : ''); if (k.length < 12) this.n.by[k] = (this.n.by[k] || 0) + 1;
     try {
       await Promise.race([this.up, new Promise((z) => setTimeout(z, 12000))]);
-      const x = await this.rank.call(m.r, m.b, ip); await this.later(); return { code: x.code, ...x.body };
+      const x = await this.rank.call(m.r, m.b, ip); if (!this.kept) await this.keep(); await this.later(); return { code: x.code, ...x.body };
     } catch (e) { console.error(m.r, e); return { code: 500, ok: false, why: 'うまくいきませんでした。少し待ってからもう一度お試しください' }; }
   }
 }
