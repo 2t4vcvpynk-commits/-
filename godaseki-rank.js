@@ -289,8 +289,8 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     if (same && seq <= p.life.g && !fix) return { code: 200, body: { ok: true, dup: true, me: mine(id) } }; // 送り直し
     // 前の記録(初めてなら登録)からの時間か、人生の始まりの札からの時間のどちらかで、その試合数を遊べたことが分かればよい。足りなければ、時間がたつまで待ってもらう
     const add0 = Math.max(1, seq - (same ? p.life.g : 0)), wait = needMs(add0) - (now() - (p.g || p.c || 0)), t0 = startedAt(life, tk), t1 = p.g ? 0 : startedAt('p:' + id, tk);
-    // 札t1は1試合目が終わったときにもらうので、残りの試合の分だけ待っていればよい。前の記録がある人には使えない
-    if (wait > 0 && !(t1 && now() - t1 >= needMs(Math.max(1, seq - 1))) && !(t0 && now() - t0 >= needMs(seq) && now() - (p.g || 0) >= minGap)) return fail(429, '試合が早すぎます', { retry: Math.max(minGap, wait) });
+    // 札t1は3試合目が終わったときにもらうので、残りの試合の分だけ待っていればよい。前の記録がある人には使えない
+    if (wait > 0 && !(t1 && now() - t1 >= needMs(Math.max(1, seq - 3))) && !(t0 && now() - t0 >= needMs(seq) && now() - (p.g || 0) >= minGap)) return fail(429, '試合が早すぎます', { retry: Math.max(minGap, wait) });
     if (same && p.life.over && !fix) return fail(400, 'この人生はもう終わっています');
     const c = same ? p.life : { id: life, g: 0, n: 0, ...zero(), prev: p.top || null, ...(bat === 'L' ? { s: 'L' } : {}) }; // 打席は人生の最初に決まる // 途中から参加した人生は、そこから数える
     const add = zero();
