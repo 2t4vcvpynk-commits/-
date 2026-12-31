@@ -2,6 +2,7 @@
 // 順位はメモリ上で計算し、変わった人だけを10秒ごとに Upstash Redis へまとめて書く
 // (無料枠のコマンド数を使い切らないため)。鍵が設定されていなければ何もしない。
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import fs from 'node:fs';
 import { checkName, bannedName } from './godaseki-names.js';
 
@@ -477,7 +478,13 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     return ++h.n > 240;
   }
   async function handle(req, res, pathname) {
-    const send = ({ code, body }) => res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(body));
+    // 通信量の節約: 順位表のように長い返事は圧縮して送る
+    const send = ({ code, body }) => {
+      const head = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Accept-Encoding' };
+      let out = Buffer.from(JSON.stringify(body));
+      if (out.length > 600 && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) { out = zlib.gzipSync(out, { level: 5 }); head['Content-Encoding'] = 'gzip'; }
+      return res.writeHead(code, { ...head, 'Content-Length': out.length }).end(out);
+    };
     const route = pathname.slice('/godaseki/api/'.length);
     if (route === 'status') return send({ code: 200, body: { on, ready, players: players.size, day: dayOf(now()), version: (process.env.RENDER_GIT_COMMIT || '').slice(0, 7), ...(lastErr ? { error: lastErr } : {}) } });
     if (!on || !ready) return send(fail(503, 'ランキングは準備中です'));
