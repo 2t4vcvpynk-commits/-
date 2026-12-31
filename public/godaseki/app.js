@@ -1321,7 +1321,7 @@ $('shCopy').addEventListener('click',()=>{const m=RES&&RES.img;let q;try{q=navig
 const RK_T={h:'最多安打',hr:'本塁打王'},RK_C=[['top','ベストナイン',''],['h','安打','本'],['hr','本塁打','本']],RK={on:false,busy:false,cat:'top',span:'life',me:null,...store.get('rank',{pid:'',name:''})};
 const rkRand=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return [...a].map(x=>'abcdefghijklmnopqrstuvwxyz234567'[x&31]).join('');};
 const rkSave=()=>store.set('rank',{pid:RK.pid,name:RK.name});let rkQ=store.get('rankQ',[]);
-let ws=null,wsP=null,wsI=0,wsZ=0,wsB=0,wsN=0;const wsW=new Map(),rkHot=new Map(),rkBusy='ランキングは混み合っています。少し待ってからもう一度お試しください';
+let ws=null,wsP=null,wsI=0,wsZ=0,wsB=0,wsN=0,wsH=0;const wsW=new Map(),rkHot=new Map(),rkBusy='ランキングは混み合っています。少し待ってからもう一度お試しください';
 function wsOpen(){if(ws&&ws.readyState===1)return Promise.resolve(ws);if(wsP)return wsP;if(Date.now()<wsB)return Promise.reject(0);
   wsP=new Promise((ok,ng)=>{let w;const bad=()=>{clearTimeout(t);if(ws===w)ws=null;for(const [k,f] of wsW)if(f.w===w){wsW.delete(k);f.ng(0);}ng(0);},t=setTimeout(()=>{try{w.close();}catch(e){}bad();},12000);
     try{w=new WebSocket(WSU);}catch(e){bad();return;}
@@ -1329,7 +1329,7 @@ function wsOpen(){if(ws&&ws.readyState===1)return Promise.resolve(ws);if(wsP)ret
     w.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(_){return;}const f=wsW.get(m.i);if(f){wsW.delete(m.i);f.ok(m);}};});
   wsP.then(()=>{wsP=null;},()=>{wsP=null;wsB=Date.now()+Math.min(9e5,15e3*2**wsN++);});return wsP;}
 async function rkNet(p,b){try{const w=await wsOpen();clearTimeout(wsZ);return await new Promise((ok,ng)=>{const i=++wsI;wsW.set(i,{ok,ng,w});setTimeout(()=>{if(wsW.delete(i))ng(0);},20000);w.send(JSON.stringify({i,r:p,b:b||{}}));});}
-  catch(e){return {code:0,ok:false,why:rkBusy};}finally{clearTimeout(wsZ);wsZ=setTimeout(()=>{if(ws&&!wsW.size)ws.close();},40000);}}
+  catch(e){if(wsN>0&&NEWS&&Date.now()>=wsH)try{/* つなぎっぱなしが使えない所では、普通の通信で送る */const r=await fetch(WSU.replace('ws','http'),{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({r:p,b:b||{}})});if(r.ok)return await r.json();throw 0;}catch(_){wsH=Date.now()+6e4;}return {code:0,ok:false,why:rkBusy};}finally{clearTimeout(wsZ);wsZ=setTimeout(()=>{if(ws&&!wsW.size)ws.close();},40000);}}
 /* 順位表は1分使い回す */
 async function rkApi(p,b){const hot=b&&!b.lite&&!b.log&&(p==='top'||p==='daily')?p+JSON.stringify(b):'',o=hot&&rkHot.get(hot);if(o&&performance.now()-o.t<6e4)return o.x;const x=await rkNet(p,b);if(p==='game'||p==='name'||p==='daily'&&b&&b.log)rkHot.clear();if(hot&&x.ok)rkHot.set(hot,{t:performance.now(),x});return x;}
 const rkCode=l=>/三振/.test(l)?'k':/四球/.test(l)?'b':/ホームラン/.test(l)?'4':/三塁打/.test(l)?'3':/二塁打/.test(l)?'2':/安打/.test(l)?'1':'o';

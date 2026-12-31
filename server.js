@@ -132,6 +132,10 @@ const server = http.createServer((req, res) => {
   if (RANK_MOVED && pathname.startsWith('/godaseki/api/') && !pathname.endsWith('/gl3d')) {
     const st = pathname.endsWith('/status') || pathname.endsWith('/boot');
     res.sendDate = false;
+    if (pathname.endsWith('/game')) { // 前のページは断られると20秒ごとに送り直すので、10分待ってもらう
+      res.writeHead(429, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }).end('{"ok":false,"retry":600000}');
+      return;
+    }
     res.writeHead(st ? 200 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }).end(st ? '{"on":false}' : '{"ok":false,"why":"ページを開き直すと、ランキングが見られます"}');
     return;
   }
