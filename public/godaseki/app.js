@@ -1358,7 +1358,7 @@ const rkNext=m=>m.rank===1?'現在トップ':m.top?(m.rank>9?`ベストナイン
 /* 結果画面の一行: この試合で伸びた部門のうち、自己最多を更新中のもの、次に順位が高いもの */
 function rkPick(){if(!RK.me)return null;const L=RK.me.life,N=RK.me.now||{};const a=RK_C.filter(([c])=>c!=='top'&&L[c]&&(!RK.add||RK.add[c]>0)).map(([c,n,u])=>({...L[c],c,n,u,now:N[c]??L[c].v})).sort((x,y)=>(x.now<x.v)-(y.now<y.v)||x.rank-y.rank);return a[0]||null;}
 /* 到達点の順位は次の進路が分かってしまうので、結果画面には出さず引退の画面で出す */
-async function rkEnd(){const S=RES,b=$('rsRank');b.hidden=!RK.on;if(b.hidden)return;b.textContent='';if(rkShut()){b.textContent='ランキングは1/5に開幕';return;}if(!RK.name){const u=document.createElement('u');u.textContent='名前を決めて、ランキングに載せる';b.append(u);return;}
+async function rkEnd(){const S=RES,b=$('rsRank');b.hidden=!RK.on;if(b.hidden)return;b.textContent='';if(rkShut()){b.textContent='ランキングは1/3 24:00に開幕';return;}if(!RK.name){const u=document.createElement('u');u.textContent='名前を決めて、ランキングに載せる';b.append(u);return;}
   b.textContent=rkQ.length?'ランキングに記録しています…':'ランキングを見る';for(let i=0;i<600&&rkQ.length&&RES===S;i++){await new Promise(z=>setTimeout(z,1000));if(i===25&&RES===S)b.textContent='記録は残っています。あとで自動でランキングに載ります';}if(RES!==S||rkQ.length)return;const x=await rkApi('top',{span:'life',cat:'top',pid:RK.pid,lite:1});if(RES!==S)return;if(!x.ok||!x.me){b.textContent='ランキングを見る';return;}
   b.textContent=x.me.rank>9?'到達点 ':'ベストナイン入り ';const e=document.createElement('em');e.textContent=`${x.me.rank}位`;b.append(e,` ・ ${rkNext(x.me)}`);
   /* 9位以内でも、載っているのが前の人生の記録なら共有文には書かない */
@@ -1371,11 +1371,11 @@ function rkLine(){const b=$('rsRank');if(RES&&RES.day){dyLine();return;}if(RES&&
 /* ベストナインの守備位置: 1位から打ちそうな順。左翼・右翼は「左打ち・右打ち」の印と紛れるので英語の略 */
 const RK_POS=['DH','1B','LF','3B','RF','CF','2B','SS','C'];
 const pk=e=>e.k?` data-k="${escH(e.k)}"`:'';
-/* 2026年の締め切り後か。開幕は2027年1月5日0時(日本時間) */
-const SN=Date.UTC(2027,0,5)/864e5,rkShut=()=>dyToday()>DAY0;
+/* 2026年の締め切り後か。開幕は2027年1月4日0時(日本時間) */
+const SN=Date.UTC(2027,0,4)/864e5,rkShut=()=>dyToday()>DAY0;
 const SN_AT={DH:[83.5,90],'1B':[83.5,64],LF:[16.5,21],'3B':[16.5,64],RF:[83.5,21],CF:[50,9],'2B':[69,42],SS:[31,42],C:[50,90]};
 async function snShow(){const k=rkN,d=SN-dyToday(),B=$('rkBody');$('rkCat').innerHTML=$('rkLead').textContent='';$('rkPanel').classList.add('on','sn');$('rkPanel').classList.remove('t9');
-  $('rkMe').innerHTML=`<div class="snB"><strong>2027シーズン開幕</strong><i>${d>0?'1.5 <s>火</s> 0:00':'まもなく'}</i></div><div class="snC"><span>${d>0?`あと${d}日 ・ 全員ゼロから`:'全員ゼロから'}</span><button data-dy>今日の五打席は開催中</button></div>`;
+  $('rkMe').innerHTML=`<div class="snB"><strong>2027シーズン開幕</strong><i>${d>0?'1.3 <s>日</s> 24:00':'まもなく'}</i></div><div class="snC"><span>${d>0?`あと${d}日 ・ 全員ゼロから`:'全員ゼロから'}</span><button data-dy>今日の五打席は開催中</button></div>`;
   let x=store.get('aw26',null);if(!x||Date.now()-x.t>216e5){B.innerHTML='<p>読み込んでいます…</p>';x=await rkApi('awards',{pid:RK.pid});if(k!==rkN)return;if(!x.ok){B.innerHTML='<p></p>';B.firstChild.textContent=x.code===403?'2026年の結果を集計しています。少し待ってから、もう一度開いてください。':x.why;return;}store.set('aw26',{...x,t:Date.now()});}
   const av=e=>e.ab>0?(e.h/e.ab).toFixed(3).replace(/^0/,''):'',nm=e=>`<b${pk(e)} class="${e.me?'me':''}">${escH(e.name)}</b>`,king=(a,n,u)=>a.length?`<div class="snK"><span>${n}</span><i>${+a[0].v}<s>${a.length===1&&a[0].ab>0?`${+a[0].ab}打数<br>`:''}${u}</s></i>${a.map(nm).join('')}</div>`:'';
   B.innerHTML=`<h3 class="snH"><i>2026</i>年間表彰</h3><div class="snKs">${king(x.h,'安打王','安打')}${king(x.hr,'本塁打王','本')}</div><h4 class="snN">ベストナイン</h4><div class="snF"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M50 93 L-6 36 Q50 -34 106 36 Z"/><path class="d" d="M50 93 L22 64.500 Q50 26 78 64.500 Z"/><path class="l" d="M50 93 L-6 36 M50 93 L106 36 M-6 36 Q50 -34 106 36"/><path class="l" d="M50 90 L27 66.500 L50 43 L73 66.500 Z"/></svg>${x.nine.map((e,i)=>{const p=RK_POS[i],[l,t]=SN_AT[p];return `<div${pk(e)} class="${e.me?'me':''}" style="left:${l}%;top:${t}%;--i:${i}"><s>${p}</s><b>${escH(e.name)}</b><small>${av(e)} ${+e.hr}本</small></div>`;}).join('')}</div>`;B.scrollTop=0;}

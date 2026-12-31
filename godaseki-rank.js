@@ -528,7 +528,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
   }
   function top({ span, cat, pid, lite }) { // lite = 自分の順位だけでよいとき(表は送らない)
     if (!['week', 'life'].includes(span) || !(CATS.includes(cat) || (cat === 'top' && span === 'life'))) return fail(400, '部門が正しくありません');
-    if (shut()) return fail(403, '2026年のランキングは締め切りました。2027シーズンは1/5に開幕します');
+    if (shut()) return fail(403, '2026年のランキングは締め切りました。2027シーズンは1/3 24:00に開幕します');
     const rows = board(span, cat), id = okSecret(pid) ? idOf(pid) : null;
     let rank = 0;
     const list = lite ? [] : rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || cat === 'top' || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, k: r[0].slice(0, 8), name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
