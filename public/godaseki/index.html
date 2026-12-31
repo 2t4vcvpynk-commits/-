@@ -541,10 +541,10 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 (()=>{
 const DEV=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);// 手元で試すときだけ、確認用の入口を開ける
 {
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let cvOn=true;const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=0,H=0,F=400,DPR=1;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cvOn=true;
   F0=Math.min((H/2)/Math.tan(28*Math.PI/180),(W/2)/Math.tan(26*Math.PI/180));F=F0*(typeof camZoom==='number'?camZoom:1);}
 let F0=400,camZoom=1;
 addEventListener('resize',resize);resize();
@@ -1501,7 +1501,7 @@ function curTheme(){if(dyOn())return THEMES[DYC.th]||THEMES.night;if(pfOn())retu
 const AUTOTH=['river','pref','campus','night','mlb'];
 let skyKey='';function applySky(th){auTheme(th.au||th.key);const k=th.sky.join();if(k===skyKey)return;skyKey=k;document.body.style.background=`linear-gradient(${th.sky[0]} 0%,${th.sky[1]} 40%,${th.sky[2]} 55%,#0b1220 100%)`;}
 /* ---------- 3D (engine.js) ---------- */
-const glc=document.getElementById('g');let R3=null,GL3=false,holdV=0,holdT=0;
+let glc=document.getElementById('g');let R3=null,GL3=false,holdV=0,holdT=0;
 const strideAmt=now=>{const sw=G.swing,a=G.st==='pitch'?sm01((now-G.tRel-140)/130):0;return sw?Math.max(sm01((now-sw.t0)/(sw.dur||SWING)/.35),a):G.st==='pitch'?a:(G.st==='result'||G.st==='batted')?1:0;};
 function ballNow(now){if(G.st==='pitch'){const t=(now-G.tRel)/1000;return t<(G.mode==='sko'?G.pitch.plate.t:G.pitch.path.pts.length/3000)?ballAt(G.pitch.path,Math.max(0,t)):null;}
   if(G.st==='batted')return batPos(G.bat,now);return null;}
@@ -1515,18 +1515,29 @@ const pitchT=now=>dyOn()?dyPt(now):freeOn()?freeT(now):introOn(now)?Math.min(2.3
 /* 自分のユニフォーム: 進路ごとに替わる [胸の文字,帽子と文字の色,縁の色,縦縞,背番号,生地] */
 const TEAM={ichikun:['TOKYO','#0b1a4a','#c22a22',1,'68'],kid:['スターズ','#1c4f9c','#ffffff',0,'5'],zenkoku:['王者','#111318','#c9a23a',0,'4'],senior:['シニア','#7a1420','#ffffff',0,'5'],club:['クラブ','#1f6a4a','#ffffff',0,'7'],jhs:['中央中','#1c2f6b','#ffffff',0,'3'],kabe:['助っ人','#4a4f58','#ffffff',0,'99'],usa:['EAGLES','#8a1f2c','#f3e7c8',1,'24'],elite:['皇星','#4a0f1c','#ffffff',0,'4'],chuken:['青葉','#1d4a8c','#ffffff',0,'5'],shingaku:['学院','#3a2a5c','#ffffff',0,'6'],public:['県北','#1a5236','#ffffff',0,'5'],weak:['九人','#2b2e34','#ffffff',0,'9'],teiji:['定時制','#2a3f5e','#ffffff',0,'8'],nanshiki:['定時制','#2a3f5e','#d8b04a',0,'8'],koshien:['母校','#14204e','#ffffff',0,'5'],u18:['JAPAN','#12204c','#c22a22',1,'25'],samurai:['JAPAN','#12204c','#c22a22',1,'68'],usuniv:['STATE','#1f3f7a','#f0b83a',1,'24'],univ:['大学','#5a1420','#ffffff',0,'10'],chihou:['北大','#20603f','#ffffff',0,'25'],junkou:['準硬','#245a7c','#ffffff',0,'7'],senmon:['専門校','#2f3440','#e08a2c',0,'31'],shakai:['CITY','#0f3f6e','#e0b23a',1,'25'],indep:['ISLAND','#1f7a6c','#ffffff',1,'44'],kaigai:['SOL','#c8641e','#ffffff',1,'81'],crew:['CLUB','#4a2a6a','#ffffff',0,'33'],tryout:['','#26292f','#ffffff',0,'0'],ikusei:['TOKYO','#0b1a4a','#c22a22',1,'121'],farm:['TOKYO','#0b1a4a','#c22a22',1,'61'],minor:['OAKS','#2a5a38','#e8c64a',1,'70'],mlb:['BAY','#16294f','#d2572a',1,'68'],allstar:['STARS','#8a1822','#ffffff',1,'68'],ws:['BAY','#16294f','#d2572a',1,'68'],kusa:['日曜会','#b0531c','#ffffff',0,'4'],kasen:['','#5a5f52','#ffffff',0,'77','#d3cdbb'],yoru:['','#1a1b1f','#cfcfcf',0,'3','#2b2d33']};
 function batLook(){const t=G.mode==='career'&&!car.over?TEAM[UNI[car.node]]:null;if(!t)return null;const no=PF&&PF.num||t[4];return {key:UNI[car.node]+no,word:t[0]||' ',ink:t[1],hat:t[1],sock:t[1],ink2:t[2],pin:t[3],num:no,...(t[5]?{shirt:t[5],pants:t[5]}:{})};}
-const engineAPI={MAD_CUT,batDrop:()=>{if(!AC)return;const t=AC.currentTime;tone(t,430,300,.09,.12,'triangle',0);nb(t,.06,'bandpass',900,1.2,.22,0);tone(t+.2,390,300,.06,.05,'triangle',0);nb(t+.2,.04,'bandpass',800,1.2,.09,0);},canvas:glc,fenceD,FIELD,SKO_C:i=>SKO_C(i),G,opt,poster:()=>dyOn()?dyPoster():pfOn()?ppPoster():titleOn()&&!$('rkPanel').classList.contains('on')?ttlPoster():null,silh:()=>freeOn()&&!unlocked(FR.i),grade:()=>dyOn()?dyGrade(performance.now()):pfOn()?ppGrade():freeOn()?freeGrade(performance.now()):resOn()?[.36,.5]:titleOn()?titleGrade(performance.now()):null,cam:()=>dyOn()?dyCam(performance.now()):pfOn()?(ppTick(performance.now()),ppCam(performance.now())):freeOn()&&opt.mode==='game'?freeCam(performance.now()):resOn()?resCam(performance.now()):titleOn()?titleCam(performance.now()):introOn(performance.now())?introCam(performance.now()):cam,view:()=>dyOn()?{W,H,F:Math.min(H*1.4,W*2.9)}:pfOn()?ppView():({W,H,F:freeOn()?(opt.mode==='game'?Math.min(H*1.05,W*2.2):F):titleOn()?titleF():resOn()?H*1.22:introOn(performance.now())?Math.min(H*1.25,W*2.3):F}),isPitch:()=>isPitch(),theme:()=>curTheme(),get cageTheme(){return THEMES.cage},pscale:()=>LV().sc,pitcher:()=>LV(),batLook:()=>pfOn()||titleOn()&&PF&&(PF.num!==''||PF.uni!=='white')?ppLook():resOn()?RES.look:batLook(),mu:()=>pStats().mu,pt:pitchT,ball:ballNow,extra:now=>G.mode==='bc'&&G.fly?G.fly.filter(b=>now-b.t0<4000&&!(G.st==='batted'&&b===G.bat)).map(b=>batPos(b,now)).filter(Boolean):[],spin:spinNow,
+const engineAPI={MAD_CUT,batDrop:()=>{if(!AC)return;const t=AC.currentTime;tone(t,430,300,.09,.12,'triangle',0);nb(t,.06,'bandpass',900,1.2,.22,0);tone(t+.2,390,300,.06,.05,'triangle',0);nb(t+.2,.04,'bandpass',800,1.2,.09,0);},get canvas(){return glc},get tier(){return glTier},qp:store.get('qp',null),saveQp:q=>store.set('qp',q),fenceD,FIELD,SKO_C:i=>SKO_C(i),G,opt,poster:()=>dyOn()?dyPoster():pfOn()?ppPoster():titleOn()&&!$('rkPanel').classList.contains('on')?ttlPoster():null,silh:()=>freeOn()&&!unlocked(FR.i),grade:()=>dyOn()?dyGrade(performance.now()):pfOn()?ppGrade():freeOn()?freeGrade(performance.now()):resOn()?[.36,.5]:titleOn()?titleGrade(performance.now()):null,cam:()=>dyOn()?dyCam(performance.now()):pfOn()?(ppTick(performance.now()),ppCam(performance.now())):freeOn()&&opt.mode==='game'?freeCam(performance.now()):resOn()?resCam(performance.now()):titleOn()?titleCam(performance.now()):introOn(performance.now())?introCam(performance.now()):cam,view:()=>dyOn()?{W,H,F:Math.min(H*1.4,W*2.9)}:pfOn()?ppView():({W,H,F:freeOn()?(opt.mode==='game'?Math.min(H*1.05,W*2.2):F):titleOn()?titleF():resOn()?H*1.22:introOn(performance.now())?Math.min(H*1.25,W*2.3):F}),isPitch:()=>isPitch(),theme:()=>curTheme(),get cageTheme(){return THEMES.cage},pscale:()=>LV().sc,pitcher:()=>LV(),batLook:()=>pfOn()||titleOn()&&PF&&(PF.num!==''||PF.uni!=='white')?ppLook():resOn()?RES.look:batLook(),mu:()=>pStats().mu,pt:pitchT,ball:ballNow,extra:now=>G.mode==='bc'&&G.fly?G.fly.filter(b=>now-b.t0<4000&&!(G.st==='batted'&&b===G.bat)).map(b=>batPos(b,now)).filter(Boolean):[],spin:spinNow,
   target:()=>{const done=G.pitch&&(G.st==='pitch'||G.st==='result'||G.st==='batted')&&performance.now()>G.tRel+120;return done?{x:G.pitch.plate.x,y:G.pitch.plate.y}:PG.tgt;},
   batter:now=>{if(pfOn())return ppBatter(now);if(freeOn())return {sw:null,L:0,S:0,aim:STANCE,hold:0,p:-1,mu:0,guide:0,lh:lhb()};if(resOn())return resBatter(now);if(titleOn())return titleBatter(now);const d=Math.min(.05,(now-holdT)/1000);holdT=now;const want=drag&&G.st==='ready'&&!G.swing?1:0;holdV+=(want-holdV)*Math.min(1,d*9);const sw=G.swing;
     return {sw,L:sw?(sw.L0??1):loadAmt(now),S:strideAmt(now),aim:sw?sw.aim:STANCE,hold:holdV,p:sw?(now-sw.t0)/sw.dur:-1,mu:G.mode==='career'?plStats().mu:0,guide:!isPitch()&&live()&&opt.guide!==false?(drag?1:.45):0,lh:lhb()};}};
-(async()=>{try{if(!window.THREE||!window.makeEngine)throw 'lib';const [B]=await Promise.all([fetch('body.json').then(r=>{if(!r.ok)throw r.status;return r.json()}),document.fonts?Promise.race([Promise.all([document.fonts.load('700 40px Oswald'),document.fonts.load('900 40px "Zen Kaku Gothic New"','目')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]):0]);
-  R3=window.makeEngine(engineAPI,B);if(DEV)window.__R3=R3;GL3=true;document.body.classList.add('gl');try{ttlT=performance.now();R3.render(ttlT);}catch(e){}}catch(e){console.error('3D init failed',e);glc.style.display='none';}bootEnd();})();
+/* 3Dの準備。通信の失敗や描画の中断では簡易表示に落とさず、作り直して3Dに戻す */
+let glTier=0,GLB=false,glTry=0,glBody=null;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const glHook=()=>glc.addEventListener('webglcontextlost',e=>{if(e.target===glc)glRebuild();});
+async function getBody(){for(let i=0;;i++){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{const r=await fetch('body.json',{signal:c.signal});if(!r.ok)throw r.status;return await r.json();}catch(e){if(i>=4)throw e;await wait(600*(i+1));}finally{clearTimeout(t);}}}
+/* three.jsやengine.jsの読み込みが失敗していたら、もう一度取りに行く */
+async function getLib(){for(const [k,q] of [['THREE','three.min.js'],['makeEngine','engine.js']])for(let i=0;!window[k];i++){if(i>=4)throw 'lib';await wait(500*i);const o=[...document.scripts].find(x=>x.src.includes(q));await new Promise(r=>{const n=document.createElement('script');n.src=o.src.split('?')[0]+'?r='+Date.now();n.onload=n.onerror=r;document.head.append(n);});}}
+function newCanvas(){const n=glc.cloneNode(false);n.style.cssText='';glc.replaceWith(n);glc=n;glHook();}
+async function glMake(){for(let i=0;;i++){try{const old=R3;R3=null;if(old)try{old.kill();}catch(e){}const n=window.makeEngine(engineAPI,glBody);R3=n;if(DEV)window.__R3=R3;R3.render(performance.now());if(R3.lost())throw 'lost';return;}catch(e){console.error('3D init failed',e);if(i>=4)throw e;glTier=Math.min(2,glTier+1);await wait(500*(i+1));while(document.hidden)await wait(400);newCanvas();}}}
+async function glRebuild(){if(GLB||!GL3)return;GLB=true;glTier=Math.min(2,glTier+1);if(++glTry>12){glOff();GLB=false;return;}$('load').textContent='画面を準備しています…';$('load').hidden=false;
+  try{await wait(250);while(document.hidden)await wait(300);newCanvas();await glMake();if(['ready','windup','pitch'].includes(G.st)&&!$('menu').classList.contains('on')&&!isPitch())nextPitch();}catch(e){glOff();}$('load').hidden=true;GLB=false;}
+function glOff(){GL3=false;glc.style.display='none';}
+glHook();
+(async()=>{try{const [,B]=await Promise.all([getLib(),getBody(),document.fonts?Promise.race([Promise.all([document.fonts.load('700 40px Oswald'),document.fonts.load('900 40px "Zen Kaku Gothic New"','目')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]):0]);
+  glBody=B;ttlT=performance.now();await glMake();GL3=true;document.body.classList.add('gl');ttlT=performance.now();}catch(e){console.error('3D init failed',e);glOff();}bootEnd();})();
 function bootEnd(){if(!document.body.classList.contains('boot'))return;$('load').hidden=true;document.body.classList.remove('boot');titleGo();}
-/* 読み込みが止まった場合だけ、簡易表示で遊べるようにする */setTimeout(()=>bootEnd(),20000);
-glc.addEventListener('webglcontextlost',e=>{e.preventDefault();GL3=false;glc.style.display='none';});
+setTimeout(()=>{if(document.body.classList.contains('boot'))$('load').textContent='通信に時間がかかっています…';},15000);/* それでも進まないときだけ、簡易表示で遊べるようにする */setTimeout(()=>bootEnd(),90000);
 /* ---------- loop ---------- */
 let prevBall=null,glErr=0;
-function frame(){const now=performance.now();hrTick(now);ffTick(now);flipUI(now);drawOvr(now);if(G.introB&&!introOn(now))endIntro();if(G.mode==='bc'&&G.st==='ready'&&$('menu').classList.contains('on'))G.tW=now+900;{const zt=isPitch()&&G.st!=='batted'?(W>H?2.4:3.1):hrSlow(now)&&!calm.matches?1.22:1;camZoom+=(zt-camZoom)*(Math.abs(zt-camZoom)<.01?1:.12);F=F0*(madCut(now)?2.45:camZoom);}
+function frame(){if(GLB){requestAnimationFrame(frame);return;}const now=performance.now();hrTick(now);ffTick(now);flipUI(now);drawOvr(now);if(G.introB&&!introOn(now))endIntro();if(G.mode==='bc'&&G.st==='ready'&&$('menu').classList.contains('on'))G.tW=now+900;{const zt=isPitch()&&G.st!=='batted'?(W>H?2.4:3.1):hrSlow(now)&&!calm.matches?1.22:1;camZoom+=(zt-camZoom)*(Math.abs(zt-camZoom)<.01?1:.12);F=F0*(madCut(now)?2.45:camZoom);}
   if(G.st==='ready'&&now>=G.tW){G.st='windup';G.tW=now;G.tRel=now+(G.mode==='bc'?1000:(G.pitch&&G.pitch.tmp||(LV().tempo?rnd(...LV().tempo):REL_T))*1000);if(G.mode==='bc')auMachine(G.tRel);}
   if(G.st==='pitch'&&isPitch()){const t=(now-G.tRel)/1000;
     if(G.mode==='sko'){if(t>=G.pitch.plate.t)skoResolve();}
@@ -1550,6 +1561,7 @@ function frame(){const now=performance.now();hrTick(now);ffTick(now);flipUI(now)
   if(G.st==='result'&&now>=G.tEnd)nextPitch();madCamTick(now);
   if(G.st==='ready'||G.st==='windup'||G.st==='paim'||G.st==='pwind'){const CB=camBase();cam.yaw+=(CB.yaw-cam.yaw)*.15;cam.pitch+=(CB.pitch-cam.pitch)*.15;}
 
+  /* 3Dのときは上に重ねる2Dの画面を使わないので、小さくして重ね合わせの負担をなくす */{const n=!GL3||isPitch()||G.mode==='sko';if(n!==cvOn){cvOn=n;cv.width=n?W*DPR:1;cv.height=n?H*DPR:1;}}
   ctx.setTransform(DPR,0,0,DPR,0,0);
   const pt=G.st==='pwind'?Math.min(.9,(now-G.tHold)/1000*1.5):G.st==='windup'?(now-G.tW)/1000:(G.st==='ready'||G.st==='title'||G.st==='paim'||G.st==='skoEnd')?0:Math.min(KF[4].t,REL_T+(now-G.tRel)/1000);
   let curBall=null,prevBall=null;
@@ -1557,7 +1569,7 @@ function frame(){const now=performance.now();hrTick(now);ffTick(now);flipUI(now)
   if(G.st==='batted'){const t=(now-G.bat.t0)/1000;const bb=G.bat;const pos=tt=>{if(bb.tNet!=null&&tt>bb.tNet){const q=bPos(bb.b,bb.tNet),u=tt-bb.tNet;return [q[0],Math.max(.04,q[1]-4.9*u*u),q[2]]}return bPos(bb.b,tt)};
     if(t<=bb.endT+.05||bb.b.hr){curBall=pos(t);prevBall=pos(Math.max(0,t-.016));}}
   if(!GL3&&document.body.classList.contains('boot')){requestAnimationFrame(frame);return;}
-  if(GL3){ctx.clearRect(0,0,W,H);applySky(G.mode==='bc'||G.mode==='sko'?THEMES.cage:curTheme());try{R3.render(now);}catch(e){console.error(e);if(++glErr>30){GL3=false;glc.style.display='none';}}drawSkoNums();}
+  if(GL3){if(cvOn)ctx.clearRect(0,0,W,H);applySky(G.mode==='bc'||G.mode==='sko'?THEMES.cage:curTheme());/* 進路図は不透明なので、その裏の球場は描かない */if(!$('mapPanel').classList.contains('on'))try{R3.render(now);}catch(e){console.error(e);if(++glErr>30){glErr=0;glRebuild();}}drawSkoNums();}
   else{if(G.mode==='bc')drawCage(now);else{drawScene();drawFielders();}
   if(G.mode!=='bc')drawPitcher(Math.max(0,pt));}
   if(curBall&&!GL3)drawBall(...curBall,...prevBall);
