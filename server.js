@@ -35,7 +35,7 @@ const squeeze = {
   br: (b) => new Promise((ok, ng) => zlib.brotliCompress(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: b.length } }, (e, r) => (e ? ng(e) : ok(r)))),
   gzip: (b) => new Promise((ok, ng) => zlib.gzip(b, { level: 6 }, (e, r) => (e ? ng(e) : ok(r)))),
 };
-async function sendFile(req, res, file, { key = file, change = null } = {}) {
+async function sendFile(req, res, file, { key = file, change = null, keep = false } = {}) {
   const type = MIME[path.extname(file)] || 'application/octet-stream';
   // the prop models and the home kit are large and only change with a deploy: let the browser keep them for a day
   const cache = /\.(glb|mp3|webp|bin|gz)$/.test(file) || file.startsWith(THREE_DIR) ? 'public, max-age=86400' : 'no-cache';
@@ -56,7 +56,9 @@ async function sendFile(req, res, file, { key = file, change = null } = {}) {
       if (packed.size > 300) packed.clear();
       packed.set(key, p);
     }
-    const head = { 'Content-Type': type, 'Cache-Control': cache, ETag: p.etag, Vary: 'Accept-Encoding' };
+    // 印と中身が合うときだけ長く持たせる(入れ替え中に古い中身が残らないように)
+    const fixed = keep && (p.hex ??= crypto.createHash('sha1').update(p.raw).digest('hex').slice(0, 8)) === keep;
+    const head = { 'Content-Type': type, 'Cache-Control': fixed ? 'public, max-age=31536000, immutable' : cache, ETag: p.etag, Vary: 'Accept-Encoding' };
     if (same(p.etag)) { res.writeHead(304, head).end(); return; }
     const want = String(req.headers['accept-encoding'] || ''), enc = /\bbr\b/.test(want) ? 'br' : /\bgzip\b/.test(want) ? 'gzip' : null;
     let body = p.raw;
@@ -70,13 +72,13 @@ async function sendFile(req, res, file, { key = file, change = null } = {}) {
     res.end('Not found');
   }
 }
-function serveFile(req, res, baseDir, rel) {
+function serveFile(req, res, baseDir, rel, keep = false) {
   const file = path.normalize(path.join(baseDir, rel));
   if (!file.startsWith(baseDir + path.sep)) {
     res.writeHead(403).end();
     return;
   }
-  sendFile(req, res, file);
+  sendFile(req, res, file, { keep });
 }
 
 // 人生五打席のランキング(環境変数がなければ動かない)
@@ -125,7 +127,8 @@ const server = http.createServer((req, res) => {
     sendFile(req, res, path.join(PUBLIC_DIR, 'godaseki', 'index.html'), { key: 'godaseki@' + origin, change: (html) => html.replaceAll('__ORIGIN__', origin) });
     return;
   }
-  serveFile(req, res, PUBLIC_DIR, pathname.slice(1));
+  // ?v=中身の印 が付いた人生五打席のファイルは、2回目から取りに来なくてよい
+  serveFile(req, res, PUBLIC_DIR, pathname.slice(1), pathname.startsWith('/godaseki/') && url.searchParams.get('v'));
 });
 
 // ---- ルーム管理 ----
@@ -312,6 +315,9 @@ setInterval(() => {
   }
 }, 20000);
 
+// Renderの中継は接続を使い回す。Nodeの初期値(5秒)で先に切ると、ときどき502になる
+server.keepAliveTimeout = 120000;
+server.headersTimeout = 125000;
 server.listen(PORT, () => {
   console.log(`KOBUSHI 3D サーバー起動: http://localhost:${PORT}`);
   console.log(`ワンオペ食堂: http://localhost:${PORT}/onope/`);

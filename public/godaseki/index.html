@@ -535,7 +535,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 </div>
 
 <script src="/vendor/three/three.min.js"></script>
-<script src="engine.js"></script>
+<script src="engine.js?v=892a4098"></script>
 <script>
 /* 全体を関数で包み、ブラウザの開発画面から中の変数や関数に触れないようにする */
 (()=>{
@@ -1522,7 +1522,7 @@ const engineAPI={MAD_CUT,batDrop:()=>{if(!AC)return;const t=AC.currentTime;tone(
 /* 3Dの準備。通信の失敗や描画の中断では簡易表示に落とさず、作り直して3Dに戻す */
 let glTier=0,GLB=false,glTry=0,glBody=null;const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const glHook=()=>glc.addEventListener('webglcontextlost',e=>{if(e.target===glc)glRebuild();});
-async function getBody(){for(let i=0;;i++){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{const r=await fetch('body.json',{signal:c.signal});if(!r.ok)throw r.status;return await r.json();}catch(e){if(i>=4)throw e;await wait(600*(i+1));}finally{clearTimeout(t);}}}
+async function getBody(){for(let i=0;;i++){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{const r=await fetch('body.json?v=146f833c',{signal:c.signal});if(!r.ok)throw r.status;return await r.json();}catch(e){if(i>=4)throw e;await wait(600*(i+1));}finally{clearTimeout(t);}}}
 /* three.jsやengine.jsの読み込みが失敗していたら、もう一度取りに行く */
 async function getLib(){for(const [k,q] of [['THREE','three.min.js'],['makeEngine','engine.js']])for(let i=0;!window[k];i++){if(i>=4)throw 'lib';await wait(500*i);const o=[...document.scripts].find(x=>x.src.includes(q));await new Promise(r=>{const n=document.createElement('script');n.src=o.src.split('?')[0]+'?r='+Date.now();n.onload=n.onerror=r;document.head.append(n);});}}
 function newCanvas(){const n=glc.cloneNode(false);n.style.cssText='';glc.replaceWith(n);glc=n;glHook();}
