@@ -442,9 +442,6 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     o.th = word(pf.th, { dome: 11, mlb: 14 }, 'night');
     o.num = typeof pf.num === 'string' && /^\d{1,2}$/.test(pf.num) ? pf.num : '';
     for (const k of ['po', 'ly', 'ft', 'co', 'fi', 'gr']) o[k] = Number.isInteger(pf[k]) && pf[k] >= 0 && pf[k] < 20 ? pf[k] : 0;
-    // 打撃フォーム(kf=構え ff=フォロースルー)。天秤は一軍、膝つきはメジャーに行った人だけ
-    o.kf = Number.isInteger(pf.kf) && pf.kf >= 0 && pf.kf < 7 && !(pf.kf === 5 && lv < 11) ? pf.kf : 0;
-    o.ff = Number.isInteger(pf.ff) && pf.ff >= 0 && pf.ff < 5 && !(pf.ff === 4 && lv < 14) ? pf.ff : 0;
     o.an = Number.isFinite(pf.an) ? Math.round((pf.an % 6.2832) * 100) / 100 : null;
     if (JSON.stringify(p.pf) !== JSON.stringify(o)) { p.pf = o; dirty.add(id); }
     return { code: 200, body: { ok: true } };
