@@ -108,12 +108,24 @@ function clearArm(sol,sh,L1,last,lim){const n=sol.n,ax=sol.E.clone().sub(sh),al=
   let b=0,m=1e9;for(let i=-13;i<=13;i++){const c=cost(i*.2);if(c<m){m=c;b=i*.2;}}for(let st=.1;st>.01;st*=.5){const l=cost(b-st),u=cost(b+st);if(l<m){m=l;b-=st;}else if(u<m){m=u;b+=st;}}
   if(last)b=prev+clamp(wrapA(b-prev),-lim,lim);
   sol.p=sol.p.clone().multiplyScalar(Math.cos(b)).addScaledVector(q,Math.sin(b));sol.E=C.addScaledVector(sol.p,h);return b;}
+let GIRL=null;function mkGirl(B){const I=B.info,J={},H2={},R2={};for(const k in I.joints)J[k]=v(...I.joints[k]);
+  for(const s of 'LR'){const h=I.hand[s];H2[s]={wr:v(...h.wr),fd:v(...h.fd),pn:v(...h.pn),lat:v(...h.lat),grip:v(...h.grip)};H2[s].q=frame(H2[s].lat,H2[s].fd).invert();H2[s].off=H2[s].grip.clone().sub(H2[s].wr);
+    const L=(a,b,c,p)=>({u:b.clone().sub(a),f:c.clone().sub(b),L1:a.distanceTo(b),L2:b.distanceTo(c),qu:frame(b.clone().sub(a),p).invert(),qf:frame(c.clone().sub(b),p).invert()});
+    const a=J['uarm'+s],b=J['farm'+s],c=J['hand'+s];R2['a'+s]=L(a,b,c,perp(b.clone().sub(a),c.clone().sub(a)));R2['l'+s]=L(J['thigh'+s],J['shin'+s],J['foot'+s],v(0,0,1));}
+  GIRL={I,J,H:H2,R:R2,geo:bodyGeo(B.hi),dy:J.pelvis.y-JR.pelvis.y};}
+function asGirl(f){const P=[[INFO,GIRL.I],[JR,GIRL.J],[HD,GIRL.H],[REST,GIRL.R]],old=P.map(([a])=>({...a}));P.forEach(([a,b])=>Object.assign(a,b));try{return f();}finally{P.forEach(([a],i)=>Object.assign(a,old[i]));}}
+/* 前髪の横の束と、帽子の後ろから出るポニーテール */
+function girlHair(o,c){const m=new T.MeshStandardMaterial({color:c||'#1b120c',roughness:.55}),g=new T.SphereGeometry(1,16,12);for(const [x,y,z,a,b,d,r] of [[0,1.690,-.092,.030,.030,.030,0],[0,1.612,-.122,.037,.085,.033,.16],[0,1.500,-.128,.031,.090,.027,-.04],[0,1.412,-.120,.017,.055,.016,-.10],[.0985,1.648,.060,.0065,.052,.013,-.06],[-.0985,1.648,.060,.0065,.052,.013,-.06]]){const h=new T.Mesh(g,m);h.castShadow=true;o.g.add(h);o.att.push([h,'head',new M4().compose(v(x,y,z),qX(r),v(a,b,d))]);}}
 class Human{
   constructor(st,lod='hi'){this.st=st;this.g=new T.Group();this.mat=bodyMat(st);
     this.bones=BN.map(()=>{const b=new T.Bone();b.matrixAutoUpdate=false;b.matrixWorldAutoUpdate=false;return b;});
-    this.sk=new T.Skeleton(this.bones,BN.map(()=>new M4()));this.mesh=new T.SkinnedMesh(GEO[lod],this.mat);this.mesh.bind(this.sk,new M4());this.mesh.frustumCulled=false;this.mesh.castShadow=lod==='hi';this.mesh.receiveShadow=lod==='hi';this.g.add(this.mesh);
+    this.sk=new T.Skeleton(this.bones,BN.map(()=>new M4()));this.mesh=new T.SkinnedMesh(st.girl&&GIRL?GIRL.geo:GEO[lod],this.mat);this.mesh.bind(this.sk,new M4());this.mesh.frustumCulled=false;this.mesh.castShadow=lod==='hi';this.mesh.receiveShadow=lod==='hi';this.g.add(this.mesh);
     this.M={};BN.forEach((n,i)=>this.M[n]=this.bones[i].matrixWorld);
-    this.att=[];if(st.hat){const h=headgear(st);this.g.add(h);this.att.push([h,'head',null]);}
+    this.att=[];const gl=st.girl&&GIRL;if(gl){girlHair(this,st.hair);const o=this.mat.onBeforeCompile;this.mat.onBeforeCompile=s=>{asGirl(()=>o(s));/* 顔: 眉と唇の位置と細さ、大きめの瞳、耳にかかる髪と前髪 */const q=(a,b)=>{if(!s.fragmentShader.includes(a))console.error('girl shader',a);s.fragmentShader=s.fragmentShader.replace(a,b);};
+      q('*(1.-ear);c=mix(c,cH*(.7+st),h);','*(1.-ear);h=max(h,smoothstep(.052,.040,p.z+(st-.5)*.01)*smoothstep(1.588,1.606,p.y+(st-.5)*.02));h=max(h,smoothstep(1.727,1.731,p.y+sin(p.x*210.)*.004+abs(p.x)*.05)*step(.04,p.z));c=mix(c,cH*(.7+st),h);');
+      q('float bx=abs(abs(p.x)-.034);float br=(1.-smoothstep(.017,.024,bx))*(1.-smoothstep(.002,.005,abs(p.y-1.7315+bx*.12)))','float bx=abs(abs(p.x)-.040);float br=(1.-smoothstep(.010,.018,bx))*(1.-smoothstep(.0008,.0030,abs(p.y-1.7165+bx*bx*14.)))');q('br*.85','br*.55*(1.-h)');
+      q('float lip=(1.-smoothstep(.018,.026,abs(p.x)))*(1.-smoothstep(.003,.009,abs(p.y-1.6385)))*step(.1,p.z);c=mix(c,c*vec3(1.02,.68,.66),lip*.7);','float lip=(1.-smoothstep(.013,.020,abs(p.x)))*(1.-smoothstep(.003,.007,abs(p.y-1.6275)))*step(.1,p.z);c=mix(c,c*vec3(1.08,.70,.70),lip*.75);float ck=length(vec2(abs(p.x)-.052,(p.y-1.652)*1.25));c=mix(c,c*vec3(1.08,.86,.84),(1.-smoothstep(.008,.026,ck))*step(.05,p.z)*.55);');
+      q('smoothstep(.0068,.0074,','smoothstep(.0088,.0096,');};this.mat.customProgramCacheKey=()=>'bodyg';}if(st.hat){const h=headgear(st);this.g.add(h);this.att.push([h,'head',gl?new M4().makeTranslation(HC.x,HC.y,HC.z).multiply(new M4().makeScale(1.115,1.03,1.075)).multiply(new M4().makeTranslation(-HC.x,-HC.y,-HC.z)):null]);}
     if(st.mask){const h=catMask(st);this.g.add(h);this.att.push([h,'head',null]);}
     if(st.mitt){const h=new T.Mesh(st.mitt==='c'?MITT_C:MITT_F,gloveMat(st.mittC||'#7a4420'));h.castShadow=lod==='hi';this.g.add(h);const H=st.lefty?HD.R:HD.L;
       const B=new M4().makeBasis(H.lat,H.fd,H.pn).setPosition(H.wr);this.att.push([h,st.lefty?'handR':'handL',B]);}
@@ -468,7 +480,7 @@ const freeObj=(g,keepG)=>g.traverse(o=>{if(o.geometry&&!keepG.has(o.geometry))o.
 const KEEPM=new Set();let swN=0,keepG=null;
 function sweep(){swN++;for(const k in H)if(H[k].used)H[k].seen=swN;if(swN%10)return;if(!keepG)keepG=new Set([GEO.hi,GEO.lo,MITT_C,MITT_F]);
   for(const pre of ['p_','bat_','foe_','pitP_']){const L=Object.keys(H).filter(k=>k.startsWith(pre)&&!H[k].used).sort((a,b)=>(H[b].seen||0)-(H[a].seen||0)).slice(3);for(const k of L){const h=H[k];dark(h,false);scene.remove(h.g);const ms=new Set();h.g.traverse(o=>{if(o.material)ms.add(o.material);});for(let i=allMats.length-1;i>=0;i--)if(ms.has(allMats[i]))allMats.splice(i,1);freeObj(h.g,keepG);delete H[k];}}}
-const H={};const hum=(k,st,lod)=>{if(!H[k]){H[k]=new Human(st,lod);H[k].g.traverse(o=>{if(o.material&&'envMapIntensity' in o.material){allMats.push(o.material);o.material.envMapIntensity=LT?LT.env:1;}});}H[k].used=true;return H[k];};
+const H={};const hum=(k,st,lod)=>{if(!H[k]){if(st.girl&&GIRL){const h=H[k]=asGirl(()=>new Human(st,lod)),p=h.pose.bind(h);h.pose=(s,k=1,mu=0)=>asGirl(()=>p({...s,P:s.P.clone().add(v(0,GIRL.dy*k,0))},k,mu));}else H[k]=new Human(st,lod);H[k].g.traverse(o=>{if(o.material&&'envMapIntensity' in o.material){allMats.push(o.material);o.material.envMapIntensity=LT?LT.env:1;}});}H[k].used=true;return H[k];};
 /* interpolation of key poses (non-uniform cubic Hermite) */
 function track(keys){const n=keys.length,D0=keys[0][1].length,m=keys.map((k,i)=>{const a=keys[Math.max(0,i-1)],b=keys[Math.min(n-1,i+1)],dt=(b[0]-a[0])||1;return (i===0||i===n-1)?new Array(D0).fill(0):k[1].map((x,j)=>{const s=(b[1][j]-a[1][j])/dt,p=(x-a[1][j])/(k[0]-a[0]),q=(b[1][j]-x)/(b[0]-k[0]);return p*q<=0?0:Math.sign(s)*Math.min(Math.abs(s),3*Math.abs(p),3*Math.abs(q));});});
   return t=>{if(t<=keys[0][0])return keys[0][1];if(t>=keys[n-1][0])return keys[n-1][1];let i=0;while(t>keys[i+1][0])i++;const h=keys[i+1][0]-keys[i][0],u=(t-keys[i][0])/h,u2=u*u,u3=u2*u;return keys[i][1].map((x,j)=>(2*u3-3*u2+1)*x+(u3-2*u2+u)*h*m[i][j]+(-2*u3+3*u2)*keys[i+1][1][j]+(u3-u2)*h*m[i+1][j]);};}
@@ -718,8 +730,9 @@ function frameR(now){const G=api.G,cam=api.cam(),{W,H:HH,F}=api.view();const bc=
   sky.position.copy(camera.position);skyU.t.value=T0;crowdU.t.value=T0;const hot=G.st==='batted'||G.st==='result'?(G.res&&G.res.cls==='hr'?1:G.res&&G.res.cls==='hit'?.75:.18):.12;crowdU.ex.value+=(hot-crowdU.ex.value)*Math.min(1,dt*3);
   for(const k in H)H[k].used=false;nb=0;const dirs=LT.night?[key.userData.d,...fills.filter(l=>l.visible).map(l=>l.position.clone().normalize())]:[key.userData.d];
   const bp=o=>o?v(o[0],o[1],-o[2]):null;const pt=api.pt(now),bpos=bp(api.ball(now)),vis=G.st!=='title';
+  if(!GIRL&&api.girl){const b=api.girl();if(b)mkGirl(b);}
   /* pitcher */
-  let relGrip=null;if(G.mode!=='bc'){const k=pitchMode?1:api.pscale(),pd=api.pitcher(),form=pitchMode?'':pd.form,lefty=!pitchMode&&!!pd.lefty,pst=pitchMode?ST.pitP:pstyle(pd),h=hum(pitchMode?'pitP':'p_'+pd.id,pst);const flat=G.mode==='sko';let s=pitcherSpec(Math.max(0,pt),k,flat,null,form);const md=!pitchMode&&G.st==='result'&&G.mad,mw=md?(now-md.t0)/1000-api.MAD_CUT:-1,rx=mw>=0?md.r:null;if(rx)s=reactSpec(s,mw,k,rx,lefty?-1:1);if(lefty)s=mirror(s);if(pt<=0){const br=Math.sin(T0*1.6)*.006;s.hL.g.y+=br;s.hR.g.y+=br;}
+  let relGrip=null;if(G.mode!=='bc'){const k=pitchMode?1:api.pscale(),pd=api.pitcher(),form=pitchMode?'':pd.form,lefty=!pitchMode&&!!pd.lefty,pst=pitchMode?ST.pitP:pstyle(pd),h=hum(pitchMode?'pitP':'p_'+pd.id+(pst.girl&&GIRL?'_g':''),pst);const flat=G.mode==='sko';let s=pitcherSpec(Math.max(0,pt),k,flat,null,form);const md=!pitchMode&&G.st==='result'&&G.mad,mw=md?(now-md.t0)/1000-api.MAD_CUT:-1,rx=mw>=0?md.r:null;if(rx)s=reactSpec(s,mw,k,rx,lefty?-1:1);if(lefty)s=mirror(s);if(pt<=0){const br=Math.sin(T0*1.6)*.006;s.hL.g.y+=br;s.hR.g.y+=br;}
     dark(h,!!(api.silh&&api.silh()));const r=h.pose(s,k,pitchMode?api.mu():pd.mu||0);relGrip=(lefty?s.hL:s.hR).g;gloveFx(h,mw,rx==='fight',k);if(LT.night)blob(r.P.x,r.P.z,.3,dirs.slice(1),1.5*k,flat?.012:.02);
     if(pt>1.28&&pt<1.36&&!strikeDone){strikeDone=true;puff(0,.14,-16.95,9,.6,.12,.35);}if(pt<1)strikeDone=false;}
   /* batter */
