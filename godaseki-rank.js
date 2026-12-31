@@ -97,7 +97,7 @@ export function merge(a, b) {
   if (!a || !b) return a || b;
   const [x, y] = a.t >= b.t ? [a, b] : [b, a]; // x = 新しいほう
   const p = { ...x, best: { ...x.best }, ba: { ...x.ba }, ...(x.pf || y.pf ? { pf: x.pf || y.pf } : {}) };
-  if (x.aw || y.aw) p.aw = { hb: Math.min(x.aw?.hb || 9, y.aw?.hb || 9) };
+  if (x.aw || y.aw) { p.aw = { ...x.aw }; for (const k in y.aw || {}) p.aw[k] = Math.min(p.aw[k] || 9, y.aw[k]); }
   if (x.hi || y.hi) { p.hi = { ...x.hi }; for (const k in y.hi || {}) p.hi[k] = Math.min(p.hi[k] || Infinity, y.hi[k]); }
   if (x.hy || y.hy) { p.hy = { ...x.hy }; for (const n in y.hy || {}) { p.hy[n] = { ...p.hy[n] }; for (const k in y.hy[n]) p.hy[n][k] = Math.min(p.hy[n][k] || Infinity, y.hy[n][k]); } }
   for (const k of CATS) if ((y.best?.[k] || 0) > (p.best[k] || 0)) { p.best[k] = y.best[k]; if (y.ba?.[k]) p.ba[k] = y.ba[k]; }
@@ -427,18 +427,23 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
       });
     }
   }
-  /** 初日(蛇塚)の順位が決まったら、1〜9位(同率を含む)の人に印を残す。一度渡したら取り上げない。
+  /** 限定称号の日: [1位にもらう印, 2〜9位にもらう印]。印の名前は称号の画面と合わせる */
+  const PRIZE = new Map([[DAY0, ['hb', 'hb']], [DAY0 + 1, ['f1', 'mg']], [DAY0 + 2, ['f2', 'mg']], [DAY0 + 3, ['f3', 'mg']]]);
+  /** その日の順位が決まったら、1〜9位(同率を含む)の人に印を残す。一度渡したら取り上げない。同じ印は1人1つ。
       0時をまたいで打ち終えた人の分は1時まで届くので、少し後まで見直す */
-  let awDone = false;
+  const awDone = new Set();
   function award() {
-    const t = now() + 9 * 3600e3 - (DAY0 + 1) * 864e5;
-    if (!ready || t < 0 || awDone || !days.get(DAY0)?.size) return;
-    for (const r of dayBoard(DAY0)) {
-      if (r.rank > 9) break;
-      const p = players.get(r.id);
-      if (!(p.aw?.hb <= r.rank)) { p.aw = { ...p.aw, hb: Math.min(p.aw?.hb || 9, r.rank) }; dirty.add(r.id); log(`[蛇塚の称号] ${r.rank}位 ${p.n} ${r.v}塁 ${r.far}m`); }
+    if (!ready) return;
+    for (const [day, [first, sub]] of PRIZE) {
+      const t = now() + 9 * 3600e3 - (day + 1) * 864e5;
+      if (t < 0 || awDone.has(day) || !days.get(day)?.size) continue;
+      for (const r of dayBoard(day)) {
+        if (r.rank > 9) break;
+        const p = players.get(r.id), k = r.rank === 1 ? first : sub;
+        if (!(p.aw?.[k] <= r.rank)) { if (!p.aw?.[k]) log(`[限定称号 ${day - DAY0 + 1}日目] ${r.rank}位 ${p.n} ${r.v}塁 ${r.far}m`); p.aw = { ...p.aw, [k]: r.rank }; dirty.add(r.id); }
+      }
+      if (t > 70 * 60e3) awDone.add(day);
     }
-    if (t > 70 * 60e3) awDone = true;
   }
   /** 同じ数は同じ順位。next = 一つ上の順位まであと何本か */
   function place(rows, i, solo) {
@@ -463,8 +468,8 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     if (!p) return fail(409, '先に名前を決めてください');
     if (!pf || typeof pf !== 'object') return fail(400, 'ポスターの設定が正しくありません');
     const lv = p.top ? TREE.tops[p.top.id][0] : 0, need = (k, m) => (Object.hasOwn(m, k) ? lv >= m[k] : true);
-    const aw = p.aw?.hb;
-    if ((pf.t === 'hb1' && aw !== 1) || (pf.t === 'hb9' && !(aw > 1))) pf = { ...pf, t: 'rookie' }; // 蛇塚の称号は、もらった人だけ
+    const own = { hb1: p.aw?.hb === 1, hb9: p.aw?.hb > 1, f1: p.aw?.f1, f2: p.aw?.f2, f3: p.aw?.f3, mg: p.aw?.mg };
+    if (Object.hasOwn(own, pf.t) && !own[pf.t]) pf = { ...pf, t: 'rookie' }; // 限定称号は、もらった人だけ
     const word = (v, m, d) => (typeof v === 'string' && /^[a-zA-Z0-9]{1,12}$/.test(v) && need(v, m) ? v : d), o = {};
     o.t = word(pf.t, { ichi: 11, sam: 13, mlb: 14, star: 15, champ: 17, dendo: 18 }, 'rookie');
     o.uni = word(pf.uni, { black: 11, jp: 13, gold: 18 }, 'white');

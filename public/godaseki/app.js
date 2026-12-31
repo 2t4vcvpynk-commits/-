@@ -1337,9 +1337,9 @@ async function rkBoot(){if(!ON_SITE||!NEWS)return;RK.on=true;$('goRank').hidden=
   /* 端末の時計がずれていても「今日」を間違えないように、配信元の時刻を見る */
   try{const d=Date.parse((await fetch('/ok.txt',{cache:'no-store'})).headers.get('date'));if(d>0)dySkew=Math.floor((d+324e5)/864e5)-Math.floor((Date.now()+324e5)/864e5);}catch(e){}
   if(dyUp)dyNote();rkQ=rkQ.filter(q=>q.life!==car.lid||car.over);store.set('rankQ',rkQ);rkMend();rkPump();dyPump();pfSend();dyFresh();awGet();}
-/* 初日の蛇塚の称号: 0時を過ぎて開いたとき、挑戦した人だけが一度取りに行く。1時までは後から打ち終えた人の分で増えることがある */
-async function awGet(){const t=dyToday(),m=Date.now()+dySkew*864e5;if(!RK.name||t<=DAY0||!PF||!PF.days.includes(DAY0)||PF.aw||store.get('awOk',0)||Date.now()-store.get('awAt',0)<6e5)return;store.set('awAt',Date.now());const x=await rkApi('me',{pid:RK.pid});if(!x.ok)return;pfAw(x.aw);if((m+324e5)/864e5>DAY0+1+1.2/24)store.set('awOk',1);if($('title').classList.contains('on')&&!document.querySelector('.panel.on:not(#title)'))pfFlush();}
-const pfAw=a=>{if(a&&a.hb&&!pfDemo&&!(PF.aw&&PF.aw.hb<=a.hb)){PF.aw={...PF.aw,hb:a.hb};pfCheck();}};
+/* 日替わりの限定称号: 0時を過ぎて開いたとき、その日に挑戦した人だけが取りに行く。1時までは後から打ち終えた人の分で増えることがある */
+async function awGet(){const t=dyToday(),m=(Date.now()+dySkew*864e5+324e5)/864e5;if(!RK.name||!PF)return;const w=[0,1,2,3].map(k=>DAY0+k).filter(d=>d<t&&d>store.get('awD',0)&&PF.days.includes(d));if(!w.length||Date.now()-store.get('awAt',0)<6e5)return;store.set('awAt',Date.now());const x=await rkApi('me',{pid:RK.pid});if(!x.ok)return;pfAw(x.aw);const z=w.filter(d=>m>d+1+1.2/24);if(z.length)store.set('awD',Math.max(...z));if($('title').classList.contains('on')&&!document.querySelector('.panel.on:not(#title)'))pfFlush();}
+const pfAw=a=>{if(a&&!pfDemo){PF.aw={...PF.aw};for(const k in a)PF.aw[k]=Math.min(PF.aw[k]||9,+a[k]||9);pfCheck();}};
 /* 1試合ごとに打席の並びだけを送る。送れなかった分は端末に残して後で送り直す */
 /* 1試合目からの全打席も付ける。サーバー側で途中が抜けていても、ここから元に戻せる */
 const rkItem=(seq,log)=>{const all=car.path.map(e=>(e.log||[]).map(rkCode).join(''));return {life:car.lid,seq,tk:car.tk||store.get('rkT',''),bat:car.bat==='L'?'L':'R',path:car.path.map(e=>e.id),log:log.map(rkCode),...(all.length===seq&&all.every(x=>x.length===5)?{logs:all}:{})};};
@@ -1391,17 +1391,17 @@ const DAY0=Date.UTC(2026,11,31)/864e5,DY_TRY=!ON_SITE||DEV;/* 初日=2026年12�
 /* [投手, 球場]。初日から順に使い、終わったら最初に戻る */
 const DAYS=[['hebizuka','night'],['gen','river'],['kujo','dome'],['tadokoro','school'],['ramon','ocean'],['ohba','riverDusk'],['kaminaga','koshien'],['sakura','river'],['samejima','night'],['mccoy','brickDay'],['mizuki','campus'],['ibuki','pref'],['stone','dome'],['ace6','school'],['iwasaki','pref'],['cy','mlb'],['kuroda','nightpark'],['kenta','river'],['aceP','night'],['arashi','school'],['gozen','nightpark'],['shindo','campus'],['ichigun','dome'],['nanshi','school'],['nigun','pref']];
 let dySkew=0,DYC=null;const dyToday=()=>{const d=Math.floor((Date.now()+324e5)/864e5)+dySkew;return DY_TRY?Math.max(d,DAY0):d;};
-const dyOf=d=>{const [id,th]=DAYS[(d-DAY0)%DAYS.length];return {d,no:d-DAY0+1,th,p:[...DAYP,...DIFF].find(x=>x.id===id)};};
+const dyOf=d=>{const k=d-DAY0,[id,th]=k>=1&&k<=3?['gen',['river','riverDusk','river'][k-1]]:DAYS[k<1?0:(k-2)%DAYS.length];return {d,no:k+1,th,tag:k>=1&&k<=3?` DAY${k}`:'',p:[...DAYP,...DIFF].find(x=>x.id===id)};};
 const dyNew=d=>({d,log:[],det:[],n:0,b:0,s:0,done:0,bat:''}),dySave=()=>store.set('day',DYC.s);
 function dyLoad(){const d=dyToday();if(d<DAY0)return DYC=null;let s=store.get('day',null);if(!s||s.d!==d||!Array.isArray(s.log))s=dyNew(d);return DYC={...dyOf(d),s};}
 const dySum=s=>{const p={pa:0,ab:0,h:0,tb:0,hr:0,bb:0,k:0};s.log.forEach(l=>{const c=rkCode(l);p.pa++;if(c==='b')p.bb++;else{p.ab++;if(c==='k')p.k++;else if(c!=='o'){p.h++;p.tb+=+c;if(c==='4')p.hr++;}}});p.v=p.tb+p.bb;return p;};
 const dyFar=s=>Math.max(0,...s.det.map(x=>x.r&&x.d||0)),dyLine1=(p,far)=>`${p.v}塁 ・ ${lineOf(p)}${far?` ・ 最長${far}m`:''}`;
-var PF,dyUp;function dyNote(){const b=$('goDay'),c=G.mode==='daily'?DYC:dyLoad();b.hidden=!c;if(!c)return;const s=c.s,n=s.log.length;$('dayNote').textContent=s.done?`${dySum(s).v}塁${s.rk?` ・ ${s.rk.rank}位`:''}`:n||s.n?`続きから ${n+1}打席目`:`対 ${c.p.n}`;}
+var PF,dyUp;function dyNote(){const b=$('goDay'),c=G.mode==='daily'?DYC:dyLoad();b.hidden=!c;if(!c)return;const s=c.s,n=s.log.length;$('dayNote').textContent=s.done?`${dySum(s).v}塁${s.rk?` ・ ${s.rk.rank}位`:''}`:n||s.n?`続きから ${n+1}打席目`:`対 ${c.p.n}${c.tag}`;}
 /* 球を投げる前に数えておくので、途中で開き直しても同じ球は打ち直せない */
 function dyNext(){const s=DYC.s;if(s.log.length>=5){dyFinish();return true;}s.n++;s.b=G.b;s.s=G.s;dySave();return false;}
 function dyPA(kind,label,isHit,bases){const s=DYC.s;s.log.push(label);s.det.push({r:bases===4?2:isHit||kind==='bb'?1:0,...(kind==='bb'||kind==='k'?{}:G.paHit||{})});G.paHit=null;s.n=0;G.b=G.s=s.b=s.s=0;dySave();}
-function dyFinish(){const s=DYC.s,p=dySum(s);s.done=1;dySave();pfDay();showResult({day:DYC.no,th:curTheme(),look:null,p,log:s.log,det:s.det,who:`今日の五打席 No.${DYC.no} ・ 対 ${DYC.p.n}`,line:dyLine1(p,0),near:''});}
-function dyTweet(){const s=DYC.s,p=dySum(s),far=dyFar(s);return `今日の五打席 No.${DYC.no}\n対 ${DYC.p.n}（${DYC.p.role}）\n\n${s.det.map((x,i)=>'人生五打席'[i]+['⬛','🟧','🟨'][x.r]).join('')}\n${p.v}塁 ${lineOf(p)}${far?` 最長${far}m`:''}${s.rk?`\n${s.rk.rank}位 / ${s.rk.of}人中`:''}\n\n同じ球、打てる？\n#人生五打席\n`;}
+function dyFinish(){const s=DYC.s,p=dySum(s);s.done=1;dySave();pfDay();showResult({day:DYC.no,th:curTheme(),look:null,p,log:s.log,det:s.det,who:`今日の五打席 No.${DYC.no} ・ 対 ${DYC.p.n}${DYC.tag}`,line:dyLine1(p,0),near:''});}
+function dyTweet(){const s=DYC.s,p=dySum(s),far=dyFar(s);return `今日の五打席 No.${DYC.no}\n対 ${DYC.p.n}${DYC.tag}（${DYC.p.role}）\n\n${s.det.map((x,i)=>'人生五打席'[i]+['⬛','🟧','🟨'][x.r]).join('')}\n${p.v}塁 ${lineOf(p)}${far?` 最長${far}m`:''}${s.rk?`\n${s.rk.rank}位 / ${s.rk.of}人中`:''}\n\n同じ球、打てる？\n#人生五打席\n`;}
 function dyLine(){const b=$('rsRank'),s=DYC&&DYC.s;b.hidden=!RK.on||!s;if(b.hidden)return;b.textContent='';if(!RK.name){const u=document.createElement('u');u.textContent='名前を決めて、今日の順位に載せる';b.append(u);return;}
   if(!s.rk){b.append('順位を調べています…');return;}b.append('今日 ');const e=document.createElement('em');e.textContent=`${s.rk.rank}位`;b.append(e,` / ${s.rk.of}人中`);RES.tweet=dyTweet();$('rsX').href=$('shX').href=xLink(RES.tweet);}
 function dySend(){dyLine();if(DY_TRY)return;const s=DYC.s;store.set('dayQ',{day:s.d,log:s.log.map(rkCode),far:dyFar(s),bat:s.bat==='L'?'L':'R'});dyPump();}
@@ -1411,7 +1411,7 @@ let dyBusy=false;async function dyPump(n=0){const q=store.get('dayQ',null);if(!q
 /* 今日の順位は後から打った人で変わるので、タイトルに出すたびに取り直す(30秒に1回まで) */
 let dyRt=-1e9;function dyRk(me){if(!me||!DYC)return;DYC.s.rk={rank:me.rank,of:me.of};dySave();}
 async function dyFresh(){const c=dyLoad();if(!c||!c.s.done||!RK.on||!RK.name||performance.now()-dyRt<3e4||Date.now()-store.get('dyAt',0)<18e5)return;dyRt=performance.now();store.set('dyAt',Date.now());const x=await rkApi('daily',{pid:RK.pid,day:c.d,lite:1});if(x.ok&&x.me&&DYC&&DYC.d===c.d){dyRk(x.me);dyNote();}}
-let dyN=0;async function dyOpen(){const c=dyLoad(),k=++dyN;if(!c)return;if(!$('dyPanel').classList.contains('on')){dyScene();$('dyPanel').firstElementChild.scrollTop=0;}const s=c.s,n=s.log.length,on=n||s.n,D=new Date(c.d*864e5);$('dyDate').textContent=`${D.getUTCMonth()+1}月${D.getUTCDate()}日 ・ No.${c.no}`;$('dyName').textContent=c.p.n;$('dyRole').textContent=c.p.role;
+let dyN=0;async function dyOpen(){const c=dyLoad(),k=++dyN;if(!c)return;if(!$('dyPanel').classList.contains('on')){dyScene();$('dyPanel').firstElementChild.scrollTop=0;}const s=c.s,n=s.log.length,on=n||s.n,D=new Date(c.d*864e5);$('dyDate').textContent=`${D.getUTCMonth()+1}月${D.getUTCDate()}日 ・ No.${c.no}`;$('dyName').textContent=c.p.n+c.tag;$('dyRole').textContent=c.p.role;
   $('dyRule').hidden=!!s.done;$('dySide').hidden=!!on||!!s.done;$('dyGo').hidden=!!s.done&&!DY_TRY;$('dyGo').textContent=s.done?'もう一度試す（確認用）':on?`${n+1}打席目から続ける`:'挑戦する';$('dyRes').hidden=!s.done;
   if(s.done){const p=dySum(s),h=Math.ceil((864e5-(Date.now()+324e5)%864e5)/6e4);$('dyV').textContent=p.v;$('dyL').textContent=`${lineOf(p)}${dyFar(s)?` ・ 最長${dyFar(s)}m`:''}`;$('dyX').href=xLink(dyTweet());$('dyFree').firstElementChild.textContent=`${c.p.n}とフリー対戦`;$('dyLeft').textContent=`次の投手まで ${h>=60?`${Math.floor(h/60)}時間`:''}${h%60}分`;}
   sideUI();$('dyPanel').classList.add('on');const B=$('dyBody'),M=$('dyMe');B.innerHTML='';M.textContent='';M.hidden=!RK.on;if(!RK.on)return;
@@ -1433,7 +1433,7 @@ const PFP=[...DIFF,...DAYP],PF_N=Object.keys(NODES).length;
 /* [id, 称号, 条件, 格1〜4, 達成したか, [今,目標]] */
 const pfF=k=>PF.f[k]||0,TT=k=>PF.tot[k]||0,cnt=(k,g)=>()=>[TT(k),g],top=n=>()=>PF.top>=n,hrO=id=>()=>(PF.hr[id]||0)>0,wn=(...a)=>()=>a.some(x=>PF.nodes.includes(x));
 /* ランキングの称号は年ごと。年は日本時間 */
-const pfYr=()=>new Date(dyToday()*864e5).getUTCFullYear()%100,pfYrs=()=>Array.from({length:Math.max(1,pfYr()-25)},(_,i)=>26+i),pfOld=id=>{if(id==='hb1'||id==='hb9')return dyToday()>DAY0+1;const m=/^(?:r9|rh|rhr)(?:y(\d\d))?$/.exec(id);return !!m&&+(m[1]||26)<pfYr();};
+const pfYr=()=>new Date(dyToday()*864e5).getUTCFullYear()%100,pfYrs=()=>Array.from({length:Math.max(1,pfYr()-25)},(_,i)=>26+i),AWG=k=>(PF.aw||{})[k]||0,AWD={hb1:1,hb9:1,f1:2,f2:3,f3:4,mg:4},pfOld=id=>{if(AWD[id])return dyToday()>DAY0+AWD[id]||AWD[id]>1&&dyToday()<=DAY0;/* 次の相手がばれないよう、源さんの称号は1/1まで一覧に出さない */const m=/^(?:r9|rh|rhr)(?:y(\d\d))?$/.exec(id);return !!m&&+(m[1]||26)<pfYr();};
 if(!PF.ry)PF.ry={26:{...PF.rk}};
 const PF_TI=[['出世',[
   ['rookie','野球少年','野球人生を始める',1,()=>true],['zen','全国の土','全国大会に出る',2,wn('koshien','koshienC','koshienP','kiseki','senbatsu','zenkoku')],['kiseki','九人の奇跡','部員9人の弱小校で、全国へ行く',3,wn('kiseki')],
@@ -1455,7 +1455,7 @@ const PF_TI=[['出世',[
   ['n30','寄り道の達人','30種類の進路を歩く',2,()=>PF.nodes.length>=30,()=>[PF.nodes.length,30]],['nall','すべての道を知る者',`${PF_N}種類の進路をすべて歩く`,4,()=>PF.nodes.length>=PF_N,()=>[PF.nodes.length,PF_N]],
   ['k5','五打席五三振','1試合で5三振',1,()=>pfF('k')>=5],['bb3','歩く男','1試合で3四球',1,()=>pfF('bb')>=3]]],
  ['今日の五打席',[
-  ['d1','挑戦者','今日の五打席に挑戦する',1,()=>PF.days.length>=1],['d3','三日坊主ではない','今日の五打席に3日挑戦',1,()=>PF.days.length>=3,()=>[PF.days.length,3]],['d10','日替わりの鬼','今日の五打席に10日挑戦',3,()=>PF.days.length>=10,()=>[PF.days.length,10]],['dv','本日の主役','今日の五打席で合計10塁以上',3,()=>pfF('dv')>=10],['hb1','一刀蛇断','2026年12月31日 蛇塚の順位で1位',4,()=>(PF.aw||{}).hb===1],['hb9','蛇の目破り','2026年12月31日 蛇塚の順位で2〜9位',3,()=>(PF.aw||{}).hb>1&&PF.aw.hb<=9]]],
+  ['d1','挑戦者','今日の五打席に挑戦する',1,()=>PF.days.length>=1],['d3','三日坊主ではない','今日の五打席に3日挑戦',1,()=>PF.days.length>=3,()=>[PF.days.length,3]],['d10','日替わりの鬼','今日の五打席に10日挑戦',3,()=>PF.days.length>=10,()=>[PF.days.length,10]],['dv','本日の主役','今日の五打席で合計10塁以上',3,()=>pfF('dv')>=10],['hb1','一刀蛇断','2026年12月31日 蛇塚の順位で1位',4,()=>AWG('hb')===1],['hb9','蛇の目破り','2026年12月31日 蛇塚の順位で2〜9位',3,()=>AWG('hb')>1],['f1','一富士','1月1日 源さんDAY1の順位で1位',4,()=>AWG('f1')===1],['f2','二鷹','1月2日 源さんDAY2の順位で1位',4,()=>AWG('f2')===1],['f3','三茄子','1月3日 源さんDAY3の順位で1位',4,()=>AWG('f3')===1],['mg','源さんの初孫','源さんDAY1〜3のどれかで2〜9位',3,()=>AWG('mg')>1]]],
  ['ランキング',[
 ...pfYrs().flatMap(y=>{const q=y===26?'':'y'+y,w=k=>y===26?(PF.ry[y]||{})[k]:undefined;/* '27からは決め方を決めるまで配らず、一覧では「？？？」のまま */return [['r9'+q,`'${y} ベストナイン`,`20${y}年にベストナインに入る`,4,()=>w('top')<=9],['rh'+q,`'${y} 最多安打`,`20${y}年に安打ランキングで1位`,4,()=>w('h')===1],['rhr'+q,`'${y} 本塁打王`,`20${y}年に本塁打ランキングで1位`,4,()=>w('hr')===1]];})]]];
 /* 取るまで条件も見せない称号 */const PF_HID='kiseki f150 kenta gen hebi b50l rise yoru sal k5 bb3'.split(' ');
