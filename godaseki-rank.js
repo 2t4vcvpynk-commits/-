@@ -97,6 +97,7 @@ export function merge(a, b) {
   if (!a || !b) return a || b;
   const [x, y] = a.t >= b.t ? [a, b] : [b, a]; // x = 新しいほう
   const p = { ...x, best: { ...x.best }, ba: { ...x.ba }, ...(x.pf || y.pf ? { pf: x.pf || y.pf } : {}) };
+  if (x.aw || y.aw) p.aw = { hb: Math.min(x.aw?.hb || 9, y.aw?.hb || 9) };
   if (x.hi || y.hi) { p.hi = { ...x.hi }; for (const k in y.hi || {}) p.hi[k] = Math.min(p.hi[k] || Infinity, y.hi[k]); }
   if (x.hy || y.hy) { p.hy = { ...x.hy }; for (const n in y.hy || {}) { p.hy[n] = { ...p.hy[n] }; for (const k in y.hy[n]) p.hy[n][k] = Math.min(p.hy[n][k] || Infinity, y.hy[n][k]); } }
   for (const k of CATS) if ((y.best?.[k] || 0) > (p.best[k] || 0)) { p.best[k] = y.best[k]; if (y.ba?.[k]) p.ba[k] = y.ba[k]; }
@@ -412,6 +413,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
   /** これまでの最高順位を本人の記録に残す(見ていない間に抜かれても、次に開いたとき称号が届くように)。100位まで */
   function stamp() {
     if (!ready) return;
+    award();
     const yr = new Date(now() + 9 * 3600e3).getUTCFullYear() % 100; // 称号は年ごと(日本時間)
     for (const [id, p] of players) if (p.hi && !p.hy) { p.hy = { 26: { ...p.hi } }; dirty.add(id); }
     for (const cat of ['top', 'h', 'hr']) {
@@ -424,6 +426,19 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
           { p.hy = { ...p.hy, [yr]: { ...p.hy?.[yr], [cat]: rank } }; dirty.add(r[0]); }
       });
     }
+  }
+  /** 初日(蛇塚)の順位が決まったら、1〜9位(同率を含む)の人に印を残す。一度渡したら取り上げない。
+      0時をまたいで打ち終えた人の分は1時まで届くので、少し後まで見直す */
+  let awDone = false;
+  function award() {
+    const t = now() + 9 * 3600e3 - (DAY0 + 1) * 864e5;
+    if (!ready || t < 0 || awDone || !days.get(DAY0)?.size) return;
+    for (const r of dayBoard(DAY0)) {
+      if (r.rank > 9) break;
+      const p = players.get(r.id);
+      if (!(p.aw?.hb <= r.rank)) { p.aw = { ...p.aw, hb: Math.min(p.aw?.hb || 9, r.rank) }; dirty.add(r.id); log(`[蛇塚の称号] ${r.rank}位 ${p.n} ${r.v}塁 ${r.far}m`); }
+    }
+    if (t > 70 * 60e3) awDone = true;
   }
   /** 同じ数は同じ順位。next = 一つ上の順位まであと何本か */
   function place(rows, i, solo) {
@@ -448,6 +463,8 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     if (!p) return fail(409, '先に名前を決めてください');
     if (!pf || typeof pf !== 'object') return fail(400, 'ポスターの設定が正しくありません');
     const lv = p.top ? TREE.tops[p.top.id][0] : 0, need = (k, m) => (Object.hasOwn(m, k) ? lv >= m[k] : true);
+    const aw = p.aw?.hb;
+    if ((pf.t === 'hb1' && aw !== 1) || (pf.t === 'hb9' && !(aw > 1))) pf = { ...pf, t: 'rookie' }; // 蛇塚の称号は、もらった人だけ
     const word = (v, m, d) => (typeof v === 'string' && /^[a-zA-Z0-9]{1,12}$/.test(v) && need(v, m) ? v : d), o = {};
     o.t = word(pf.t, { ichi: 11, sam: 13, mlb: 14, star: 15, champ: 17, dendo: 18 }, 'rookie');
     o.uni = word(pf.uni, { black: 11, jp: 13, gold: 18 }, 'white');
@@ -468,9 +485,10 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
   }
   /** 起動したときとプロフィール用。自分の順位と最高順位だけ(表は送らない) */
   function meOnly({ pid }, short) {
+    award();
     const id = okSecret(pid) ? idOf(pid) : null, p = id && players.get(id);
     if (!p) return { code: 200, body: { ok: true } };
-    return { code: 200, body: { ok: true, ...(p.hy ? { hy: p.hy } : {}), my: bestOf(p), ...(short ? {} : { life: mine(id).life }) } };
+    return { code: 200, body: { ok: true, ...(p.hy ? { hy: p.hy } : {}), ...(p.aw ? { aw: p.aw } : {}), my: bestOf(p), ...(short ? {} : { life: mine(id).life }) } };
   }
   /** ランキングの名前から開くポスター。k は順位表に付けた公開用の番号(本人の記録IDは出さない) */
   function card({ k }) {

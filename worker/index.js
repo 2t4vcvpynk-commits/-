@@ -9,7 +9,7 @@ const IDLE = 90e3;  // 黙っている接続を切るまでの時間
 export class Rank extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.rank = createRank({ url: env.UPSTASH_REDIS_REST_URL, token: env.UPSTASH_REDIS_REST_TOKEN, hide: env.GODASEKI_HIDE || '', manual: true });
+    this.rank = createRank({ url: env.UPSTASH_REDIS_REST_URL, token: env.UPSTASH_REDIS_REST_TOKEN, hide: env.GODASEKI_HIDE || '', manual: true, ...(env.SHIFT ? { now: () => Date.now() + Number(env.SHIFT) } : {}) });
     this.born = Date.now(); this.conns = new Map(); this.n = { conn: 0, msg: 0, max: 0, http: 0, by: {} }; this.alarmAt = 0; this.stampAt = 0;
     this.up = this.rank.start().then(() => this.backup()).catch((e) => console.error('起動', e));
   }

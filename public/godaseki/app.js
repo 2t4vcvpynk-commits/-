@@ -1336,7 +1336,10 @@ const rkCode=l=>/三振/.test(l)?'k':/四球/.test(l)?'b':/ホームラン/.test
 async function rkBoot(){if(!ON_SITE||!NEWS)return;RK.on=true;$('goRank').hidden=false;if(!RK.pid){RK.pid=rkRand(32);rkSave();}
   /* 端末の時計がずれていても「今日」を間違えないように、配信元の時刻を見る */
   try{const d=Date.parse((await fetch('/ok.txt',{cache:'no-store'})).headers.get('date'));if(d>0)dySkew=Math.floor((d+324e5)/864e5)-Math.floor((Date.now()+324e5)/864e5);}catch(e){}
-  if(dyUp)dyNote();rkQ=rkQ.filter(q=>q.life!==car.lid||car.over);store.set('rankQ',rkQ);rkMend();rkPump();dyPump();pfSend();dyFresh();}
+  if(dyUp)dyNote();rkQ=rkQ.filter(q=>q.life!==car.lid||car.over);store.set('rankQ',rkQ);rkMend();rkPump();dyPump();pfSend();dyFresh();awGet();}
+/* 初日の蛇塚の称号: 0時を過ぎて開いたとき、挑戦した人だけが一度取りに行く。1時までは後から打ち終えた人の分で増えることがある */
+async function awGet(){const t=dyToday(),m=Date.now()+dySkew*864e5;if(!RK.name||t<=DAY0||!PF||!PF.days.includes(DAY0)||PF.aw||store.get('awOk',0)||Date.now()-store.get('awAt',0)<6e5)return;store.set('awAt',Date.now());const x=await rkApi('me',{pid:RK.pid});if(!x.ok)return;pfAw(x.aw);if((m+324e5)/864e5>DAY0+1+1.2/24)store.set('awOk',1);if($('title').classList.contains('on')&&!document.querySelector('.panel.on:not(#title)'))pfFlush();}
+const pfAw=a=>{if(a&&a.hb&&!pfDemo&&!(PF.aw&&PF.aw.hb<=a.hb)){PF.aw={...PF.aw,hb:a.hb};pfCheck();}};
 /* 1試合ごとに打席の並びだけを送る。送れなかった分は端末に残して後で送り直す */
 /* 1試合目からの全打席も付ける。サーバー側で途中が抜けていても、ここから元に戻せる */
 const rkItem=(seq,log)=>{const all=car.path.map(e=>(e.log||[]).map(rkCode).join(''));return {life:car.lid,seq,tk:car.tk||store.get('rkT',''),bat:car.bat==='L'?'L':'R',path:car.path.map(e=>e.id),log:log.map(rkCode),...(all.length===seq&&all.every(x=>x.length===5)?{logs:all}:{})};};
@@ -1430,7 +1433,7 @@ const PFP=[...DIFF,...DAYP],PF_N=Object.keys(NODES).length;
 /* [id, 称号, 条件, 格1〜4, 達成したか, [今,目標]] */
 const pfF=k=>PF.f[k]||0,TT=k=>PF.tot[k]||0,cnt=(k,g)=>()=>[TT(k),g],top=n=>()=>PF.top>=n,hrO=id=>()=>(PF.hr[id]||0)>0,wn=(...a)=>()=>a.some(x=>PF.nodes.includes(x));
 /* ランキングの称号は年ごと。年は日本時間 */
-const pfYr=()=>new Date(dyToday()*864e5).getUTCFullYear()%100,pfYrs=()=>Array.from({length:Math.max(1,pfYr()-25)},(_,i)=>26+i),pfOld=id=>{const m=/^(?:r9|rh|rhr)(?:y(\d\d))?$/.exec(id);return !!m&&+(m[1]||26)<pfYr();};
+const pfYr=()=>new Date(dyToday()*864e5).getUTCFullYear()%100,pfYrs=()=>Array.from({length:Math.max(1,pfYr()-25)},(_,i)=>26+i),pfOld=id=>{if(id==='hb1'||id==='hb9')return dyToday()>DAY0+1;const m=/^(?:r9|rh|rhr)(?:y(\d\d))?$/.exec(id);return !!m&&+(m[1]||26)<pfYr();};
 if(!PF.ry)PF.ry={26:{...PF.rk}};
 const PF_TI=[['出世',[
   ['rookie','野球少年','野球人生を始める',1,()=>true],['zen','全国の土','全国大会に出る',2,wn('koshien','koshienC','koshienP','kiseki','senbatsu','zenkoku')],['kiseki','九人の奇跡','部員9人の弱小校で、全国へ行く',3,wn('kiseki')],
@@ -1452,7 +1455,7 @@ const PF_TI=[['出世',[
   ['n30','寄り道の達人','30種類の進路を歩く',2,()=>PF.nodes.length>=30,()=>[PF.nodes.length,30]],['nall','すべての道を知る者',`${PF_N}種類の進路をすべて歩く`,4,()=>PF.nodes.length>=PF_N,()=>[PF.nodes.length,PF_N]],
   ['k5','五打席五三振','1試合で5三振',1,()=>pfF('k')>=5],['bb3','歩く男','1試合で3四球',1,()=>pfF('bb')>=3]]],
  ['今日の五打席',[
-  ['d1','挑戦者','今日の五打席に挑戦する',1,()=>PF.days.length>=1],['d3','三日坊主ではない','今日の五打席に3日挑戦',1,()=>PF.days.length>=3,()=>[PF.days.length,3]],['d10','日替わりの鬼','今日の五打席に10日挑戦',3,()=>PF.days.length>=10,()=>[PF.days.length,10]],['dv','本日の主役','今日の五打席で合計10塁以上',3,()=>pfF('dv')>=10]]],
+  ['d1','挑戦者','今日の五打席に挑戦する',1,()=>PF.days.length>=1],['d3','三日坊主ではない','今日の五打席に3日挑戦',1,()=>PF.days.length>=3,()=>[PF.days.length,3]],['d10','日替わりの鬼','今日の五打席に10日挑戦',3,()=>PF.days.length>=10,()=>[PF.days.length,10]],['dv','本日の主役','今日の五打席で合計10塁以上',3,()=>pfF('dv')>=10],['hb1','一刀蛇断','2026年12月31日 蛇塚の順位で1位',4,()=>(PF.aw||{}).hb===1],['hb9','蛇の目破り','2026年12月31日 蛇塚の順位で2〜9位',3,()=>(PF.aw||{}).hb>1&&PF.aw.hb<=9]]],
  ['ランキング',[
 ...pfYrs().flatMap(y=>{const q=y===26?'':'y'+y,w=k=>y===26?(PF.ry[y]||{})[k]:undefined;/* '27からは決め方を決めるまで配らず、一覧では「？？？」のまま */return [['r9'+q,`'${y} ベストナイン`,`20${y}年にベストナインに入る`,4,()=>w('top')<=9],['rh'+q,`'${y} 最多安打`,`20${y}年に安打ランキングで1位`,4,()=>w('h')===1],['rhr'+q,`'${y} 本塁打王`,`20${y}年に本塁打ランキングで1位`,4,()=>w('hr')===1]];})]]];
 /* 取るまで条件も見せない称号 */const PF_HID='kiseki f150 kenta gen hebi b50l rise yoru sal k5 bb3'.split(' ');
@@ -1560,7 +1563,7 @@ function pfBest(){const b=PF.my||{},t=car.tot||{},l=pfDemo?{h1:35,ab:49,h:35,hr:
 const pfMy=m=>{if(m&&!pfDemo)PF.my={h1:+m.h1||0,ab:+m.ab||0,h:+m.h||0,hr:+m.hr||0};};
 function pfHi(h){for(const y in h||{})for(const k of ['top','h','hr'])if(h[y]&&h[y][k])pfRk(k,{rank:h[y][k]},+y);}
 async function pfGift(){if(!RK.name)return;const x=await rkApi('top',{span:'life',cat:'top',pid:RK.pid});if(!x.ok||pfDemo)return;pfHi(x.hy);pfMy(x.my);pfCheck();if($('title').classList.contains('on')&&!document.querySelector('.panel.on:not(#title)'))pfFlush();}
-async function pfRank(){if(!RK.on||!RK.name)return;const q=await rkApi('me',{pid:RK.pid}),r=RK_C.map(c=>({ok:q.ok,hy:q.hy,my:q.my,me:q.life&&q.life[c[0]]}));if(pfDemo)return;r.forEach((x,i)=>{if(x.ok){pfHi(x.hy);pfMy(x.my);}if(x.ok&&x.me){pfRk(RK_C[i][0],x.me);if(!i){const t=Object.values(TOPS).find(t=>t[1]===x.me.top);if(t&&t[0]>PF.top){PF.top=t[0];PF.topL=t[1];}}}});pfCheck();if($('pfPanel').classList.contains('on')){pfDraw(1);pfFlush();}}
+async function pfRank(){if(!RK.on||!RK.name)return;const q=await rkApi('me',{pid:RK.pid}),r=RK_C.map(c=>({ok:q.ok,hy:q.hy,my:q.my,me:q.life&&q.life[c[0]]}));if(pfDemo)return;pfAw(q.aw);r.forEach((x,i)=>{if(x.ok){pfHi(x.hy);pfMy(x.my);}if(x.ok&&x.me){pfRk(RK_C[i][0],x.me);if(!i){const t=Object.values(TOPS).find(t=>t[1]===x.me.top);if(t&&t[0]>PF.top){PF.top=t[0];PF.topL=t[1];}}}});pfCheck();if($('pfPanel').classList.contains('on')){pfDraw(1);pfFlush();}}
 function pfOpen(){PPS.rk=0;PPS.res=RES;PPS.e=0;PPS.k=0;PPS.an=0;pfSheet('');$('pfPanel').classList.add('on');ppFonts();pfRank();}
 $('goPf').addEventListener('click',pfOpen);$('pfClose').addEventListener('click',()=>{if(PPS.vw){ppVk++;$('pfPanel').classList.remove('on','vw');PPS.vw=null;return;}if(pfDemo)pfDemoOff();pfSheet('');$('pfPanel').classList.remove('on');pfBtn();pfSend();RES=PPS.res;if(PPS.rk)rkShow();else if($('title').classList.contains('on'))titleGo();});
 function pfDemoOff(){PF=pfDemo;pfDemo=null;}
