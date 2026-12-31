@@ -93,10 +93,28 @@ process.on('uncaughtException', (e) => console.error('予期しないエラー',
 process.on('unhandledRejection', (e) => console.error('予期しないエラー', e));
 process.on('SIGTERM', () => rank.flush().finally(() => process.exit(0)));
 
+// 何にどれだけ通信量を使ったかを数える(起動してから。種類, 回数, MB)。/godaseki/api/usage で見られる
+const used = { t: Date.now(), by: new Map() };
+function count(req, res, p) {
+  const s = req.socket, b0 = s.bytesWritten;
+  res.on('close', () => {
+    let k = p.startsWith('/onope') ? 'onope' : /^\/godaseki\/(api\/)?[\w.]{0,24}$/.test(p) && res.statusCode < 400 ? p.slice(10) || '入口' : res.statusCode >= 400 ? 'エラー' : 'ほか';
+    if (res.statusCode === 304) k += ' 304';
+    if (!used.by.has(k) && used.by.size > 60) k = 'ほか';
+    const u = used.by.get(k) || [0, 0]; u[0]++; u[1] += Math.max(0, s.bytesWritten - b0); used.by.set(k, u);
+  });
+}
+
 const server = http.createServer((req, res) => {
   // 自動巡回などから壊れたアドレスが届いても、サーバーごと落ちないようにする
   let url, pathname;
   try { url = new URL(req.url, 'http://localhost'); pathname = decodeURIComponent(url.pathname); } catch { res.writeHead(400).end(); return; }
+  count(req, res, pathname);
+  if (pathname === '/godaseki/api/usage') {
+    const mb = (n) => Math.round(n / 1e4) / 100;
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify({ hours: Math.round((Date.now() - used.t) / 36e3) / 100, list: [...used.by].sort((a, b) => b[1][1] - a[1][1]).slice(0, 25).map(([k, [n, b]]) => [k, n, mb(b)]) }));
+    return;
+  }
   if (pathname === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok');
     return;

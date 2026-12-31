@@ -1,4 +1,4 @@
-
+const NEWS=/\.workers\.dev$/.test(location.hostname),API=NEWS?'https://godaseki.onrender.com/godaseki/api/':'api/';
 /* 全体を関数で包み、ブラウザの開発画面から中の変数や関数に触れないようにする */
 (()=>{
 const DEV=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);// 手元で試すときだけ、確認用の入口を開ける
@@ -1009,22 +1009,22 @@ const engineAPI={girl:()=>girlOf(),MAD_CUT,batDrop:()=>{if(!AC)return;const t=AC
 /* 3Dの準備。通信の失敗や描画の中断では簡易表示に落とさず、作り直して3Dに戻す */
 let glTier=0,GLB=false,glTry=0,glBody=null;const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const glHook=()=>glc.addEventListener('webglcontextlost',e=>{if(e.target===glc)glRebuild();});
-let girlB=null,girlQ=0;async function getGirl(){girlQ=1;for(let i=0;i<4;i++){try{const r=await fetch(i%2?'bodyg.json?v=754b956b':'https://godaseki.2rzr7tbc4z.workers.dev/godaseki/bodyg.754b956b.json');if(!r.ok)throw r.status;girlB=await r.json();return;}catch(e){await wait(1500*(i+1));}}}
+let girlB=null,girlQ=0;async function getGirl(){girlQ=1;for(let i=0;i<4;i++){try{const r=await fetch(i%2&&!NEWS?'bodyg.json?v=754b956b':'https://godaseki.2rzr7tbc4z.workers.dev/godaseki/bodyg.754b956b.json');if(!r.ok)throw r.status;girlB=await r.json();return;}catch(e){await wait(1500*(i+1));}}}
 /* 近所の少年野球など、さくらが出る場面に来たら先に読んでおく */const girlOf=()=>{if(!girlB&&!girlQ&&GL3){const L=LV(),p=G.mode==='career'||G.st==='title'?[].concat(String(POOL[car.node]||'').split(' '),POOL[car.node]||[]):[];if(L&&L.id==='sakura'||p.includes('sakura')||p.includes(PIX('sakura')))getGirl();}return girlB;};
-async function getBody(){for(let i=0;;i++){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{const r=await fetch(i%2?'body.json?v=146f833c':'https://godaseki.2rzr7tbc4z.workers.dev/godaseki/body.146f833c.json',{signal:c.signal});if(!r.ok)throw r.status;return await r.json();}catch(e){if(i>=4)throw e;await wait(600*(i+1));}finally{clearTimeout(t);}}}
+async function getBody(){for(let i=0;;i++){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);try{const r=await fetch(i%2&&!NEWS?'body.json?v=146f833c':'https://godaseki.2rzr7tbc4z.workers.dev/godaseki/body.146f833c.json',{signal:c.signal});if(!r.ok)throw r.status;return await r.json();}catch(e){if(i>=4)throw e;await wait(600*(i+1));}finally{clearTimeout(t);}}}
 /* three.jsやengine.jsの読み込みが失敗していたら、もう一度取りに行く */
-async function getLib(){for(const [k,q] of [['THREE','three.min.js'],['makeEngine','engine.js']])for(let i=0;!window[k];i++){if(i>=4)throw 'lib';await wait(500*i);const o=[...document.scripts].find(x=>x.src.includes(q));await new Promise(r=>{const n=document.createElement('script');n.src=(i%2?q:o?o.src.split('?')[0]:q)+'?r='+Date.now();n.onload=n.onerror=r;document.head.append(n);});}}
+async function getLib(){for(const [k,q] of [['THREE','three.min.js'],['makeEngine','engine.js']])for(let i=0;!window[k];i++){if(i>=4)throw 'lib';await wait(500*i);const o=[...document.scripts].find(x=>x.src.includes(q));await new Promise(r=>{const n=document.createElement('script');n.src=(i%2&&!NEWS?q:o?o.src.split('?')[0]:q)+'?r='+Date.now();n.onload=n.onerror=r;document.head.append(n);});}}
 function newCanvas(){const n=glc.cloneNode(false);n.style.cssText='';glc.replaceWith(n);glc=n;glHook();}
 async function glMake(mx=4){for(let i=0;;i++){try{const old=R3;R3=null;if(old)try{old.kill();}catch(e){}const n=window.makeEngine(engineAPI,glBody);R3=n;if(DEV)window.__R3=R3;R3.render(performance.now());if(R3.lost())throw 'lost';return;}catch(e){console.error('3D init failed',e);if(i>=mx)throw e;glTier=Math.min(2,glTier+1);await wait(500*(i+1));while(document.hidden)await wait(400);newCanvas();}}}
 async function glRebuild(){if(GLB||!GL3)return;GLB=true;glTier=Math.min(2,glTier+1);if(++glTry>12){glOff('lost');GLB=false;return;}$('load').textContent='画面を準備しています…';$('load').hidden=false;
   try{await wait(250);while(document.hidden)await wait(300);newCanvas();await glMake();if(['ready','windup','pitch'].includes(G.st)&&!$('menu').classList.contains('on')&&!isPitch())nextPitch();}catch(e){glOff(e);}$('load').hidden=true;GLB=false;}
 let glN=0,glLT=0,glSent=0;const glIn=/Twitter|Line\/|Instagram|FBA[NV]/i.test(navigator.userAgent);
-function glOff(e){GL3=false;glc.style.display='none';document.body.classList.remove('gl');if(!glSent){glSent=1;let g='?';try{const c=document.createElement('canvas').getContext('webgl2');g=c?'ok':'none';const x=c&&c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(_){g='err';}try{fetch('api/gl3d',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({why:String(e&&e.message||e).slice(0,120),gl:g,n:glTry})}).catch(()=>{});}catch(_){}}glChip();glLater();}
+function glOff(e){GL3=false;glc.style.display='none';document.body.classList.remove('gl');if(!glSent){glSent=1;let g='?';try{const c=document.createElement('canvas').getContext('webgl2');g=c?'ok':'none';const x=c&&c.getExtension('WEBGL_lose_context');x&&x.loseContext();}catch(_){g='err';}try{fetch(API+'gl3d',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({why:String(e&&e.message||e).slice(0,120),gl:g,n:glTry})}).catch(()=>{});}catch(_){}}glChip();glLater();}
 function glLater(){clearTimeout(glLT);if(++glN>30)return;glLT=setTimeout(glAgain,Math.min(20000,2500*glN));}
 async function glAgain(){if(GL3||GLB)return;/* 打っている最中は待つ */if(document.hidden||['windup','pitch','batted','ready'].includes(G.st)&&!$('menu').classList.contains('on')){glLT=setTimeout(glAgain,900);return;}
   GLB=true;try{await getLib();if(!glBody)glBody=await getBody();glTier=2;newCanvas();await glMake(0);GL3=true;document.body.classList.add('gl');ttlT=performance.now();glChip();}catch(e){glc.style.display='none';GLB=false;glLater();return;}GLB=false;}
 function glChip(){let b=$('glChip');if(GL3){if(b)b.remove();return;}if(b)return;b=document.createElement('div');b.id='glChip';b.innerHTML=`<span>${glIn?'今は簡易表示です。ブラウザ(Safariなど)で開くと3Dになります':'今は簡易表示です'}</span><button type="button">${glIn?'リンクをコピー':'3Dで開き直す'}</button>`;$('title').append(b);
-  b.querySelector('button').addEventListener('click',async e=>{const t=e.currentTarget;if(!glIn){location.replace(location.pathname+'?r='+Date.now());return;}const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);t.textContent='コピーしました';}catch(_){prompt('このリンクをブラウザで開いてください',u);}});}
+  b.querySelector('button').addEventListener('click',async e=>{const t=e.currentTarget;if(!glIn){location.replace(location.pathname+'?r='+Date.now());return;}const u=PAGE_URL;try{await navigator.clipboard.writeText(u);t.textContent='コピーしました';}catch(_){prompt('このリンクをブラウザで開いてください',u);}});}
 glHook();
 (async()=>{try{const [,B]=await Promise.all([getLib(),getBody(),document.fonts?Promise.race([Promise.all([document.fonts.load('700 40px Oswald'),document.fonts.load('900 40px "Zen Kaku Gothic New"','目')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]):0]);
   glBody=B;ttlT=performance.now();await glMake();GL3=true;document.body.classList.add('gl');ttlT=performance.now();}catch(e){console.error('3D init failed',e);glOff(e);}bootEnd();})();
@@ -1256,7 +1256,7 @@ $('mpHome').addEventListener('click',()=>{clearTimeout(mapT);clearTimeout(mapT2)
 function showEnd(){if(car.role!=='P'){showLifeEnd();return;}cpShow(`${ageOf()} ・ 野球人生の終わり`,txR(car.endT),txR(car.endX),'通算 '+lineOf(car.tot),'もう一度生まれ変わる',false,phStatsHTML(car.tot,'通算'));G.carAction='new';}
 /* ---------- 結果画面と共有 ---------- */
 /* 自分のサイトで動いているときはそのURLを、Claudeの中では共有リンクを載せる */
-const ON_SITE=!/claude|anthropic/.test(location.hostname),PAGE_URL=ON_SITE?location.origin+location.pathname:'https://claude.ai/artifact/LCjhrYUi4246qLpKP1KaSE';
+const ON_SITE=!/claude|anthropic/.test(location.hostname),PAGE_URL=ON_SITE?'https://godaseki.2rzr7tbc4z.workers.dev/':'https://claude.ai/artifact/LCjhrYUi4246qLpKP1KaSE';
 const shareFile=m=>{try{const f=new File([m.blob],'jinsei-godaseki.png',{type:'image/png'});return ON_SITE&&navigator.canShare&&navigator.canShare({files:[f]})?f:null;}catch(e){return null;}};
 let RES=null,resT=[];const resOn=()=>!!RES&&$('resPanel').classList.contains('on');
 const resCam=now=>{const w=Math.sin((now-RES.t0)/9000)*.1;return RES.lh?{x:-2.5-w,y:.36,z:-3.0,yaw:.75+w*.2,pitch:-.17}:{x:2.5+w,y:.36,z:-3.0,yaw:-.97-w*.2,pitch:-.17};};
@@ -1321,7 +1321,7 @@ $('shCopy').addEventListener('click',()=>{const m=RES&&RES.img;let q;try{q=navig
 const RK_T={h:'最多安打',hr:'本塁打王'},RK_C=[['top','ベストナイン',''],['h','安打','本'],['hr','本塁打','本']],RK={on:false,busy:false,cat:'top',span:'life',me:null,...store.get('rank',{pid:'',name:''})};
 const rkRand=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return [...a].map(x=>'abcdefghijklmnopqrstuvwxyz234567'[x&31]).join('');};
 const rkSave=()=>store.set('rank',{pid:RK.pid,name:RK.name});let rkQ=store.get('rankQ',[]);
-async function rkApi(p,b){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{const x=await fetch('api/'+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),signal:c.signal}:{signal:c.signal});return {code:x.status,...await x.json()};}catch(e){return {code:0,ok:false,why:'つながりませんでした。少し待ってからもう一度お試しください'};}finally{clearTimeout(t);}}
+async function rkApi(p,b){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{const x=await fetch(API+p,b?{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b),signal:c.signal}:{signal:c.signal});return {code:x.status,...await x.json()};}catch(e){return {code:0,ok:false,why:'つながりませんでした。少し待ってからもう一度お試しください'};}finally{clearTimeout(t);}}
 const rkCode=l=>/三振/.test(l)?'k':/四球/.test(l)?'b':/ホームラン/.test(l)?'4':/三塁打/.test(l)?'3':/二塁打/.test(l)?'2':/安打/.test(l)?'1':'o';
 async function rkBoot(n=0){if(!ON_SITE)return;const s=await rkApi('status');if(s.on&&s.ready){RK.on=true;$('goRank').hidden=false;if(s.day)dySkew=s.day-Math.floor((Date.now()+324e5)/864e5);if(dyUp)dyNote();if(!RK.pid){RK.pid=rkRand(32);rkSave();}rkMend();rkPump();dyPump();pfSend();pfGift();dyFresh();if(car.gpa||G.mode==='career')rkStart();}else if((s.on||s.code!==200)&&n<8)setTimeout(()=>rkBoot(n+1),6000);}
 /* 1試合ごとに打席の並びだけを送る。送れなかった分は端末に残して後で送り直す */
@@ -1341,7 +1341,7 @@ const rkNext=m=>m.rank===1?'現在トップ':m.top?(m.rank>9?`ベストナイン
 /* 結果画面の一行: この試合で伸びた部門のうち、自己最多を更新中のもの、次に順位が高いもの */
 function rkPick(){if(!RK.me)return null;const L=RK.me.life,N=RK.me.now||{};const a=RK_C.filter(([c])=>c!=='top'&&L[c]&&(!RK.add||RK.add[c]>0)).map(([c,n,u])=>({...L[c],c,n,u,now:N[c]??L[c].v})).sort((x,y)=>(x.now<x.v)-(y.now<y.v)||x.rank-y.rank);return a[0]||null;}
 /* 到達点の順位は次の進路が分かってしまうので、結果画面には出さず引退の画面で出す */
-async function rkEnd(){const S=RES,b=$('rsRank');b.hidden=!RK.on||!RK.name;if(b.hidden)return;b.textContent='ランキングを見る';for(let i=0;i<40&&rkQ.length&&RES===S;i++)await new Promise(z=>setTimeout(z,1500));const x=await rkApi('top',{span:'life',cat:'top',pid:RK.pid});if(RES!==S||!x.ok||!x.me)return;
+async function rkEnd(){const S=RES,b=$('rsRank');b.hidden=!RK.on||!RK.name;if(b.hidden)return;b.textContent='ランキングを見る';for(let i=0;i<40&&rkQ.length&&RES===S;i++)await new Promise(z=>setTimeout(z,1500));const x=await rkApi('top',{span:'life',cat:'top',pid:RK.pid,lite:1});if(RES!==S||!x.ok||!x.me)return;
   b.textContent=x.me.rank>9?'到達点 ':'ベストナイン入り ';const e=document.createElement('em');e.textContent=`${x.me.rank}位`;b.append(e,` ・ ${rkNext(x.me)}`);
   /* 9位以内でも、載っているのが前の人生の記録なら共有文には書かない */
   if(x.me.rank<=9&&x.me.top===S.reach&&x.me.h===car.tot.h&&x.me.ab===car.tot.ab){S.tweet=endTweet(`ベストナイン入り ${x.me.rank}位`);$('rsX').href=$('shX').href=xLink(S.tweet);}}
@@ -1544,8 +1544,8 @@ for(const b of ['rkBody','dyBody'])$(b).addEventListener('click',e=>{const l=e.t
 function pfBest(){const b=PF.my||{},t=car.tot||{},l=pfDemo?{h1:35,ab:49,h:35,hr:14}:(b.h||0)>=(t.h||0)?b:{h1:t.h,ab:t.ab,h:t.h,hr:0};return [[l.ab>0?(l.h1/l.ab).toFixed(3).replace(/^0/,''):'.---','最高打率'],[l.h||0,'最多安打'],[pfDemo?14:Math.max(b.hr||0,t.hr||0),'最多本塁打']];}
 const pfMy=m=>{if(m&&!pfDemo)PF.my={h1:+m.h1||0,ab:+m.ab||0,h:+m.h||0,hr:+m.hr||0};};
 function pfHi(h){for(const y in h||{})for(const k of ['top','h','hr'])if(h[y]&&h[y][k])pfRk(k,{rank:h[y][k]},+y);}
-async function pfGift(){if(!RK.name)return;const x=await rkApi('top',{span:'life',cat:'top',pid:RK.pid});if(!x.ok||pfDemo)return;pfHi(x.hy);pfMy(x.my);pfCheck();if($('title').classList.contains('on')&&!document.querySelector('.panel.on:not(#title)'))pfFlush();}
-async function pfRank(){if(!RK.on||!RK.name)return;const r=await Promise.all(RK_C.map(c=>rkApi('top',{span:'life',cat:c[0],pid:RK.pid})));if(pfDemo)return;r.forEach((x,i)=>{if(x.ok){pfHi(x.hy);pfMy(x.my);}if(x.ok&&x.me){pfRk(RK_C[i][0],x.me);if(!i){const t=Object.values(TOPS).find(t=>t[1]===x.me.top);if(t&&t[0]>PF.top){PF.top=t[0];PF.topL=t[1];}}}});pfCheck();if($('pfPanel').classList.contains('on')){pfDraw(1);pfFlush();}}
+async function pfGift(){if(!RK.name)return;const x=await rkApi('top',{span:'life',cat:'top',pid:RK.pid,lite:1});if(!x.ok||pfDemo)return;pfHi(x.hy);pfMy(x.my);pfCheck();if($('title').classList.contains('on')&&!document.querySelector('.panel.on:not(#title)'))pfFlush();}
+async function pfRank(){if(!RK.on||!RK.name)return;const r=await Promise.all(RK_C.map(c=>rkApi('top',{span:'life',cat:c[0],pid:RK.pid,lite:1})));if(pfDemo)return;r.forEach((x,i)=>{if(x.ok){pfHi(x.hy);pfMy(x.my);}if(x.ok&&x.me){pfRk(RK_C[i][0],x.me);if(!i){const t=Object.values(TOPS).find(t=>t[1]===x.me.top);if(t&&t[0]>PF.top){PF.top=t[0];PF.topL=t[1];}}}});pfCheck();if($('pfPanel').classList.contains('on')){pfDraw(1);pfFlush();}}
 function pfOpen(){PPS.rk=0;PPS.res=RES;PPS.e=0;PPS.k=0;PPS.an=0;pfSheet('');$('pfPanel').classList.add('on');ppFonts();pfRank();}
 $('goPf').addEventListener('click',pfOpen);$('pfClose').addEventListener('click',()=>{if(PPS.vw){ppVk++;$('pfPanel').classList.remove('on','vw');PPS.vw=null;return;}if(pfDemo)pfDemoOff();pfSheet('');$('pfPanel').classList.remove('on');pfBtn();pfSend();RES=PPS.res;if(PPS.rk)rkShow();else if($('title').classList.contains('on'))titleGo();});
 function pfDemoOff(){PF=pfDemo;pfDemo=null;}

@@ -1,10 +1,12 @@
 // 人生五打席: ランキング。
-// 順位はメモリ上で計算し、変わった人だけを10秒ごとに Upstash Redis へまとめて書く
+// 順位はメモリ上で計算し、変わった人だけを1分ごとに Upstash Redis へまとめて書く
 // (無料枠のコマンド数を使い切らないため)。鍵が設定されていなければ何もしない。
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import fs from 'node:fs';
 import { checkName, bannedName } from './godaseki-names.js';
+
+const NEW_HOME = 'https://godaseki.2rzr7tbc4z.workers.dev'; // ゲーム本体を置いた Cloudflare の住所。ここからの通信だけ受け付ける
 
 const KEY = 'godaseki:players:2'; // 数字を変えると空のランキングから始まる(前の分は保存先に残る。2 = 2026-12-30 早期引退ルールから)
 const CATS = ['h', 'hr', 'bb', 'k']; // 安打・本塁打・四球・三振
@@ -137,7 +139,7 @@ function whyOf(e) {
 }
 
 const glLog = { h: 0, n: 0 };
-export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10000, minGap = 28000, log = console.log } = {}) {
+export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60000, minGap = 28000, log = console.log } = {}) {
   ({ url, token } = fixKeys(url, token));
   const on = Boolean(url && token);
   const players = new Map(); // id -> {n,w,wk,best,life,t}
@@ -461,11 +463,11 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     if (!p || !p.n || hidden.has(k) || odd(p) || bannedName(p.n)) return fail(404, 'この人のポスターは見られません');
     return { code: 200, body: { ok: true, name: p.n, bat: sideName(p.top), pf: p.pf || null, ...bestOf(p) } };
   }
-  function top({ span, cat, pid }) {
+  function top({ span, cat, pid, lite }) { // lite = 自分の順位だけでよいとき(表は送らない)
     if (!['week', 'life'].includes(span) || !(CATS.includes(cat) || (cat === 'top' && span === 'life'))) return fail(400, '部門が正しくありません');
     const rows = board(span, cat), id = okSecret(pid) ? idOf(pid) : null;
     let rank = 0;
-    const list = rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || cat === 'top' || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, k: r[0], name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
+    const list = lite ? [] : rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || cat === 'top' || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, k: r[0], name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
     const i = id ? rows.findIndex((r) => r[0] === id) : -1;
     return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i, cat === 'top'), ...(id && players.get(id)?.hy ? { hy: players.get(id).hy } : {}), ...(id && players.has(id) ? { my: bestOf(players.get(id)) } : {}), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}), ...(id && bannedName(players.get(id)?.n) ? { rename: true } : {}) } };
   }
@@ -484,12 +486,13 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
   async function handle(req, res, pathname) {
     // 通信量の節約: 順位表のように長い返事は圧縮して送る
     const send = ({ code, body }) => {
-      const head = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Accept-Encoding' };
+      const head = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Accept-Encoding', ...(req.headers.origin === NEW_HOME ? { 'Access-Control-Allow-Origin': NEW_HOME } : {}) };
       let out = Buffer.from(JSON.stringify(body));
       if (out.length > 600 && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) { out = zlib.gzipSync(out, { level: 5 }); head['Content-Encoding'] = 'gzip'; }
       return res.writeHead(code, { ...head, 'Content-Length': out.length }).end(out);
     };
     const route = pathname.slice('/godaseki/api/'.length);
+    if (req.method === 'OPTIONS') { res.writeHead(204, req.headers.origin === NEW_HOME ? { 'Access-Control-Allow-Origin': NEW_HOME, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Max-Age': '86400' } : {}).end(); return; }
     if (route === 'status') return send({ code: 200, body: { on, ready, players: players.size, day: dayOf(now()), version: (process.env.RENDER_GIT_COMMIT || '').slice(0, 7), ...(lastErr ? { error: lastErr } : {}) } });
     if (route === 'gl3d' && req.method === 'POST') { // 3Dにできなかった理由だけをログに残す(誰かは分からない)
       let s = '';
