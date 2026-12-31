@@ -136,6 +136,7 @@ function whyOf(e) {
   return '保存先につながりません';
 }
 
+const glLog = { h: 0, n: 0 };
 export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10000, minGap = 28000, log = console.log } = {}) {
   ({ url, token } = fixKeys(url, token));
   const on = Boolean(url && token);
@@ -442,6 +443,9 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     o.th = word(pf.th, { dome: 11, mlb: 14 }, 'night');
     o.num = typeof pf.num === 'string' && /^\d{1,2}$/.test(pf.num) ? pf.num : '';
     for (const k of ['po', 'ly', 'ft', 'co', 'fi', 'gr']) o[k] = Number.isInteger(pf[k]) && pf[k] >= 0 && pf[k] < 20 ? pf[k] : 0;
+    // 打撃フォーム(kf=構え ff=フォロースルー)。天秤は一軍、膝つきはメジャーに行った人だけ
+    o.kf = Number.isInteger(pf.kf) && pf.kf >= 0 && pf.kf < 7 && !(pf.kf === 5 && lv < 11) ? pf.kf : 0;
+    o.ff = Number.isInteger(pf.ff) && pf.ff >= 0 && pf.ff < 5 && !(pf.ff === 4 && lv < 14) ? pf.ff : 0;
     o.an = Number.isFinite(pf.an) ? Math.round((pf.an % 6.2832) * 100) / 100 : null;
     if (JSON.stringify(p.pf) !== JSON.stringify(o)) { p.pf = o; dirty.add(id); }
     return { code: 200, body: { ok: true } };
@@ -487,6 +491,13 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 10
     };
     const route = pathname.slice('/godaseki/api/'.length);
     if (route === 'status') return send({ code: 200, body: { on, ready, players: players.size, day: dayOf(now()), version: (process.env.RENDER_GIT_COMMIT || '').slice(0, 7), ...(lastErr ? { error: lastErr } : {}) } });
+    if (route === 'gl3d' && req.method === 'POST') { // 3Dにできなかった理由だけをログに残す(誰かは分からない)
+      let s = '';
+      for await (const c of req) { s += c; if (s.length > 600) { req.destroy(); return; } }
+      if (glLog.h !== Math.floor(now() / 36e5)) { glLog.h = Math.floor(now() / 36e5); glLog.n = 0; }
+      if (++glLog.n <= 60) { let b; try { b = JSON.parse(s); } catch { b = {}; } const t = (v) => String(v ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, 120); log(`3D不可 ${glLog.n}件目/時: ${t(b?.why)} | webgl2=${t(b?.gl)} | ${t(req.headers['user-agent'])}`); }
+      return send({ code: 200, body: { ok: true } });
+    }
     if (!on || !ready) return send(fail(503, 'ランキングは準備中です'));
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
     if (limited(ip)) return send(fail(429, '少し待ってからもう一度お試しください'));
