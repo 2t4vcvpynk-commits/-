@@ -436,19 +436,19 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
       });
     }
   }
-  /** 限定称号の日: [1位にもらう印, 2〜9位にもらう印]。印の名前は称号の画面と合わせる */
-  const PRIZE = new Map([[DAY0, ['hb', 'hb']], [DAY0 + 1, ['f1', 'mg']], [DAY0 + 2, ['f2', 'mg']], [DAY0 + 3, ['f3', 'mg']]]);
-  /** その日の順位が決まったら、1〜9位(同率を含む)の人に印を残す。一度渡したら取り上げない。同じ印は1人1つ。
+  /** 限定称号の日: [上の印, 下の印, 上は何位まで, 下は何位まで]。印の名前は称号の画面と合わせる */
+  const PRIZE = new Map([[DAY0, ['hb', 'hb', 1, 9]], [DAY0 + 1, ['f1', 'mg', 5, 50]], [DAY0 + 2, ['f2', 'mg', 5, 50]], [DAY0 + 3, ['f3', 'mg', 5, 50]]]);
+  /** その日の順位が決まったら、決めた順位まで(同率を含む)の人に印を残す。一度渡したら取り上げない。同じ印は1人1つ。
       0時をまたいで打ち終えた人の分は1時まで届くので、少し後まで見直す */
   const awDone = new Set();
   function award() {
     if (!ready) return;
-    for (const [day, [first, sub]] of PRIZE) {
+    for (const [day, [first, sub, up, low]] of PRIZE) {
       const t = now() + 9 * 3600e3 - (day + 1) * 864e5;
       if (t < 0 || awDone.has(day) || !days.get(day)?.size) continue;
       for (const r of dayBoard(day)) {
-        if (r.rank > 9) break;
-        const p = players.get(r.id), k = r.rank === 1 ? first : sub;
+        if (r.rank > low) break;
+        const p = players.get(r.id), k = r.rank <= up ? first : sub;
         if (!(p.aw?.[k] <= r.rank)) { if (!p.aw?.[k]) log(`[限定称号 ${day - DAY0 + 1}日目] ${r.rank}位 ${p.n} ${r.v}塁 ${r.far}m`); p.aw = { ...p.aw, [k]: r.rank }; dirty.add(r.id); }
       }
       if (t > 70 * 60e3) awDone.add(day);
