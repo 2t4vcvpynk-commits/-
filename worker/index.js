@@ -10,7 +10,7 @@ export class Rank extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.rank = createRank({ url: env.UPSTASH_REDIS_REST_URL, token: env.UPSTASH_REDIS_REST_TOKEN, hide: env.GODASEKI_HIDE || '', manual: true });
-    this.born = Date.now(); this.conns = new Map(); this.n = { conn: 0, msg: 0, max: 0 }; this.alarmAt = 0; this.stampAt = 0;
+    this.born = Date.now(); this.conns = new Map(); this.n = { conn: 0, msg: 0, max: 0, http: 0, by: {} }; this.alarmAt = 0; this.stampAt = 0;
     this.up = this.rank.start().then(() => this.backup()).catch((e) => console.error('起動', e));
   }
   /** 1日1回、全員分の控えをここにも残す(2日分) */
@@ -40,6 +40,11 @@ export class Rank extends DurableObject {
       await Promise.race([this.up, new Promise((z) => setTimeout(z, 8000))]);
       return Response.json({ ...this.rank.state(), open: this.conns.size, ...this.n, hours: Math.round((Date.now() - this.born) / 36e3) / 100, version: this.env.CF_VERSION?.id?.slice(0, 8) }, { headers: { 'Cache-Control': 'no-store' } });
     }
+    if (req.method === 'POST') { // つなぎっぱなしの通信が使えない人の予備。1回ごとに1と数えられる
+      this.n.http++; const t = await req.text(); let m; try { m = t.length < 3000 ? JSON.parse(t) : null; } catch { m = null; }
+      if (!m || typeof m.r !== 'string') return new Response('', { status: 400 });
+      return Response.json(await this.answer(m, req.headers.get('cf-connecting-ip') || ''), { headers: { 'Cache-Control': 'no-store' } });
+    }
     const [mine, ws] = Object.values(new WebSocketPair()), c = { t: Date.now(), ip: this.env.LOCAL === '1' ? String(Math.random()) : req.headers.get('cf-connecting-ip') || '' };
     ws.accept(); this.conns.set(ws, c); this.n.conn++; this.n.max = Math.max(this.n.max, this.conns.size);
     ws.addEventListener('message', (e) => this.talk(ws, c, e.data));
@@ -50,10 +55,15 @@ export class Rank extends DurableObject {
     c.t = Date.now(); this.n.msg++;
     let m; try { m = typeof data === 'string' && data.length < 3000 ? JSON.parse(data) : null; } catch { m = null; }
     if (!m || !Number.isInteger(m.i) || typeof m.r !== 'string') { ws.close(1008, 'bad'); this.conns.delete(ws); return; }
-    let x;
-    try { await Promise.race([this.up, new Promise((z) => setTimeout(z, 12000))]); x = await this.rank.call(m.r, m.b, c.ip); await this.later(); }
-    catch (e) { console.error(m.r, e); x = { code: 500, body: { ok: false, why: 'うまくいきませんでした。少し待ってからもう一度お試しください' } }; }
-    try { ws.send(JSON.stringify({ i: m.i, code: x.code, ...x.body })); } catch {}
+    const x = await this.answer(m, c.ip);
+    try { ws.send(JSON.stringify({ i: m.i, ...x })); } catch {}
+  }
+  async answer(m, ip) {
+    const k = m.r + (m.b?.log && m.r === 'daily' ? '+' : m.b?.lite ? '-' : ''); if (k.length < 12) this.n.by[k] = (this.n.by[k] || 0) + 1;
+    try {
+      await Promise.race([this.up, new Promise((z) => setTimeout(z, 12000))]);
+      const x = await this.rank.call(m.r, m.b, ip); await this.later(); return { code: x.code, ...x.body };
+    } catch (e) { console.error(m.r, e); return { code: 500, ok: false, why: 'うまくいきませんでした。少し待ってからもう一度お試しください' }; }
   }
 }
 
@@ -64,6 +74,7 @@ export default {
     const rank = () => env.RANK.get(env.RANK.idFromName('main'), { locationHint: 'apac' });
     if (pathname === '/api/status') return rank().fetch(req);
     if (pathname === '/api/ws') {
+      if (req.method === 'POST') return OK.test(req.headers.get('Origin') || '') || env.LOCAL === '1' ? rank().fetch(req) : new Response('', { status: 403 });
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('', { status: 426 });
       if (!OK.test(req.headers.get('Origin') || '') && env.LOCAL !== '1') return new Response('', { status: 403 });
       return rank().fetch(req);
