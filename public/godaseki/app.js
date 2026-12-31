@@ -1,4 +1,4 @@
-const NEWS=/\.workers\.dev$/.test(location.hostname),API=NEWS?'https://godaseki.onrender.com/godaseki/api/':'api/';const BD=['https://godaseki.2rzr7tbc4z.workers.dev/godaseki/body.146f833c.json','https://cdn.jsdelivr.net/gh/2t4vcvpynk-commits/-@6bc26e04bd4f/cdn/godaseki/body.146f833c.json',...(NEWS?[]:['body.json?v=146f833c'])],GD=['https://godaseki.2rzr7tbc4z.workers.dev/godaseki/bodyg.754b956b.json','https://cdn.jsdelivr.net/gh/2t4vcvpynk-commits/-@945e1265d1cf/cdn/godaseki/bodyg.754b956b.json',...(NEWS?[]:['bodyg.json?v=754b956b'])];
+const NEWS=/\.workers\.dev$/.test(location.hostname),API='https://godaseki.onrender.com/godaseki/api/',WSU='wss://godaseki.2rzr7tbc4z.workers.dev/api/ws';const BD=['https://godaseki.2rzr7tbc4z.workers.dev/godaseki/body.146f833c.json','https://cdn.jsdelivr.net/gh/2t4vcvpynk-commits/-@6bc26e04bd4f/cdn/godaseki/body.146f833c.json',...(NEWS?[]:['body.json?v=146f833c'])],GD=['https://godaseki.2rzr7tbc4z.workers.dev/godaseki/bodyg.754b956b.json','https://cdn.jsdelivr.net/gh/2t4vcvpynk-commits/-@945e1265d1cf/cdn/godaseki/bodyg.754b956b.json',...(NEWS?[]:['bodyg.json?v=754b956b'])];
 /* 全体を関数で包み、ブラウザの開発画面から中の変数や関数に触れないようにする */
 (()=>{
 const DEV=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);// 手元で試すときだけ、確認用の入口を開ける
@@ -1321,18 +1321,33 @@ $('shCopy').addEventListener('click',()=>{const m=RES&&RES.img;let q;try{q=navig
 const RK_T={h:'最多安打',hr:'本塁打王'},RK_C=[['top','ベストナイン',''],['h','安打','本'],['hr','本塁打','本']],RK={on:false,busy:false,cat:'top',span:'life',me:null,...store.get('rank',{pid:'',name:''})};
 const rkRand=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return [...a].map(x=>'abcdefghijklmnopqrstuvwxyz234567'[x&31]).join('');};
 const rkSave=()=>store.set('rank',{pid:RK.pid,name:RK.name});let rkQ=store.get('rankQ',[]);
-const rkHot=new Map();async function rkApi(p,b){const hot=b&&!b.lite&&!b.log&&(p==='top'||p==='daily')?p+JSON.stringify(b):'',o=hot&&rkHot.get(hot);if(o&&performance.now()-o.t<6e4)return o.x;if(!hot&&/^(game|name|daily)$/.test(p)&&!(b&&b.lite))rkHot.clear();const x=await rkNet(p,b);if(!hot&&(p==='game'||p==='name'||p==='daily'&&b&&b.log))rkHot.clear();if(hot&&x.ok)rkHot.set(hot,{t:performance.now(),x});return x;}
-async function rkNet(p,b){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{const x=await fetch(API+p,b?{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(b),signal:c.signal}:{signal:c.signal});return {code:x.status,...await x.json()};}catch(e){return {code:0,ok:false,why:'つながりませんでした。少し待ってからもう一度お試しください'};}finally{clearTimeout(t);}}
+let ws=null,wsP=null,wsI=0,wsZ=0,wsB=0,wsN=0;const wsW=new Map(),rkHot=new Map(),rkBusy='ランキングは混み合っています。少し待ってからもう一度お試しください';
+function wsOpen(){if(ws&&ws.readyState===1)return Promise.resolve(ws);if(wsP)return wsP;if(Date.now()<wsB)return Promise.reject(0);
+  wsP=new Promise((ok,ng)=>{let w;const bad=()=>{clearTimeout(t);if(ws===w)ws=null;for(const [k,f] of wsW)if(f.w===w){wsW.delete(k);f.ng(0);}ng(0);},t=setTimeout(()=>{try{w.close();}catch(e){}bad();},12000);
+    try{w=new WebSocket(WSU);}catch(e){bad();return;}
+    w.onopen=()=>{clearTimeout(t);ws=w;wsN=0;ok(w);};w.onclose=w.onerror=bad;
+    w.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(_){return;}const f=wsW.get(m.i);if(f){wsW.delete(m.i);f.ok(m);}};});
+  wsP.then(()=>{wsP=null;},()=>{wsP=null;wsB=Date.now()+Math.min(9e5,15e3*2**wsN++);});return wsP;}
+async function rkNet(p,b){try{const w=await wsOpen();clearTimeout(wsZ);return await new Promise((ok,ng)=>{const i=++wsI;wsW.set(i,{ok,ng,w});setTimeout(()=>{if(wsW.delete(i))ng(0);},20000);w.send(JSON.stringify({i,r:p,b:b||{}}));});}
+  catch(e){return {code:0,ok:false,why:rkBusy};}finally{clearTimeout(wsZ);wsZ=setTimeout(()=>{if(ws&&!wsW.size)ws.close();},40000);}}
+/* 順位表は1分使い回す */
+async function rkApi(p,b){const hot=b&&!b.lite&&!b.log&&(p==='top'||p==='daily')?p+JSON.stringify(b):'',o=hot&&rkHot.get(hot);if(o&&performance.now()-o.t<6e4)return o.x;const x=await rkNet(p,b);if(p==='game'||p==='name'||p==='daily'&&b&&b.log)rkHot.clear();if(hot&&x.ok)rkHot.set(hot,{t:performance.now(),x});return x;}
 const rkCode=l=>/三振/.test(l)?'k':/四球/.test(l)?'b':/ホームラン/.test(l)?'4':/三塁打/.test(l)?'3':/二塁打/.test(l)?'2':/安打/.test(l)?'1':'o';
-async function rkBoot(n=0){if(!ON_SITE)return;const s=await rkApi('boot',{pid:RK.pid});if(s.on&&s.ready){RK.on=true;$('goRank').hidden=false;if(s.day)dySkew=s.day-Math.floor((Date.now()+324e5)/864e5);if(dyUp)dyNote();if(!RK.pid){RK.pid=rkRand(32);rkSave();}rkMend();rkPump();dyPump();pfSend();pfGift(s);dyFresh();if(car.gpa||G.mode==='career')rkStart();}else if((s.on||s.code!==200)&&n<8)setTimeout(()=>rkBoot(n+1),6000);}
+async function rkBoot(){if(!ON_SITE||!NEWS)return;RK.on=true;$('goRank').hidden=false;if(!RK.pid){RK.pid=rkRand(32);rkSave();}
+  /* 端末の時計がずれていても「今日」を間違えないように、配信元の時刻を見る */
+  try{const d=Date.parse((await fetch('/ok.txt',{cache:'no-store'})).headers.get('date'));if(d>0)dySkew=Math.floor((d+324e5)/864e5)-Math.floor((Date.now()+324e5)/864e5);}catch(e){}
+  if(dyUp)dyNote();rkQ=rkQ.filter(q=>q.life!==car.lid||car.over);store.set('rankQ',rkQ);rkMend();rkPump();dyPump();pfSend();dyFresh();}
 /* 1試合ごとに打席の並びだけを送る。送れなかった分は端末に残して後で送り直す */
 /* 1試合目からの全打席も付ける。サーバー側で途中が抜けていても、ここから元に戻せる */
-const rkItem=(seq,log)=>{const all=car.path.map(e=>(e.log||[]).map(rkCode).join(''));return {life:car.lid,seq,...(car.tk?{tk:car.tk}:{}),bat:car.bat==='L'?'L':'R',path:car.path.map(e=>e.id),log:log.map(rkCode),...(all.length===seq&&all.every(x=>x.length===5)?{logs:all}:{})};};
+const rkItem=(seq,log)=>{const all=car.path.map(e=>(e.log||[]).map(rkCode).join(''));return {life:car.lid,seq,tk:car.tk||store.get('rkT',''),bat:car.bat==='L'?'L':'R',path:car.path.map(e=>e.id),log:log.map(rkCode),...(all.length===seq&&all.every(x=>x.length===5)?{logs:all}:{})};};
 /* 前の版で抜けた記録を戻すため、開いたときに最後の試合を一度だけ送り直す */
-function rkMend(){const e=car&&car.role!=='P'&&car.path&&car.path[car.path.length-1];if(!RK.name||!e||!car.lid||rkQ.length||(e.log||[]).length!==5)return;const k=car.lid+car.path.length;if(store.get('rkMend2','')===k)return;const g=rkItem(car.path.length,e.log);if(!g.logs)return;store.set('rkMend2',k);rkQ.push(g);store.set('rankQ',rkQ);}
+function rkMend(){const e=car&&car.role!=='P'&&car.path&&car.path[car.path.length-1];if(!RK.name||!e||!car.over||!car.lid||rkQ.length||(e.log||[]).length!==5)return;const k=car.lid+car.path.length;if(store.get('rkMend2','')===k)return;const g=rkItem(car.path.length,e.log);if(!g.logs)return;store.set('rkMend2',k);rkQ.push(g);store.set('rankQ',rkQ);}
 /* 新しい人生の始まりに、サーバーから開始時刻の札をもらう */
-let rkSt=null;async function rkStart(){const c=car;if(!ON_SITE||!RK.on||c.role==='P'||c.tk||c.path.length||rkSt===c)return;const l=c.lid=rkRand(12);rkSt=c;const x=await rkApi('start',{life:l});if(rkSt===c)rkSt=null;if(x.ok&&c.lid===l&&(!c.path.length||c.path.length===1)){c.tk=x.tk;if(c===car)saveCar();}}
-function rankGame(o){if(!ON_SITE||o.log.length!==5)return;if(!car.lid||o.seq===1&&!car.tk){car.lid=rkRand(12);saveCar();}rkQ.push(rkItem(o.seq,o.log));rkQ=rkQ.slice(-18);store.set('rankQ',rkQ);RK.me=null;rkLine();rkPump();}
+async function rkStart(){}
+function rankGame(o){if(!ON_SITE||o.log.length!==5)return;if(!car.lid||o.seq===1){car.lid=rkRand(12);delete car.tk;saveCar();}
+  /* 名前がまだの人は、最初の試合のあとに一度だけ「遊び始めた時刻」の札をもらう */
+  if(RK.on&&!RK.name&&!store.get('rkT',''))rkApi('tk',{pid:RK.pid}).then(x=>{if(x.ok)store.set('rkT',x.tk);});
+  if(!car.over)return;rkQ.push(rkItem(o.seq,o.log));rkQ=rkQ.slice(-18);store.set('rankQ',rkQ);RK.me=null;rkPump();}
 async function rkPump(){if(!RK.on||RK.busy||!RK.name||!rkQ.length)return;RK.busy=true;/* 同じ人生がたまっていたら、全打席付きの最後の1件だけで足りる */const g=rkQ.filter(q=>q.life===rkQ[0].life&&q.logs).pop()||rkQ[0];let x=await rkApi('game',{pid:RK.pid,...g}),wait=20500;if(x.code===429&&x.retry>0)wait=Math.min(6e5,x.retry+500);
   if(x.code===409){const n=await rkApi('name',{pid:RK.pid,name:RK.name});if(n.ok)x=await rkApi('game',{pid:RK.pid,...g});else if(n.code===400){RK.name='';rkSave();}}
   if(x.ok||x.code===400){rkQ=rkQ.filter(q=>!(q.life===g.life&&(x.ok&&g.logs?q.seq<=g.seq:q.seq===g.seq)));store.set('rankQ',rkQ);if(x.ok&&!rkQ.length){RK.me=x.me;RK.add=x.add;const L=x.me&&x.me.life||{};for(const k in L)pfRk(k,L[k]);pfHi(x.me&&x.me.hy);pfMy(x.me&&x.me.my);pfCheck();}}
@@ -1342,11 +1357,12 @@ const rkNext=m=>m.rank===1?'現在トップ':m.top?(m.rank>9?`ベストナイン
 /* 結果画面の一行: この試合で伸びた部門のうち、自己最多を更新中のもの、次に順位が高いもの */
 function rkPick(){if(!RK.me)return null;const L=RK.me.life,N=RK.me.now||{};const a=RK_C.filter(([c])=>c!=='top'&&L[c]&&(!RK.add||RK.add[c]>0)).map(([c,n,u])=>({...L[c],c,n,u,now:N[c]??L[c].v})).sort((x,y)=>(x.now<x.v)-(y.now<y.v)||x.rank-y.rank);return a[0]||null;}
 /* 到達点の順位は次の進路が分かってしまうので、結果画面には出さず引退の画面で出す */
-async function rkEnd(){const S=RES,b=$('rsRank');b.hidden=!RK.on||!RK.name;if(b.hidden)return;b.textContent='ランキングを見る';for(let i=0;i<40&&rkQ.length&&RES===S;i++)await new Promise(z=>setTimeout(z,1500));const x=await rkApi('top',{span:'life',cat:'top',pid:RK.pid,lite:1});if(RES!==S||!x.ok||!x.me)return;
+async function rkEnd(){const S=RES,b=$('rsRank');b.hidden=!RK.on;if(b.hidden)return;b.textContent='';if(!RK.name){const u=document.createElement('u');u.textContent='名前を決めて、ランキングに載せる';b.append(u);return;}
+  b.textContent=rkQ.length?'ランキングに記録しています…':'ランキングを見る';for(let i=0;i<600&&rkQ.length&&RES===S;i++){await new Promise(z=>setTimeout(z,1000));if(i===25&&RES===S)b.textContent='記録は残っています。あとで自動でランキングに載ります';}if(RES!==S||rkQ.length)return;const x=await rkApi('top',{span:'life',cat:'top',pid:RK.pid,lite:1});if(RES!==S)return;if(!x.ok||!x.me){b.textContent='ランキングを見る';return;}
   b.textContent=x.me.rank>9?'到達点 ':'ベストナイン入り ';const e=document.createElement('em');e.textContent=`${x.me.rank}位`;b.append(e,` ・ ${rkNext(x.me)}`);
   /* 9位以内でも、載っているのが前の人生の記録なら共有文には書かない */
   if(x.me.rank<=9&&x.me.top===S.reach&&x.me.h===car.tot.h&&x.me.ab===car.tot.ab){S.tweet=endTweet(`ベストナイン入り ${x.me.rank}位`);$('rsX').href=$('shX').href=xLink(S.tweet);}}
-function rkLine(){const b=$('rsRank');if(RES&&RES.day){dyLine();return;}if(RES&&RES.kind==='end')return;b.hidden=!RK.on||!RES;if(b.hidden)return;b.textContent='';const el=(t,x)=>{const e=document.createElement(t);e.textContent=x;b.append(e);};
+function rkLine(){const b=$('rsRank');if(RES&&RES.day){dyLine();return;}if(RES&&RES.kind==='end')return;b.hidden=true;return;
   if(!RK.name){el('u','名前を決めて、ランキングに載せる');return;}const m=rkPick();
   if(m&&m.now<m.v)b.append(`この人生で${m.n}${m.now}${m.u} ・ 自己最多まであと${m.v-m.now}${m.u}`);
   else if(m){b.append(`${RK_T[m.c]}ランキング `);el('em',`${m.rank}位`);b.append(` ・ ${rkNext(m)}`);if(m.rank<=100&&!RES.rk){RES.rk=1;RES.tweet=RES.tweet.replace('\n\n#',`\n${RK_T[m.c]}ランキング ${m.rank}位${m.ab>0?`（${m.ab}打数${m.v}${m.n}）`:''}\n\n#`);$('rsX').href=$('shX').href=xLink(RES.tweet);}}
@@ -1368,7 +1384,7 @@ $('rsRank').addEventListener('click',()=>{if(!RK.name){nmOpen();return;}if(RES&&
 function nmOpen(){$('nmErr').textContent='';$('nmIn').value=RK.name;$('nmPanel').classList.add('on');$('nmIn').focus();}
 $('nmNo').addEventListener('click',()=>$('nmPanel').classList.remove('on'));
 $('nmForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('nmOk');if(b.disabled)return;b.disabled=true;$('nmErr').textContent='';const x=ON_SITE&&(RK.on||!DEV)?await rkApi('name',{pid:RK.pid,name:$('nmIn').value}):{ok:!!$('nmIn').value.trim(),name:$('nmIn').value.trim(),why:'名前を入れてください'};b.disabled=false;if(!x.ok){$('nmErr').textContent=x.why;return;}
-  RK.name=x.name;rkSave();$('nmIn').blur();$('nmPanel').classList.remove('on');if($('pfPanel').classList.contains('on')){pfDraw(1);ppLoad();}pfSend();rkLine();if($('rkPanel').classList.contains('on'))rkShow();if($('dyPanel').classList.contains('on'))dyOpen();rkPump();dyPump();});
+  RK.name=x.name;rkSave();$('nmIn').blur();$('nmPanel').classList.remove('on');if($('pfPanel').classList.contains('on')){pfDraw(1);ppLoad();}pfSend();if(RES&&RES.kind==='end'&&$('resPanel').classList.contains('on'))setTimeout(rkEnd);else rkLine();if($('rkPanel').classList.contains('on'))rkShow();if($('dyPanel').classList.contains('on'))dyOpen();rkPump();dyPump();});
 /* ---------- 今日の五打席: 全員が同じ投手の同じ球を打つ。1日1回、日本時間0時で切り替わる ---------- */
 const DAY0=Date.UTC(2026,11,31)/864e5,DY_TRY=!ON_SITE||DEV;/* 初日=2026年12月31日。手元では前から何度でも試せる */
 /* [投手, 球場]。初日から順に使い、終わったら最初に戻る */
@@ -1393,7 +1409,7 @@ let dyBusy=false;async function dyPump(n=0){const q=store.get('dayQ',null);if(!q
   if(x.ok&&x.me&&DYC&&DYC.s.d===q.day){DYC.s.rk={rank:x.me.rank,of:x.me.of};dySave();if(RES&&RES.day&&resOn())dyLine();else dyNote();}}
 /* 今日の順位は後から打った人で変わるので、タイトルに出すたびに取り直す(30秒に1回まで) */
 let dyRt=-1e9;function dyRk(me){if(!me||!DYC)return;DYC.s.rk={rank:me.rank,of:me.of};dySave();}
-async function dyFresh(){const c=dyLoad();if(!c||!c.s.done||!RK.on||!RK.name||performance.now()-dyRt<3e4)return;dyRt=performance.now();const x=await rkApi('daily',{pid:RK.pid,day:c.d,lite:1});if(x.ok&&x.me&&DYC&&DYC.d===c.d){dyRk(x.me);dyNote();}}
+async function dyFresh(){const c=dyLoad();if(!c||!c.s.done||!RK.on||!RK.name||performance.now()-dyRt<3e4||Date.now()-store.get('dyAt',0)<18e5)return;dyRt=performance.now();store.set('dyAt',Date.now());const x=await rkApi('daily',{pid:RK.pid,day:c.d,lite:1});if(x.ok&&x.me&&DYC&&DYC.d===c.d){dyRk(x.me);dyNote();}}
 let dyN=0;async function dyOpen(){const c=dyLoad(),k=++dyN;if(!c)return;if(!$('dyPanel').classList.contains('on')){dyScene();$('dyPanel').firstElementChild.scrollTop=0;}const s=c.s,n=s.log.length,on=n||s.n,D=new Date(c.d*864e5);$('dyDate').textContent=`${D.getUTCMonth()+1}月${D.getUTCDate()}日 ・ No.${c.no}`;$('dyName').textContent=c.p.n;$('dyRole').textContent=c.p.role;
   $('dyRule').hidden=!!s.done;$('dySide').hidden=!!on||!!s.done;$('dyGo').hidden=!!s.done&&!DY_TRY;$('dyGo').textContent=s.done?'もう一度試す（確認用）':on?`${n+1}打席目から続ける`:'挑戦する';$('dyRes').hidden=!s.done;
   if(s.done){const p=dySum(s),h=Math.ceil((864e5-(Date.now()+324e5)%864e5)/6e4);$('dyV').textContent=p.v;$('dyL').textContent=`${lineOf(p)}${dyFar(s)?` ・ 最長${dyFar(s)}m`:''}`;$('dyX').href=xLink(dyTweet());$('dyFree').firstElementChild.textContent=`${c.p.n}とフリー対戦`;$('dyLeft').textContent=`次の投手まで ${h>=60?`${Math.floor(h/60)}時間`:''}${h%60}分`;}
@@ -1545,7 +1561,7 @@ for(const b of ['rkBody','dyBody'])$(b).addEventListener('click',e=>{const l=e.t
 function pfBest(){const b=PF.my||{},t=car.tot||{},l=pfDemo?{h1:35,ab:49,h:35,hr:14}:(b.h||0)>=(t.h||0)?b:{h1:t.h,ab:t.ab,h:t.h,hr:0};return [[l.ab>0?(l.h1/l.ab).toFixed(3).replace(/^0/,''):'.---','最高打率'],[l.h||0,'最多安打'],[pfDemo?14:Math.max(b.hr||0,t.hr||0),'最多本塁打']];}
 const pfMy=m=>{if(m&&!pfDemo)PF.my={h1:+m.h1||0,ab:+m.ab||0,h:+m.h||0,hr:+m.hr||0};};
 function pfHi(h){for(const y in h||{})for(const k of ['top','h','hr'])if(h[y]&&h[y][k])pfRk(k,{rank:h[y][k]},+y);}
-async function pfGift(x){if(!RK.name)return;if(!x.ok||pfDemo)return;pfHi(x.hy);pfMy(x.my);pfCheck();if($('title').classList.contains('on')&&!document.querySelector('.panel.on:not(#title)'))pfFlush();}
+async function pfGift(){if(!RK.name)return;const x=await rkApi('top',{span:'life',cat:'top',pid:RK.pid});if(!x.ok||pfDemo)return;pfHi(x.hy);pfMy(x.my);pfCheck();if($('title').classList.contains('on')&&!document.querySelector('.panel.on:not(#title)'))pfFlush();}
 async function pfRank(){if(!RK.on||!RK.name)return;const q=await rkApi('me',{pid:RK.pid}),r=RK_C.map(c=>({ok:q.ok,hy:q.hy,my:q.my,me:q.life&&q.life[c[0]]}));if(pfDemo)return;r.forEach((x,i)=>{if(x.ok){pfHi(x.hy);pfMy(x.my);}if(x.ok&&x.me){pfRk(RK_C[i][0],x.me);if(!i){const t=Object.values(TOPS).find(t=>t[1]===x.me.top);if(t&&t[0]>PF.top){PF.top=t[0];PF.topL=t[1];}}}});pfCheck();if($('pfPanel').classList.contains('on')){pfDraw(1);pfFlush();}}
 function pfOpen(){PPS.rk=0;PPS.res=RES;PPS.e=0;PPS.k=0;PPS.an=0;pfSheet('');$('pfPanel').classList.add('on');ppFonts();pfRank();}
 $('goPf').addEventListener('click',pfOpen);$('pfClose').addEventListener('click',()=>{if(PPS.vw){ppVk++;$('pfPanel').classList.remove('on','vw');PPS.vw=null;return;}if(pfDemo)pfDemoOff();pfSheet('');$('pfPanel').classList.remove('on');pfBtn();pfSend();RES=PPS.res;if(PPS.rk)rkShow();else if($('title').classList.contains('on'))titleGo();});

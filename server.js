@@ -87,7 +87,8 @@ const rank = createRank({
   token: process.env.UPSTASH_REDIS_REST_TOKEN,
   hide: process.env.GODASEKI_HIDE,
 });
-rank.start();
+const RANK_MOVED = process.env.RANK_HERE !== '1'; // 戻すときは RANK_HERE=1
+if (!RANK_MOVED) rank.start();
 // 1つの通信の失敗で全員の接続が切れないように、記録だけ残して続ける
 process.on('uncaughtException', (e) => console.error('予期しないエラー', e));
 process.on('unhandledRejection', (e) => console.error('予期しないエラー', e));
@@ -125,6 +126,13 @@ const server = http.createServer((req, res) => {
   }
   if (pathname === '/onope') {
     res.writeHead(301, { Location: '/onope/' }).end();
+    return;
+  }
+  // ランキングは Cloudflare(worker/index.js)へ引っ越した。前のページを開いたままの人には、開き直してもらう(成績は端末に残る)
+  if (RANK_MOVED && pathname.startsWith('/godaseki/api/') && !pathname.endsWith('/gl3d')) {
+    const st = pathname.endsWith('/status') || pathname.endsWith('/boot');
+    res.sendDate = false;
+    res.writeHead(st ? 200 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }).end(st ? '{"on":false}' : '{"ok":false,"why":"ページを開き直すと、ランキングが見られます"}');
     return;
   }
   if (pathname.startsWith('/godaseki/api/')) {
