@@ -35,10 +35,10 @@ const squeeze = {
   br: (b) => new Promise((ok, ng) => zlib.brotliCompress(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: b.length } }, (e, r) => (e ? ng(e) : ok(r)))),
   gzip: (b) => new Promise((ok, ng) => zlib.gzip(b, { level: 6 }, (e, r) => (e ? ng(e) : ok(r)))),
 };
-async function sendFile(req, res, file, { key = file, change = null, keep = false } = {}) {
+async function sendFile(req, res, file, { key = file, change = null, keep = false, age = 0 } = {}) {
   const type = MIME[path.extname(file)] || 'application/octet-stream';
   // the prop models and the home kit are large and only change with a deploy: let the browser keep them for a day
-  const cache = /\.(glb|mp3|webp|bin|gz)$/.test(file) || file.startsWith(THREE_DIR) ? 'public, max-age=86400' : 'no-cache';
+  const cache = age ? `private, max-age=${age}` : /\.(glb|mp3|webp|bin|gz)$/.test(file) || file.startsWith(THREE_DIR) ? 'public, max-age=86400' : 'no-cache';
   const same = (tag) => String(req.headers['if-none-match'] || '').split(',').some((t) => t.trim().replace(/^W\//, '') === tag.replace(/^W\//, ''));
   try {
     const st = await fs.promises.stat(file), stamp = `${st.size}-${Math.round(st.mtimeMs)}`;
@@ -142,11 +142,9 @@ const server = http.createServer((req, res) => {
   }
   if (pathname.endsWith('/')) pathname += 'index.html';
   if (pathname === '/godaseki/index.html') {
-    // 人生五打席: Xのカード画像は絶対URLが要るので、開かれたホスト名を差し込む
-    const host = /^[\w.-]+(:\d+)?$/.test(req.headers.host || '') ? req.headers.host : 'localhost';
-    const proto = req.headers['x-forwarded-proto'] === 'http' || /^(localhost|127\.)/.test(host) ? 'http' : 'https';
-    const origin = `${proto}://${host}`;
-    sendFile(req, res, path.join(PUBLIC_DIR, 'godaseki', 'index.html'), { key: 'godaseki@' + origin, change: (html) => html.replaceAll('__ORIGIN__', origin) });
+    // 人生五打席の入口: Cloudflareの本体へ案内するだけの小さなページ。リンクのカードを作る機械には説明と画像つきの方を返す
+    const bot = /bot\b|crawl|spider|externalhit|facebookcatalog|whatsapp|telegram|slack|discord|line-poker|preview|embed/i.test(req.headers['user-agent'] || '');
+    sendFile(req, res, path.join(PUBLIC_DIR, 'godaseki', bot ? 'card.html' : 'index.html'), { age: 21600 });
     return;
   }
   // ?v=中身の印 が付いた人生五打席のファイルは、2回目から取りに来なくてよい

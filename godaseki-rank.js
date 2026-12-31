@@ -315,7 +315,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     return { code: 200, body: { ok: true, add, me: mine(id) } };
   }
   /** 今日の五打席。log があれば記録(最初の1回だけ)、なければ順位を見るだけ */
-  function daily({ pid, day, log: L, far, bat }) {
+  function daily({ pid, day, log: L, far, bat, lite }) {
     const t = dayOf(now()), id = okSecret(pid) ? idOf(pid) : null;
     if (!Number.isInteger(day) || day < DAY0) return fail(400, 'まだ始まっていません');
     if (L !== undefined) {
@@ -338,7 +338,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     const rows = dayBoard(day), i = id ? rows.findIndex((r) => r.id === id) : -1;
     const pub = (r) => ({ rank: r.rank, name: players.get(r.id)?.n || '', bat: r.s === 'L' ? '左' : '右', v: r.v, h: r.h, ab: r.ab, hr: r.hr, bb: r.bb, far: r.far });
     const y = day > DAY0 ? dayBoard(day - 1)[0] : null;
-    return { code: 200, body: { ok: true, list: rows.slice(0, 50).map((r) => ({ ...pub(r), k: r.id, me: r.id === id })), me: i < 0 ? null : { ...pub(rows[i]), of: rows.length }, ...(id && bannedName(players.get(id)?.n) ? { rename: true } : {}), prev: y ? pub(y) : null } };
+    return { code: 200, body: { ok: true, list: lite ? [] : rows.slice(0, 50).map((r) => ({ ...pub(r), k: r.id.slice(0, 8), me: r.id === id })), me: i < 0 ? null : { ...pub(rows[i]), of: rows.length }, ...(id && bannedName(players.get(id)?.n) ? { rename: true } : {}), prev: y ? pub(y) : null } };
   }
   /** 塁の合計 → 最長の飛距離。両方同じなら同じ順位 */
   function dayBoard(d) {
@@ -424,12 +424,13 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
   }
   function mine(id) {
     const o = {};
-    for (const s of ['week', 'life']) { o[s] = {}; for (const c of CATS) { const r = board(s, c), i = r.findIndex((x) => x[0] === id); o[s][c] = i < 0 ? null : place(r, i); } }
+    for (const s of ['life']) { o[s] = {}; for (const c of ['h', 'hr']) { // 画面で使う分だけ(「今週」は休止中)
+      const r = board(s, c), i = r.findIndex((x) => x[0] === id); o[s][c] = i < 0 ? null : place(r, i); } }
     { const r = board('life', 'top'), i = r.findIndex((x) => x[0] === id); o.life.top = i < 0 ? null : place(r, i, true); } // プロフィールの最高順位に使う
     if (players.get(id)?.hy) o.hy = players.get(id).hy;
     if (players.has(id)) o.my = bestOf(players.get(id));
     const l = players.get(id)?.life; // いま遊んでいる人生の数(自己最多と比べる用)
-    if (l) o.now = Object.fromEntries(CATS.map((c) => [c, l[c]]));
+    if (l) o.now = Object.fromEntries(['h', 'hr'].map((c) => [c, l[c]]));
     return o;
   }
   /** 選手ポスターの設定(称号・背番号・服・見た目)を預かる。決めた形のものだけ残し、行ったことのない段のものは外す */
@@ -457,8 +458,15 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     const hb = { h: p.best.h, ab: p.ba?.h?.ab || 0 }, t = p.top && avgOf(p.top) >= avgOf(hb) ? p.top : hb;
     return { h1: t.h || 0, ab: t.ab || 0, h: p.best.h, hr: p.best.hr };
   }
+  /** 起動したときとプロフィール用。自分の順位と最高順位だけ(表は送らない) */
+  function meOnly({ pid }, short) {
+    const id = okSecret(pid) ? idOf(pid) : null, p = id && players.get(id);
+    if (!p) return { code: 200, body: { ok: true } };
+    return { code: 200, body: { ok: true, ...(p.hy ? { hy: p.hy } : {}), my: bestOf(p), ...(short ? {} : { life: mine(id).life }) } };
+  }
   /** ランキングの名前から開くポスター。k は順位表に付けた公開用の番号(本人の記録IDは出さない) */
   function card({ k }) {
+    if (typeof k === 'string' && k.length === 8) for (const id of players.keys()) if (id.startsWith(k)) { k = id; break; } // 表には頭の8文字だけ載せている
     const p = typeof k === 'string' ? players.get(k) : null;
     if (!p || !p.n || hidden.has(k) || odd(p) || bannedName(p.n)) return fail(404, 'この人のポスターは見られません');
     return { code: 200, body: { ok: true, name: p.n, bat: sideName(p.top), pf: p.pf || null, ...bestOf(p) } };
@@ -467,7 +475,7 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     if (!['week', 'life'].includes(span) || !(CATS.includes(cat) || (cat === 'top' && span === 'life'))) return fail(400, '部門が正しくありません');
     const rows = board(span, cat), id = okSecret(pid) ? idOf(pid) : null;
     let rank = 0;
-    const list = lite ? [] : rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || cat === 'top' || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, k: r[0], name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
+    const list = lite ? [] : rows.slice(0, cat === 'top' ? NINE : 50).map((r, i) => { if (!i || cat === 'top' || rows[i - 1][2] !== r[2]) rank = i + 1; return { rank, k: r[0].slice(0, 8), name: r[1], v: r[2], ...r[4], me: r[0] === id }; });
     const i = id ? rows.findIndex((r) => r[0] === id) : -1;
     return { code: 200, body: { ok: true, list, total: rows.length, me: i < 0 ? null : place(rows, i, cat === 'top'), ...(id && players.get(id)?.hy ? { hy: players.get(id).hy } : {}), ...(id && players.has(id) ? { my: bestOf(players.get(id)) } : {}), ...(id && players.has(id) && odd(players.get(id)) ? { check: true } : {}), ...(id && bannedName(players.get(id)?.n) ? { rename: true } : {}) } };
   }
@@ -486,14 +494,16 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
   async function handle(req, res, pathname) {
     // 通信量の節約: 順位表のように長い返事は圧縮して送る
     const send = ({ code, body }) => {
-      const head = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Accept-Encoding', ...(req.headers.origin === NEW_HOME ? { 'Access-Control-Allow-Origin': NEW_HOME } : {}) };
+      const head = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...(req.headers.origin === NEW_HOME ? { 'Access-Control-Allow-Origin': NEW_HOME } : {}) };
       let out = Buffer.from(JSON.stringify(body));
       if (out.length > 600 && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) { out = zlib.gzipSync(out, { level: 5 }); head['Content-Encoding'] = 'gzip'; }
       return res.writeHead(code, { ...head, 'Content-Length': out.length }).end(out);
     };
+    res.sendDate = false;
     const route = pathname.slice('/godaseki/api/'.length);
     if (req.method === 'OPTIONS') { res.writeHead(204, req.headers.origin === NEW_HOME ? { 'Access-Control-Allow-Origin': NEW_HOME, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Max-Age': '86400' } : {}).end(); return; }
     if (route === 'status') return send({ code: 200, body: { on, ready, players: players.size, day: dayOf(now()), version: (process.env.RENDER_GIT_COMMIT || '').slice(0, 7), ...(lastErr ? { error: lastErr } : {}) } });
+    if (route === 'boot' && !(on && ready)) return send({ code: 200, body: { on, ready } });
     if (route === 'gl3d' && req.method === 'POST') { // 3Dにできなかった理由だけをログに残す(誰かは分からない)
       let s = '';
       for await (const c of req) { s += c; if (s.length > 600) { req.destroy(); return; } }
@@ -505,13 +515,13 @@ export function createRank({ url, token, hide = '', now = Date.now, flushMs = 60
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
     if (limited(ip)) return send(fail(429, '少し待ってからもう一度お試しください'));
     if (route === 'reach') return send({ code: 200, body: reach() });
-    if (req.method === 'POST' && ['top', 'name', 'game', 'start', 'daily', 'poster', 'card'].includes(route)) {
+    if (req.method === 'POST' && ['top', 'name', 'game', 'start', 'daily', 'poster', 'card', 'boot', 'me'].includes(route)) {
       let s = '';
       for await (const c of req) { s += c; if (s.length > 2000) { send(fail(413, '大きすぎます')); req.destroy(); return; } }
       let b; try { b = JSON.parse(s); } catch { b = null; }
       if (!b || typeof b !== 'object') return send(fail(400, '読み取れませんでした'));
-      if (!['top', 'card', 'start'].includes(route)) await adopt(b.pid);
-      return send({ top, name: setName, game: addGame, start: startLife, daily, poster: setPoster, card }[route](b));
+      if (!['top', 'card', 'start', 'boot', 'me'].includes(route)) await adopt(b.pid);
+      return send({ top, name: setName, game: addGame, start: startLife, daily, poster: setPoster, card, me: meOnly, boot: (x) => ({ code: 200, body: { on, ready, day: dayOf(now()), ...meOnly(x, true).body } }) }[route](b));
     }
     return send(fail(404, 'ありません'));
   }
